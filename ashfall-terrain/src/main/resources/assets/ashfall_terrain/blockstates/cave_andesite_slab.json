@@ -1,13 +1,13 @@
 {
- "variants": {
-  "type=bottom": {
-   "model": "ashfall_terrain:block/cave_andesite_slab"
-  },
-  "type=top": {
-   "model": "ashfall_terrain:block/cave_andesite_slab_top"
-  },
-  "type=double": {
-   "model": "minecraft:block/andesite"
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/cave_andesite_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/cave_andesite_slab_top"
+    },
+    "type=double": {
+      "model": "minecraft:block/andesite"
+    }
   }
- }
 }

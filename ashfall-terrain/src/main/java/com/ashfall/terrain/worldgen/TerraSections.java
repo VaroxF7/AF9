@@ -66,7 +66,7 @@ public final class TerraSections {
         for (int i = 0; i < sections.length; i++) {
             if (sections[i].maybeHas(this.wanted)) may.set(i);
         }
-        return new Chunk(access, access.getMinBuildHeight() >> 4, sections.length, may);
+        return new Chunk(access, access.getMinY() >> 4, sections.length, may);
     }
 
     /** A test of block states that remembers its last answer: most blocks a pass reads are the same as the one before. One instance is for one thread. */

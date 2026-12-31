@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
     "plant": "ashfall_terrain:block/ice_cave/frozen_shrub",

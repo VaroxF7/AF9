@@ -3,7 +3,7 @@ package com.ashfall.terrain.worldgen;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraBlocks;
 import com.ashfall.terrain.TerraRibbenBlocks;
 import com.ashfall.terrain.util.NoiseGenerator;
@@ -33,7 +33,7 @@ final class TerraAcidicGround {
     }
 
     static BlockState liquid() {
-        return or(TerraRibbenBlocks.LIQUID_BLOCK, Blocks.RED_STAINED_GLASS);
+        return or(TerraRibbenBlocks.LIQUID_BLOCK, Blocks.STAINED_GLASS.red());
     }
 
     /**
@@ -88,7 +88,7 @@ final class TerraAcidicGround {
         if (inland > 0.0f) {
             lay(col, ground, ROCK_DEPTH, minY, pale);
             if (river > -1.8f + fine) lay(col, ground, 2, minY, rubble);
-            else lay(col, ground, 2, minY, patch > 0.1f ? or(TerraRibbenBlocks.SOAKED_ROCK, Blocks.RED_TERRACOTTA) : or(TerraRibbenBlocks.CORRODED_ROCK, Blocks.TUFF));
+            else lay(col, ground, 2, minY, patch > 0.1f ? or(TerraRibbenBlocks.SOAKED_ROCK, Blocks.DYED_TERRACOTTA.red()) : or(TerraRibbenBlocks.CORRODED_ROCK, Blocks.TUFF));
             if (liquid) {
                 BlockState red = liquid();
                 for (int y = ground + 1; y <= seaLevel; y++) col.set(y, red);

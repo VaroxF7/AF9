@@ -1,5 +1,8 @@
 package com.ashfall.terrain.worldgen;
 
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -19,14 +22,14 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
 import com.ashfall.terrain.config.TerraConfig;
@@ -42,7 +45,7 @@ import com.ashfall.terrain.util.PerlinNoise;
  */
 public class TerraBiomeSource extends BiomeSource {
 
-    public static final Codec<TerraBiomeSource> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final MapCodec<TerraBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             RegistryOps.retrieveGetter(Registries.BIOME),
             Codec.BOOL.optionalFieldOf("continental", true).forGetter(s -> s.continental)
     ).apply(instance, TerraBiomeSource::new));
@@ -180,7 +183,7 @@ public class TerraBiomeSource extends BiomeSource {
     private volatile TerraIslands islands;
 
     private static Optional<Holder<Biome>> own(HolderGetter<Biome> registry, String path) {
-        return registry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", path))).map(ref -> (Holder<Biome>) ref);
+        return registry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", path))).map(ref -> (Holder<Biome>) ref);
     }
 
     public TerraBiomeSource(HolderGetter<Biome> biomeRegistry, boolean continental) {
@@ -225,12 +228,12 @@ public class TerraBiomeSource extends BiomeSource {
         this.swamp = get(Biomes.SWAMP);
         this.mangroveSwamp = get(Biomes.MANGROVE_SWAMP);
         this.jaggedPeaks = get(Biomes.JAGGED_PEAKS);
-        this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
-        this.rubyRanges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "ruby_ranges"))).map(ref -> (Holder<Biome>) ref);
+        this.emeraldMountains = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "emerald_mountains"))).map(ref -> (Holder<Biome>) ref);
+        this.rubyRanges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "ruby_ranges"))).map(ref -> (Holder<Biome>) ref);
         this.rockyRidges = biomeRegistry.get(ResourceKey.create(Registries.BIOME, ROCKY_RIDGES_ID)).map(ref -> (Holder<Biome>) ref);
-        this.basaltCoast = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "basalt_coast"))).map(ref -> (Holder<Biome>) ref);
-        this.sandSwept = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "sand_swept_savanna"))).map(ref -> (Holder<Biome>) ref);
-        this.highlandSavanna = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation(TerraHighlands.ID))).map(ref -> (Holder<Biome>) ref)
+        this.basaltCoast = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "basalt_coast"))).map(ref -> (Holder<Biome>) ref);
+        this.sandSwept = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "sand_swept_savanna"))).map(ref -> (Holder<Biome>) ref);
+        this.highlandSavanna = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.parse(TerraHighlands.ID))).map(ref -> (Holder<Biome>) ref)
                 .orElse(this.windsweptSavanna); // a registry without it (unit tests) has the savanna that comes nearest
         this.breakawayOcean = own(biomeRegistry, "breakaway_ocean");
         this.arcticSerene = own(biomeRegistry, "arctic_serene");
@@ -240,12 +243,12 @@ public class TerraBiomeSource extends BiomeSource {
         this.acidicShallows = own(biomeRegistry, "acidic_shallows_ocean");
         this.acidicDrift = own(biomeRegistry, "acidic_drift_ocean");
         this.ribbenCaves = own(biomeRegistry, "ribben_caves");
-        this.dells = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "wisconsin_dells"))).map(ref -> (Holder<Biome>) ref);
+        this.dells = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "wisconsin_dells"))).map(ref -> (Holder<Biome>) ref);
         this.hotSprings = own(biomeRegistry, "hot_springs");
-        this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
-        this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
-        this.volcanicCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "volcanic_caves"))).map(ref -> (Holder<Biome>) ref);
-        this.vibrantCaverns = biomeRegistry.get(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "vibrant_caverns"))).map(ref -> (Holder<Biome>) ref);
+        this.iceCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "ice_caves"))).map(ref -> (Holder<Biome>) ref);
+        this.sandCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "sand_caves"))).map(ref -> (Holder<Biome>) ref);
+        this.volcanicCaves = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "volcanic_caves"))).map(ref -> (Holder<Biome>) ref);
+        this.vibrantCaverns = biomeRegistry.get(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "vibrant_caverns"))).map(ref -> (Holder<Biome>) ref);
         this.sulfurCaves = own(biomeRegistry, "sulfur_caves");
         this.stonyPeaks = get(Biomes.STONY_PEAKS);
         this.windsweptHills = get(Biomes.WINDSWEPT_HILLS);
@@ -465,7 +468,7 @@ public class TerraBiomeSource extends BiomeSource {
     private static void appendPool(StringBuilder sb, String name, List<Holder<Biome>> pool) {
         sb.append(name).append('[');
         for (Holder<Biome> h : pool) {
-            sb.append(h.unwrapKey().map(k -> k.location().toString()).orElse("?")).append(',');
+            sb.append(h.unwrapKey().map(k -> k.identifier().toString()).orElse("?")).append(',');
         }
         sb.append("];");
     }
@@ -490,7 +493,7 @@ public class TerraBiomeSource extends BiomeSource {
     }
 
     /** Terra's granite skerry coast biome (data/ashfall_terrain/worldgen/biome/rocky_ridges.json). */
-    public static final ResourceLocation ROCKY_RIDGES_ID = new ResourceLocation("ashfall_terrain", "rocky_ridges");
+    public static final Identifier ROCKY_RIDGES_ID = Identifier.fromNamespaceAndPath("ashfall_terrain", "rocky_ridges");
 
     /** Biomes the pack does not want Terra to place (Janne's removal list); add ids as "namespace:path". */
     private static final Set<String> EXCLUDED_BIOMES = Set.of(
@@ -506,14 +509,14 @@ public class TerraBiomeSource extends BiomeSource {
         if (EXCLUDED_BIOMES.contains(namespace + ":" + id)) {
             return Optional.empty();
         }
-        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, new ResourceLocation(namespace, id));
+        ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(namespace, id));
         if (availableBiomeKeys.isEmpty()) {
             // The registry handed to us at world-load time is a plain HolderGetter that cannot be listed, which used to
             // leave every BOP pool empty (log: "biomesoplenty 0, registry 0"). BOP is a required dependency, so resolve
             // its biomes by their known ids instead; unbound holders are fine, they bind when the registry freezes.
             if ((("biomesoplenty".equals(namespace) && KNOWN_BOP_BIOMES.contains(id))
                     || ("environmental".equals(namespace) && KNOWN_ENVIRONMENTAL_BIOMES.contains(id)))
-                    && net.minecraftforge.fml.ModList.get() != null && net.minecraftforge.fml.ModList.get().isLoaded(namespace)) {
+                    && net.neoforged.fml.ModList.get() != null && net.neoforged.fml.ModList.get().isLoaded(namespace)) {
                 return biomeRegistry.get(key).map(ref -> ref);
             }
             return Optional.empty();
@@ -686,7 +689,7 @@ public class TerraBiomeSource extends BiomeSource {
     private void ensureInitialized() {
         if (!this.ready) {
             MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-            long seed = server != null ? server.getWorldData().worldGenOptions().seed() : 0L;
+            long seed = server != null ? server.getWorldGenSettings().options().seed() : 0L;
             initForSeed(seed);
         }
     }
@@ -751,7 +754,7 @@ public class TerraBiomeSource extends BiomeSource {
     }
 
     @Override
-    protected Codec<? extends BiomeSource> codec() {
+    protected MapCodec<? extends BiomeSource> codec() {
         return CODEC;
     }
 
@@ -760,8 +763,44 @@ public class TerraBiomeSource extends BiomeSource {
         return allBiomes.stream();
     }
 
+    /** Terra asks its own noises, never the game's climate. */
     @Override
-    public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ, Climate.Sampler sampler) {
+    public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
+        return this::getNoiseBiome;
+    }
+
+    /** the biomes of the cells a thread last asked for by {@link #cellBiomeAt} */
+    private static final class Cells {
+        static final int SIZE = 1 << 13;
+        final long[] keys = new long[SIZE];
+        @SuppressWarnings("unchecked")
+        final Holder<Biome>[] biomes = new Holder[SIZE];
+        long seed;
+    }
+
+    private final ThreadLocal<Cells> cells = ThreadLocal.withInitial(Cells::new);
+
+    /**
+     * The biome of the 4 x 4 x 4 cell a block lies in, straight from the generator. A chunk of 1.20.1 kept these cells; a chunk of 26.4 keeps a biome per block with
+     * the borders already blurred, so the rules that were made for the cells ask here.
+     */
+    Holder<Biome> cellBiomeAt(int blockX, int blockY, int blockZ) {
+        Cells known = this.cells.get();
+        if (known.seed != this.seedValue()) {
+            java.util.Arrays.fill(known.biomes, null);
+            known.seed = this.activeSeed;
+        }
+        int x = blockX >> 2, y = blockY >> 2, z = blockZ >> 2;
+        long key = BlockPos.asLong(x, y, z);
+        int slot = (x & 15) << 9 | (z & 15) << 5 | y & 31;
+        if (known.biomes[slot] == null || known.keys[slot] != key) {
+            known.biomes[slot] = this.getNoiseBiome(x, y, z);
+            known.keys[slot] = key;
+        }
+        return known.biomes[slot];
+    }
+
+    public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
         ensureInitialized();
         int blockX = quartX << 2;
         int blockZ = quartZ << 2;
@@ -913,7 +952,7 @@ public class TerraBiomeSource extends BiomeSource {
     }
 
     static int classifyLand(Holder<Biome> biome) {
-        String path = biome.unwrapKey().map(key -> key.location().getPath()).orElse("");
+        String path = biome.unwrapKey().map(key -> key.identifier().getPath()).orElse("");
         if (path.contains("volcan") || path.contains("caldera") || path.contains("magma") || path.contains("yellowstone") || path.startsWith("ash")
                 || path.contains("_ash")) {
             return LAND_VOLCANIC;
@@ -1782,7 +1821,7 @@ public class TerraBiomeSource extends BiomeSource {
 
     /** an ordinary land biome (with a climate of its own, not water, coast, wetland, desert, ice or mountain) that a rare patch may replace */
     private static boolean rareCandidate(Holder<Biome> picked) {
-        String id = picked.unwrapKey().map(k -> k.location().toString()).orElse("");
+        String id = picked.unwrapKey().map(k -> k.identifier().toString()).orElse("");
         if (!BIOME_CLIMATE.containsKey(id)) return false;
         String path = id.substring(id.indexOf(':') + 1);
         for (String bad : RARE_EXCLUDED) {
@@ -1820,7 +1859,7 @@ public class TerraBiomeSource extends BiomeSource {
             "biomesoplenty:highland", "biomesoplenty:crag");
 
     private static boolean isSpruceForest(Holder<Biome> h) {
-        return h.unwrapKey().map(k -> SPRUCE_FORESTS.contains(k.location().toString())).orElse(false);
+        return h.unwrapKey().map(k -> SPRUCE_FORESTS.contains(k.identifier().toString())).orElse(false);
     }
 
     /** Hot springs patches: where the patch noise is above this, and only this near (blocks) to a mountain (mask above the second value). */
@@ -2364,14 +2403,14 @@ public class TerraBiomeSource extends BiomeSource {
     }
 
     private static boolean isDuneBiome(Holder<Biome> b) {
-        return b.unwrapKey().map(k -> isDuneBiomePath(k.location().getPath())).orElse(false);
+        return b.unwrapKey().map(k -> isDuneBiomePath(k.identifier().getPath())).orElse(false);
     }
 
     private static boolean isFlatBiome(Holder<Biome> b) {
         return b.unwrapKey().map(k -> {
-            String full = k.location().toString();
+            String full = k.identifier().toString();
             if (FLAT_IDS.contains(full)) return true;
-            String p = k.location().getPath();
+            String p = k.identifier().getPath();
             if (p.contains("mountain") || p.contains("peak") || p.contains("cliff") || p.contains("hill")
                     || p.contains("ridge") || p.contains("highland") || p.contains("crag") || p.contains("slopes")) {
                 return false;
@@ -2389,7 +2428,7 @@ public class TerraBiomeSource extends BiomeSource {
     /** Wetland biomes: they lie just above the water table instead of on the broad swell of the land. */
     private static boolean isLowBiome(Holder<Biome> b) {
         return b.unwrapKey().map(k -> {
-            String p = k.location().getPath();
+            String p = k.identifier().getPath();
             return p.contains("swamp") || p.contains("marsh") || p.contains("wetland") || p.contains("floodplain")
                     || p.contains("bog") || p.contains("muskeg") || p.contains("bayou") || p.contains("mire")
                     || p.contains("fen") || p.contains("mangrove");
@@ -2403,7 +2442,7 @@ public class TerraBiomeSource extends BiomeSource {
         if (cached != null) return cached;
         Holder<Biome> b = getBiomeAtBlock(gx * FLAT_GRID, gz * FLAT_GRID);
         boolean low = isLowBiome(b);
-        boolean mangrove = b.unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
+        boolean mangrove = b.unwrapKey().map(k -> k.identifier().getPath().contains("mangrove")).orElse(false);
         byte f = (byte) ((isFlatBiome(b) || low ? 1 : 0) | (low ? 2 : 0) | (mangrove ? 4 : 0) | (TerraSandSwept.is(b) ? 8 : 0) | (isDuneBiome(b) ? 16 : 0));
         if (flatCache.size() > 400_000) flatCache.clear();
         flatCache.put(key, f);
@@ -2563,7 +2602,7 @@ public class TerraBiomeSource extends BiomeSource {
             "biomesoplenty:rocky_rainforest", "biomesoplenty:rocky_shrubland", "environmental:pine_slopes");
 
     private static boolean hillOnly(Holder<Biome> h) {
-        return h.unwrapKey().map(k -> HILL_ONLY.contains(k.location().toString())).orElse(false);
+        return h.unwrapKey().map(k -> HILL_ONLY.contains(k.identifier().toString())).orElse(false);
     }
 
     /** What the climate pick needs to know about a biome: its place on the climate axes (null: fits anywhere) and whether it needs hills. */
@@ -2575,7 +2614,7 @@ public class TerraBiomeSource extends BiomeSource {
     private Fit fit(Holder<Biome> h) {
         Fit f = this.fits.get(h);
         if (f == null) {
-            f = new Fit(h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.location().toString())).orElse(null), hillOnly(h));
+            f = new Fit(h.unwrapKey().map(k -> BIOME_CLIMATE.get(k.identifier().toString())).orElse(null), hillOnly(h));
             this.fits.putIfAbsent(h, f);
         }
         return f;

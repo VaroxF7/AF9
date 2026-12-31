@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
     "ice": "ashfall_terrain:block/ice_cave/frostbeard_3_0",

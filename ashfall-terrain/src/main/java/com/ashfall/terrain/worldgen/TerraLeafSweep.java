@@ -1,12 +1,13 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameBlocks;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToIntFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import com.ashfall.terrain.block.CoralHolder;
 
 /**
@@ -57,8 +58,8 @@ final class TerraLeafSweep {
         int maxX = chunkPos.getMaxBlockX() + MARGIN;
         int minZ = chunkPos.getMinBlockZ() - MARGIN;
         int maxZ = chunkPos.getMaxBlockZ() + MARGIN;
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
@@ -195,7 +196,7 @@ final class TerraLeafSweep {
         @Override
         protected Boolean computeValue(Class<?> type) {
             for (Class<?> c = type; c != null; c = c.getSuperclass()) {
-                if (c.getName().equals("com.ferreusveritas.dynamictrees.block.leaves.DynamicLeavesBlock")) return true;
+                if (c.getName().equals("com.dtteam.dynamictrees.block.leaves.DynamicLeavesBlock")) return true;
             }
             return false;
         }
@@ -207,7 +208,7 @@ final class TerraLeafSweep {
         if (s.isAir() || s.getBlock() instanceof LiquidBlock || s.canBeReplaced()) return false;
         // what hangs on a tree cannot hold it up
         if (s.is(Blocks.BEE_NEST) || foliageKind(s.getBlock()) != NOT_FOLIAGE) return false;
-        return s.blocksMotion() || !s.getCollisionShape(level, pos).isEmpty();
+        return GameBlocks.blocksMotion(s) || !s.getCollisionShape(level, pos).isEmpty();
     }
 
     /**
@@ -228,8 +229,8 @@ final class TerraLeafSweep {
     private static void clearOrphanedBeeNests(WorldGenLevel level, LongArrayList removedPositions, BlockPos.MutableBlockPos pos) {
         BlockPos.MutableBlockPos adj = new BlockPos.MutableBlockPos();
         LongOpenHashSet checked = new LongOpenHashSet();
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
         for (int i = 0; i < removedPositions.size(); i++) {
             long cur = removedPositions.getLong(i);
             int cx = BlockPos.getX(cur), cy = BlockPos.getY(cur), cz = BlockPos.getZ(cur);
@@ -270,8 +271,8 @@ final class TerraLeafSweep {
         int maxX = chunkPos.getMaxBlockX() + MARGIN;
         int minZ = chunkPos.getMinBlockZ() - MARGIN;
         int maxZ = chunkPos.getMaxBlockZ() + MARGIN;
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
@@ -308,7 +309,7 @@ final class TerraLeafSweep {
         Integer known = FOLIAGE.get(block);
         if (known != null) return known;
         int kind = NOT_FOLIAGE;
-        ResourceLocation key = ForgeRegistries.BLOCKS.getKey(block);
+        Identifier key = BuiltInRegistries.BLOCK.getKey(block);
         if (key != null && !(block instanceof VineBlock)) {
             kind = foliageKindOfPath(key.getPath());
         }
@@ -344,8 +345,8 @@ final class TerraLeafSweep {
         int maxX = chunkPos.getMaxBlockX() + MARGIN;
         int minZ = chunkPos.getMinBlockZ() - MARGIN;
         int maxZ = chunkPos.getMaxBlockZ() + MARGIN;
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
@@ -417,10 +418,10 @@ final class TerraLeafSweep {
         if (s.isAir() || !s.getFluidState().isEmpty() || s.getBlock() instanceof VineBlock || s.is(Blocks.SNOW)) {
             return false;
         }
-        return s.is(BlockTags.LEAVES) || isWood(s) || (!s.canBeReplaced() && (s.blocksMotion() || !s.getCollisionShape(level, pos).isEmpty()));
+        return s.is(BlockTags.LEAVES) || isWood(s) || (!s.canBeReplaced() && (GameBlocks.blocksMotion(s) || !s.getCollisionShape(level, pos).isEmpty()));
     }
 
     private static boolean inRegion(ChunkPos center, int x, int z) {
-        return Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1;
+        return Math.abs((x >> 4) - center.x()) <= 1 && Math.abs((z >> 4) - center.z()) <= 1;
     }
 }

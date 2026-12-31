@@ -23,7 +23,7 @@ class GpuBiomeTreeParityTest {
     private static TerraBiomeSource create(long seed) {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         source.initForSeed(seed);
         return source;
     }
@@ -69,11 +69,11 @@ class GpuBiomeTreeParityTest {
                                 Holder<Biome> cpu = source.getBiomeAtBlock(x0 + col, z0 + row);
                                 int idx = g[row * w + col];
                                 Holder<Biome> gpuBiome = idx >= 0 && idx < data.palette().size() ? data.palette().get(idx) : null;
-                                String name = cpu.unwrapKey().map(k -> k.location().toString()).orElse("?");
+                                String name = cpu.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
                                 seen.merge(name, 1, Integer::sum);
                                 if (cpu != gpuBiome) {
                                     if (mismatches++ < 8) {
-                                        String gn = gpuBiome == null ? "idx " + idx : gpuBiome.unwrapKey().map(k -> k.location().toString()).orElse("?");
+                                        String gn = gpuBiome == null ? "idx " + idx : gpuBiome.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
                                         System.out.println("biome mismatch seed " + seed + " at " + (x0 + col) + "," + (z0 + row) + ": cpu=" + name + " gpu=" + gn);
                                     }
                                 }

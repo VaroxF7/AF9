@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ashfall_terrain:sulfur",
+  "result": {
+    "id": "ashfall_terrain:sulfur_wall"
+  }
+}

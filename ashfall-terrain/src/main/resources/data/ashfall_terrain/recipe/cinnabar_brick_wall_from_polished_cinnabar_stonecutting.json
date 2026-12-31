@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ashfall_terrain:polished_cinnabar",
+  "result": {
+    "id": "ashfall_terrain:cinnabar_brick_wall"
+  }
+}

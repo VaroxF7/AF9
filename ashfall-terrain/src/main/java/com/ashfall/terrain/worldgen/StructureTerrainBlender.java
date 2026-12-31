@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -7,7 +8,7 @@ import java.util.function.IntBinaryOperator;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.minecraftforge.common.world.PieceBeardifierModifier;
+import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
  * Integrates structure piece foundations smoothly with Terra heightfield terrain.
@@ -239,12 +240,12 @@ public final class StructureTerrainBlender {
         if (structureManager == null) {
             return Collections.emptyList();
         }
-        List<StructureStart> starts = structureManager.startsForStructure(
+        List<StructureStart> starts = GameStructures.starts(structureManager, 
                 chunkPos, s -> s.terrainAdaptation() != TerrainAdjustment.NONE);
         if (starts.isEmpty()) {
             return Collections.emptyList();
         }
-        return collectRegions(starts, structureManager.registryAccess().registryOrThrow(Registries.STRUCTURE), chunkPos);
+        return collectRegions(starts, structureManager.registryAccess().lookupOrThrow(Registries.STRUCTURE), chunkPos);
     }
 
     /**
@@ -296,7 +297,7 @@ public final class StructureTerrainBlender {
                         BoundingBox box = modifier.getBeardifierBox();
                         regions.add(new FootprintRegion(
                                 box.minX(), box.maxX(), box.minY(), box.maxY(), box.minZ(), box.maxZ(),
-                                box.minY() + modifier.getGroundLevelDelta(), mode, false));
+                                box.minY() + modifier.getBeardifierGroundLevelDelta(), mode, false));
                     }
                 } else if (piece instanceof PoolElementStructurePiece poolPiece) {
                     if (poolPiece.getElement().getProjection() == StructureTemplatePool.Projection.RIGID
@@ -337,7 +338,7 @@ public final class StructureTerrainBlender {
             StructureStart start,
             IntBinaryOperator heightSampler,
             int seaLevel) {
-        if (start == null || !start.isValid()) {
+        if (start == null) {
             return false;
         }
         List<StructurePiece> pieces = start.getPieces();
@@ -516,7 +517,7 @@ public final class StructureTerrainBlender {
 
     /** True for vanilla and modded villages (the village tag, or a "village" structure id). */
     public static boolean isVillage(Registry<Structure> registry, Structure structure) {
-        ResourceLocation id = registry.getKey(structure);
+        Identifier id = registry.getKey(structure);
         return (id != null && id.getPath().contains("village")) || registry.wrapAsHolder(structure).is(StructureTags.VILLAGE);
     }
 
@@ -547,7 +548,7 @@ public final class StructureTerrainBlender {
             return AdjustmentMode.NONE;
         }
         return switch (adj) {
-            case NONE -> AdjustmentMode.NONE;
+            case NONE, ENCAPSULATE -> AdjustmentMode.NONE; // ENCAPSULATE (trial chambers) came after 1.20.1
             case BEARD_THIN -> AdjustmentMode.BEARD_THIN;
             case BEARD_BOX -> AdjustmentMode.BEARD_BOX;
             case BURY -> AdjustmentMode.BURY;

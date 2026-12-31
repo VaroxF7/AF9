@@ -1,7 +1,7 @@
 package com.ashfall.terrain.worldgen;
 
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
+import net.minecraft.resources.Identifier;
+import net.neoforged.fml.ModList;
 
 /** Switches {@link TerraTreeSpacing} on when Dynamic Trees is installed (that class names classes of the mod and must not be loaded without it). */
 public final class TerraTreeSeeding {
@@ -20,7 +20,7 @@ public final class TerraTreeSeeding {
     }
 
     /** see {@link TerraTreeSpacing#warmUp}; to be called before several threads generate a world at once */
-    public static void warmUp(TerraBiomeSource biomes, ResourceLocation dimension) {
+    public static void warmUp(TerraBiomeSource biomes, Identifier dimension) {
         if (!installed) return;
         try {
             TerraTreeSpacing.warmUp(biomes, dimension);

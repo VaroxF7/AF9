@@ -51,10 +51,10 @@ public final class TerraMountainLife {
             int x = minX + rand.nextInt(16);
             int z = minZ + rand.nextInt(16);
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-            if (y < lowLine || y > treeLine || y >= level.getMaxBuildHeight() - 4) continue;
+            if (y < lowLine || y > treeLine || y >= (level.getMaxY() + 1) - 4) continue;
             pos.set(x, y - 1, z);
             BlockState ground = level.getBlockState(pos);
-            if (!ground.is(BlockTags.DIRT) || ground.is(Blocks.MYCELIUM) || ground.is(Blocks.MUD)) continue;
+            if (!ground.is(BlockTags.SUBSTRATE_OVERWORLD) || ground.is(Blocks.MYCELIUM) || ground.is(Blocks.MUD)) continue;
             pos.set(x, y, z);
             if (!level.getBlockState(pos).isAir()) continue;
 
@@ -62,7 +62,7 @@ public final class TerraMountainLife {
             float cluster = noise.noise2(x / 9.0f + 211.0f, z / 9.0f - 77.0f);
             float roll = rand.nextFloat() - (cluster > 0.2f ? 0.08f : 0.0f);
             if (roll < 0.34f) {
-                level.setBlock(pos, Blocks.GRASS.defaultBlockState(), 2);
+                level.setBlock(pos, Blocks.SHORT_GRASS.defaultBlockState(), 2);
             } else if (roll < 0.50f) {
                 level.setBlock(pos, ALPINE_FLOWERS[rand.nextInt(ALPINE_FLOWERS.length)].defaultBlockState(), 2);
             } else if (roll < 0.60f) {

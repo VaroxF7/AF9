@@ -26,15 +26,15 @@ class TerraShoreSnowEdgeTest {
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
         registry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
     }
 
     @Test
     void coldWaterIsCold() {
-        assertTrue(TerraColumns.coldWater(registry.getHolderOrThrow(Biomes.FROZEN_OCEAN)));
-        assertTrue(TerraColumns.coldWater(registry.getHolderOrThrow(Biomes.DEEP_COLD_OCEAN)));
-        assertFalse(TerraColumns.coldWater(registry.getHolderOrThrow(Biomes.WARM_OCEAN)));
-        assertFalse(TerraColumns.coldWater(registry.getHolderOrThrow(Biomes.OCEAN)));
+        assertTrue(TerraColumns.coldWater(registry.getOrThrow(Biomes.FROZEN_OCEAN)));
+        assertTrue(TerraColumns.coldWater(registry.getOrThrow(Biomes.DEEP_COLD_OCEAN)));
+        assertFalse(TerraColumns.coldWater(registry.getOrThrow(Biomes.WARM_OCEAN)));
+        assertFalse(TerraColumns.coldWater(registry.getOrThrow(Biomes.OCEAN)));
     }
 
     @Test
@@ -63,7 +63,7 @@ class TerraShoreSnowEdgeTest {
                 int topY = source.heightAt(x, z, SEA);
                 if (topY <= SEA + 60 || topY > SEA + 150) continue;
                 if (TerraColumns.treeLine(source, x, z, SEA) + 12 < topY - 5) { /* far above the tree line: skip nothing */ }
-                String biome = source.getBiomeAtBlock(x, z).unwrapKey().get().location().toString();
+                String biome = source.getBiomeAtBlock(x, z).unwrapKey().get().identifier().toString();
                 if (biome.equals("ashfall_terrain:emerald_mountains") || biome.equals("ashfall_terrain:ruby_ranges")) continue; // these paint snow by their own line, not by this edge
                 float detail = noise.noise2(x * 0.16f, z * 0.16f);
                 boolean snow = TerraColumns.snowEdgeCovered(source, noise, x, z, topY, SEA, detail, 1);

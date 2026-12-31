@@ -1,7 +1,12 @@
 {
   "variants": {
     "": {
-      "model": "ashfall_terrain:block/azure_coral_branch"
+      "type": "dynamictrees:branch",
+      "family": "ashfall_terrain:azure_coral",
+      "textures": {
+        "bark": "ashfall_terrain:block/sea/azure_coral_stem",
+        "rings": "ashfall_terrain:block/sea/azure_coral_stem_end"
+      }
     }
   }
 }

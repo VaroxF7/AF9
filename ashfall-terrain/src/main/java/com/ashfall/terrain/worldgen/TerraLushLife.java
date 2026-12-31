@@ -1,11 +1,12 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
+import com.ashfall.terrain.util.GameMath;
 import java.util.BitSet;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -64,7 +65,7 @@ final class TerraLushLife {
     }
 
     static void populateChunk(WorldGenLevel level, ChunkPos chunk, TerraBiomeSource biomes, StructureManager structures) {
-        ChunkAccess access = TerraSections.chunkAt(level, chunk.x, chunk.z);
+        ChunkAccess access = TerraSections.chunkAt(level, chunk.x(), chunk.z());
         if (access == null) return;
         Holder<Biome> vibrant = biomes.vibrantCaverns().orElse(null);
         LevelChunkSection[] sections = access.getSections();
@@ -73,7 +74,7 @@ final class TerraLushLife {
             if (!sections[i].hasOnlyAir() && sections[i].getBiomes().maybeHas(b -> kindOf(b, vibrant) != NONE)) green.set(i);
         }
         if (green.isEmpty()) return;
-        new TerraLushLife(level, structures, biomes.getTerrainNoise(), biomes.seedValue(), (x, y, z) -> kindOf(access.getNoiseBiome(x >> 2, y >> 2, z >> 2), vibrant)).run(chunk, green);
+        new TerraLushLife(level, structures, biomes.getTerrainNoise(), biomes.seedValue(), (x, y, z) -> kindOf(biomes.cellBiomeAt(x, y, z), vibrant)).run(chunk, green);
     }
 
     private static int kindOf(Holder<Biome> biome, Holder<Biome> vibrant) {
@@ -88,7 +89,7 @@ final class TerraLushLife {
 
     /** @param green the 16 block high sections, counted from the bottom of the world, that can hold a green cave */
     void run(ChunkPos chunk, BitSet green) {
-        int bottom = this.level.getMinBuildHeight() + TerraCaveField.FLOOR_MARGIN, top = this.level.getMaxBuildHeight() - 2, lowest = this.level.getMinBuildHeight() >> 4;
+        int bottom = this.level.getMinY() + TerraCaveField.FLOOR_MARGIN, top = (this.level.getMaxY() + 1) - 2, lowest = this.level.getMinY() >> 4;
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
                 for (int y = this.air.up(x, bottom, z); y != TerraSections.NONE_ABOVE && y <= top; y = this.air.up(x, y + 1, z)) {
@@ -98,7 +99,7 @@ final class TerraLushLife {
                     }
                     BlockState here = get(x, y, z);
                     // the moss of the lush caves comes with grass and carpets on most of it: the dripleaves stand among them
-                    boolean low = here.is(Blocks.GRASS) || here.is(Blocks.MOSS_CARPET);
+                    boolean low = here.is(Blocks.SHORT_GRASS) || here.is(Blocks.MOSS_CARPET);
                     if (!here.isAir() && !low) continue;
                     boolean floor = !free(x, y - 1, z), roof = !free(x, y + 1, z);
                     int kind = floor || roof ? this.where.at(x, y, z) : NONE;
@@ -127,7 +128,7 @@ final class TerraLushLife {
     /** Share of the roof that carries vines: groups with bare roof between them, in the lush caves with single vines there too. */
     private float vines(int x, int y, int z, boolean vibrant) {
         float patch = this.n.noise3(x / 9f + 51.3f, y / 16f - 407.7f, z / 9f + 118.6f);
-        return vibrant ? Mth.clamp((patch - 0.24f) * 1.6f, 0f, 0.40f) : Mth.clamp(0.22f + patch * 0.9f, 0.05f, 0.55f);
+        return vibrant ? GameMath.clamp((patch - 0.24f) * 1.6f, 0f, 0.40f) : GameMath.clamp(0.22f + patch * 0.9f, 0.05f, 0.55f);
     }
 
     private void underRoof(int x, int y, int z, boolean vibrant) {
@@ -165,7 +166,7 @@ final class TerraLushLife {
         boolean bed = water && vibrant && !soft && (TerraRockCaveBlocks.rockOf(soil) != null || TerraRockCaveBlocks.isMaterial(soil));
         if (!soft && !bed) return false;
         float patch = this.n.noise3(x / 7f - 310.9f, y / 9f + 77.2f, z / 7f + 640.4f);
-        float share = vibrant ? Mth.clamp((patch - (water ? 0.05f : 0.25f)) * 0.7f, 0f, 0.16f) : Mth.clamp(0.06f + patch * 0.36f, 0.015f, water ? 0.24f : 0.19f);
+        float share = vibrant ? GameMath.clamp((patch - (water ? 0.05f : 0.25f)) * 0.7f, 0f, 0.16f) : GameMath.clamp(0.06f + patch * 0.36f, 0.015f, water ? 0.24f : 0.19f);
         float r = roll(5);
         if (r >= share) return vibrant && !water && !low && roll(6) < 0.010f && put(x, y, z, (roll(7) < 0.35f ? Blocks.FLOWERING_AZALEA : Blocks.AZALEA).defaultBlockState());
         boolean small = r < share * 0.45f && (water || free(x, y + 1, z));
@@ -196,6 +197,6 @@ final class TerraLushLife {
     }
 
     private boolean structureAt(int x, int y, int z) {
-        return this.structures != null && this.structures.hasAnyStructureAt(this.pos.set(x, y, z));
+        return this.structures != null && GameStructures.anyAt(this.structures, this.pos.set(x, y, z));
     }
 }

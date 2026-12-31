@@ -1,6 +1,5 @@
 {
   "parent": "ashfall_terrain:block/coral_stem_template",
-  "render_type": "minecraft:cutout",
   "textures": {
     "stem": "ashfall_terrain:block/sea/staghorn_coral_stem",
     "end": "ashfall_terrain:block/sea/staghorn_coral_stem_end"

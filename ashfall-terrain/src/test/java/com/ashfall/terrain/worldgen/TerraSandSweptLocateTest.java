@@ -56,14 +56,14 @@ class TerraSandSweptLocateTest {
         long[] seeds = {1L, 2L, 42L, 123456789L, -987654321L, 5807981371709050635L, 777L, 31337L};
         int missing = 0, far = 0;
         for (long seed : seeds) {
-            TerraBiomeSource src = new TerraBiomeSource(registry.asLookup(), true);
+            TerraBiomeSource src = new TerraBiomeSource(registry, true);
             src.initForSeed(seed);
             int sand = 0, hotDry = 0, total = 0, nearest = Integer.MAX_VALUE;
             for (int x = -6400; x <= 6400; x += 64) {
                 for (int z = -6400; z <= 6400; z += 64) {
                     total++;
                     if ((double) x * x + (double) z * z > 6400.0 * 6400.0) continue; // /locate searches a circle of 6400 blocks
-                    String id = src.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.location().getPath()).orElse("");
+                    String id = src.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.identifier().getPath()).orElse("");
                     if (id.contains("desert") || id.contains("savanna")) hotDry++;
                     if (TerraSandSwept.is(src.getBiomeAtBlock(x, z))) {
                         sand++;

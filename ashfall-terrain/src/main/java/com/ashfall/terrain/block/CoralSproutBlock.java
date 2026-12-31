@@ -1,5 +1,6 @@
 package com.ashfall.terrain.block;
 
+import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -60,17 +61,17 @@ public class CoralSproutBlock extends SeagrassBlock {
     }
 
     @Override
-    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, boolean isClient) {
+    public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
         return true;
     }
 
     @Override
-    public boolean isBonemealSuccess(net.minecraft.world.level.Level level, RandomSource rand, BlockPos pos, BlockState state) {
+    public boolean isBonemealSuccess(net.minecraft.world.level.Level level, RandomSource rand, BlockPos pos, BlockState state, BonemealSource source) {
         return true;
     }
 
     @Override
-    public void performBonemeal(ServerLevel level, RandomSource rand, BlockPos pos, BlockState state) {
+    public void performBonemeal(ServerLevel level, RandomSource rand, BlockPos pos, BlockState state, BonemealSource source) {
         int age = state.getValue(AGE);
         if (age < 3) {
             level.setBlock(pos, state.setValue(AGE, 3), 2);

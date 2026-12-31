@@ -1,16 +1,13 @@
 package com.ashfall.terrain.compat;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
-import net.minecraftforge.event.AddPackFindersEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.forgespi.locating.IModFile;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforgespi.locating.IModFile;
 
 import com.ashfall.terrain.api.TerraApi;
 
@@ -40,11 +37,9 @@ public final class CompatPacks {
     private static void add(AddPackFindersEvent event, String mod, String title, String... needed) {
         if (!ModList.get().isLoaded(mod)) return;
         IModFile file = ModList.get().getModFileById(mod).getFile();
-        if (!Files.exists(file.findResource("data", mod, "worldgen", needed[0], needed[1]))) return;
-        Path root = ModList.get().getModFileById(TerraApi.MOD_ID).getFile().findResource("compat_packs", mod);
+        if (!file.getContents().containsFile("data/" + mod + "/worldgen/" + needed[0] + "/" + needed[1])) return;
         // required and on top: enabled in new and existing worlds, and above the mod's own file
-        Pack pack = Pack.readMetaAndCreate(TerraApi.MOD_ID + ":" + mod, Component.literal(title),
-                true, id -> new PathPackResources(id, root, true), PackType.SERVER_DATA, Pack.Position.TOP, PackSource.BUILT_IN);
-        if (pack != null) event.addRepositorySource(consumer -> consumer.accept(pack));
+        event.addPackFinders(Identifier.fromNamespaceAndPath(TerraApi.MOD_ID, "compat_packs/" + mod), PackType.SERVER_DATA, Component.literal(title), PackSource.BUILT_IN, true,
+                Pack.Position.TOP);
     }
 }

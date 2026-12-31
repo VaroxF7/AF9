@@ -4,17 +4,13 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -27,12 +23,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.monster.cubemob.Slime;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -43,9 +39,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.Tags;
-import net.minecraftforge.common.ToolActions;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.ItemAbilities;
 import com.ashfall.terrain.TerraSulfurBlocks;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
@@ -73,7 +71,7 @@ public class SulfurCube extends Slime {
         HIGH_RESISTANCE(.7f, .2f, 1f, .01f, false, s -> s.is(BlockTags.SOUL_FIRE_BASE_BLOCKS)),
         LIGHT(-1f, 1f, .3f, 1.8f, true, s -> s.is(BlockTags.WOOL)),
         SLOW_SLIDING(.8f, .1f, .05f, .01f, true, s -> s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK) || s.is(Blocks.MUSHROOM_STEM)),
-        SLOW_FLAT(.5f, .4f, .4f, .1f, false, s -> s.is(Tags.Blocks.STORAGE_BLOCKS)),
+        SLOW_FLAT(.5f, .4f, .4f, .1f, false, s -> s.is(Tags.BlockItems.STORAGE_BLOCKS.block())),
         FAST_FLAT(-1f, .5f, .2f, .01f, false, s -> s.is(BlockTags.MINEABLE_WITH_SHOVEL)),
         BOUNCY(-2f, .9f, .3f, .01f, true, s -> s.is(BlockTags.MINEABLE_WITH_AXE)),
         SLOW_BOUNCY(.4f, .6f, .3f, .05f, false, s -> s.is(BlockTags.MINEABLE_WITH_PICKAXE)),
@@ -115,10 +113,10 @@ public class SulfurCube extends Slime {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(BLOCK, Optional.empty());
-        this.entityData.define(FUSE, 0);
+    protected void defineSynchedData(SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(BLOCK, Optional.empty());
+        data.define(FUSE, 0);
     }
 
     // ---- the block inside
@@ -155,22 +153,22 @@ public class SulfurCube extends Slime {
 
     private void swallow(BlockState block) {
         setBlock(Optional.of(block));
-        playSound(SoundEvents.SLIME_BLOCK_PLACE, 1.0F, 0.8F);
-        playSound(block.getSoundType().getPlaceSound(), 0.8F, 0.9F);
+        SoundEvents.SLIME_BLOCK.placeSound().ifPresent(sound -> playSound(sound, 1.0F, 0.8F));
+        block.getSounds(level(), blockPosition(), this).placeSound().ifPresent(sound -> playSound(sound, 0.8F, 0.9F));
     }
 
-    private void giveBack() {
-        block().ifPresent(b -> spawnAtLocation(new ItemStack(b.getBlock())));
+    private void giveBack(ServerLevel level) {
+        block().ifPresent(b -> spawnAtLocation(level, new ItemStack(b.getBlock())));
         setBlock(Optional.empty());
     }
 
     @Override
-    public boolean wantsToPickUp(ItemStack stack) {
+    public boolean wantsToPickUp(ServerLevel level, ItemStack stack) {
         return hungry() && swallowable(stack).isPresent();
     }
 
     @Override
-    protected void pickUpItem(ItemEntity item) {
+    protected void pickUpItem(ServerLevel level, ItemEntity item) {
         Optional<BlockState> block = hungry() ? swallowable(item.getItem()) : Optional.empty();
         if (block.isEmpty()) return;
         onItemPickup(item);
@@ -183,14 +181,14 @@ public class SulfurCube extends Slime {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        boolean server = !level().isClientSide;
-        if (isBall() && held.canPerformAction(ToolActions.SHEARS_HARVEST)) {
+        boolean server = level() instanceof ServerLevel;
+        if (isBall() && held.canPerformAction(ItemAbilities.SHEARS_HARVEST)) {
             if (server) {
-                giveBack();
+                giveBack((ServerLevel) level());
                 playSound(SoundEvents.SHEEP_SHEAR, 1.0F, 1.0F);
-                held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+                held.hurtAndBreak(1, player, hand);
             }
-            return InteractionResult.sidedSuccess(!server);
+            return InteractionResult.SUCCESS;
         }
         if (block().filter(b -> b.is(Blocks.TNT)).isPresent() && fuse() == 0 && (held.is(Items.FLINT_AND_STEEL) || held.is(Items.FIRE_CHARGE))) {
             if (server) {
@@ -198,10 +196,10 @@ public class SulfurCube extends Slime {
                 if (held.is(Items.FIRE_CHARGE)) {
                     if (!player.getAbilities().instabuild) held.shrink(1);
                 } else {
-                    held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+                    held.hurtAndBreak(1, player, hand);
                 }
             }
-            return InteractionResult.sidedSuccess(!server);
+            return InteractionResult.SUCCESS;
         }
         if (held.is(Items.BUCKET) && getSize() >= GROWN && isAlive()) {
             if (server) {
@@ -211,7 +209,7 @@ public class SulfurCube extends Slime {
                 player.awardStat(Stats.ITEM_USED.get(Items.BUCKET));
                 discard();
             }
-            return InteractionResult.sidedSuccess(!server);
+            return InteractionResult.SUCCESS;
         }
         if (held.is(Items.SLIME_BALL) && getSize() < GROWN) {
             if (server) {
@@ -221,7 +219,7 @@ public class SulfurCube extends Slime {
             } else {
                 level().addParticle(ParticleTypes.HAPPY_VILLAGER, getRandomX(1.0), getRandomY() + 0.4, getRandomZ(1.0), 0.0, 0.0, 0.0);
             }
-            return InteractionResult.sidedSuccess(!server);
+            return InteractionResult.SUCCESS;
         }
         if (hungry()) {
             Optional<BlockState> block = swallowable(held);
@@ -230,7 +228,7 @@ public class SulfurCube extends Slime {
                     if (!player.getAbilities().instabuild) held.shrink(1);
                     swallow(block.get());
                 }
-                return InteractionResult.sidedSuccess(!server);
+                return InteractionResult.SUCCESS;
             }
         }
         return super.mobInteract(player, hand);
@@ -247,21 +245,21 @@ public class SulfurCube extends Slime {
     }
 
     @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group, CompoundTag tag) {
-        SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, group, tag);
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, SpawnGroupData group) {
+        SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, group);
         setSize(level.getRandom().nextInt(4) == 0 ? SMALL : GROWN, true);
         return data;
     }
 
     @Override
     public void remove(RemovalReason reason) {
-        if (reason == RemovalReason.KILLED && getSize() >= GROWN && isDeadOrDying() && !level().isClientSide) {
+        if (reason == RemovalReason.KILLED && getSize() >= GROWN && isDeadOrDying() && !level().isClientSide()) {
             for (int side = -1; side <= 1; side += 2) {
-                if (!(getType().create(level()) instanceof SulfurCube small)) continue;
+                if (!(getType().create(level(), EntitySpawnReason.TRIGGERED) instanceof SulfurCube small)) continue;
                 if (hasCustomName()) small.setCustomName(getCustomName());
                 if (isPersistenceRequired()) small.setPersistenceRequired();
                 small.setSize(SMALL, true);
-                small.moveTo(getX() + side * 0.25, getY() + 0.3, getZ() + side * 0.25, this.random.nextFloat() * 360.0F, 0.0F);
+                small.snapTo(getX() + side * 0.25, getY() + 0.3, getZ() + side * 0.25, this.random.nextFloat() * 360.0F, 0.0F);
                 level().addFreshEntity(small);
             }
             super.setSize(SMALL, false); // a slime would fall into two to four by itself
@@ -272,7 +270,7 @@ public class SulfurCube extends Slime {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             rollOn();
             return;
         }
@@ -298,7 +296,7 @@ public class SulfurCube extends Slime {
             for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.1), e -> e != this && e.isAlive() && !e.fireImmune())) {
                 e.hurt(damageSources().hotFloor(), 1.0F);
             }
-        } else if (kind == Kind.COLD && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
+        } else if (kind == Kind.COLD && level() instanceof ServerLevel server && net.neoforged.neoforge.event.EventHooks.canEntityGrief(server, this)) {
             BlockPos at = blockPosition();
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 0, 1))) {
                 if (level().getBlockState(p).is(Blocks.WATER) && level().getFluidState(p).isSource() && level().getBlockState(p.above()).isAir()) {
@@ -322,9 +320,9 @@ public class SulfurCube extends Slime {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!isBall() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
-        if (level().isClientSide || !isAlive()) return false;
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (!isBall() || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
+        if (!isAlive()) return false;
         Kind kind = Kind.of(block().get());
         if (kind == Kind.EXPLOSIVE && fuse() == 0 && (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_EXPLOSION))) light();
         Entity by = source.getDirectEntity();
@@ -336,8 +334,8 @@ public class SulfurCube extends Slime {
         double up = kind == Kind.SLOW_FLAT || kind == Kind.FAST_FLAT ? 0.12 : 0.24 + Math.max(0.0, way.y) * 0.4;
         setDeltaMovement(getDeltaMovement().scale(0.4).add(flat.normalize().scale(strength)).add(0, up + strength * 0.12, 0));
         setOnGround(false);
-        this.hasImpulse = true;
-        this.hurtMarked = true;
+        this.needsSync = true;
+        this.syncVelocity = true;
         this.targetSquish = -0.4F;
         playSound(SoundEvents.SLIME_ATTACK, 1.0F, 0.8F + this.random.nextFloat() * 0.3F);
         return false;
@@ -350,7 +348,7 @@ public class SulfurCube extends Slime {
             super.travel(input);
             return;
         }
-        if (!isControlledByLocalInstance()) return;
+        if (!isLocalInstanceAuthoritative()) return;
         Kind kind = Kind.of(block().get());
         Vec3 v = getDeltaMovement();
         move(MoverType.SELF, v);
@@ -396,8 +394,8 @@ public class SulfurCube extends Slime {
 
     /** the axis a vector points along most */
     private static Vector3f side(Vector3f v) {
-        Direction d = Direction.getNearest(v.x, v.y, v.z);
-        return new Vector3f(d.getStepX(), d.getStepY(), d.getStepZ());
+        float x = Math.abs(v.x), y = Math.abs(v.y), z = Math.abs(v.z);
+        return x >= y && x >= z ? new Vector3f(Math.signum(v.x), 0, 0) : y >= z ? new Vector3f(0, Math.signum(v.y), 0) : new Vector3f(0, 0, Math.signum(v.z));
     }
 
     public Quaternionf roll(float partialTicks) {
@@ -405,14 +403,14 @@ public class SulfurCube extends Slime {
     }
 
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+    public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
         return false;
     }
 
     // ---- a peaceful slime
 
     @Override
-    protected boolean isDealsDamage() {
+    protected boolean canDealDamage() {
         return false;
     }
 
@@ -422,19 +420,9 @@ public class SulfurCube extends Slime {
     }
 
     @Override
-    protected boolean shouldDespawnInPeaceful() {
-        return false;
-    }
-
-    @Override
-    protected ResourceLocation getDefaultLootTable() {
-        return getType().getDefaultLootTable();
-    }
-
-    @Override
-    protected void dropEquipment() {
-        super.dropEquipment();
-        giveBack();
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
+        giveBack(level);
     }
 
     @Override
@@ -445,19 +433,19 @@ public class SulfurCube extends Slime {
     // ---- saving
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putInt("Age", this.age);
-        tag.putInt("Fuse", fuse());
-        block().ifPresent(b -> tag.put("Block", NbtUtils.writeBlockState(b)));
+    public void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        out.putInt("CubeAge", this.age); // "Age" is the one of every animal that has young
+        out.putInt("Fuse", fuse());
+        block().ifPresent(b -> out.store("Block", BlockState.CODEC, b));
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        setHealth(tag.contains("Health") ? tag.getFloat("Health") : getMaxHealth()); // the size came after the health and set its limit
-        this.age = tag.getInt("Age");
-        setBlock(tag.contains("Block") ? Optional.of(NbtUtils.readBlockState(level().holderLookup(Registries.BLOCK), tag.getCompound("Block"))).filter(b -> !b.isAir()) : Optional.empty());
-        this.entityData.set(FUSE, tag.getInt("Fuse"));
+    public void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        setHealth(in.getFloatOr("Health", getMaxHealth())); // the size came after the health and set its limit
+        this.age = in.getIntOr("CubeAge", 0);
+        setBlock(in.read("Block", BlockState.CODEC).filter(b -> !b.isAir()));
+        this.entityData.set(FUSE, in.getIntOr("Fuse", 0));
     }
 }

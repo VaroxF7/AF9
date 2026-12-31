@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
@@ -11,8 +12,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DripstoneThickness;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraIceCaveBlocks;
 import com.ashfall.terrain.block.FrostPlumeBlock;
 import com.ashfall.terrain.block.HangingIceBlock;
@@ -68,11 +69,11 @@ final class TerraIceDressing {
     static void populateChunk(WorldGenLevel level, ChunkPos chunk, TerraBiomeSource biomes, StructureManager structures, boolean surfaceOnly) {
         TerraIceDressing d = new TerraIceDressing(level, structures, biomes);
         TerraSections icy = new TerraSections(level, TerraIceCaveBlocks::isMaterial);
-        int bottom = level.getMinBuildHeight() + 1, top = level.getMaxBuildHeight() - 2;
+        int bottom = level.getMinY() + 1, top = (level.getMaxY() + 1) - 2;
         // one block over the rim: the edges there depend on this chunk's materials, whichever chunk comes first
         for (int x = chunk.getMinBlockX() - 1; x <= chunk.getMaxBlockX() + 1; x++) {
             for (int z = chunk.getMinBlockZ() - 1; z <= chunk.getMaxBlockZ() + 1; z++) {
-                boolean mine = x >> 4 == chunk.x && z >> 4 == chunk.z;
+                boolean mine = x >> 4 == chunk.x() && z >> 4 == chunk.z();
                 int ground = TerraIceCaverns.openGround(biomes, x, z);
                 if (surfaceOnly && ground == Integer.MAX_VALUE) continue;
                 int y = icy.up(x, bottom, z);
@@ -200,7 +201,7 @@ final class TerraIceDressing {
         length = Math.min(length, room - 2);
         for (int i = 0; i < length; i++) {
             int left = length - 1 - i;
-            DripstoneThickness part = left == 0 ? DripstoneThickness.TIP : left == 1 ? DripstoneThickness.FRUSTUM : i == 0 ? DripstoneThickness.BASE : DripstoneThickness.MIDDLE;
+            SpeleothemThickness part = left == 0 ? SpeleothemThickness.TIP : left == 1 ? SpeleothemThickness.FRUSTUM : i == 0 ? SpeleothemThickness.BASE : SpeleothemThickness.MIDDLE;
             this.level.setBlock(this.pos.set(x, y + step * i, z), Weathering.ICICLE.setValue(PointedDripstoneBlock.TIP_DIRECTION, tip)
                     .setValue(PointedDripstoneBlock.THICKNESS, part), 2);
         }
@@ -249,6 +250,6 @@ final class TerraIceDressing {
     }
 
     private boolean structureAt(int x, int y, int z) {
-        return this.structures != null && this.structures.hasAnyStructureAt(this.pos.set(x, y, z));
+        return this.structures != null && GameStructures.anyAt(this.structures, this.pos.set(x, y, z));
     }
 }

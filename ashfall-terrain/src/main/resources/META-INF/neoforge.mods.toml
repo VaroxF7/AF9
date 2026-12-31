@@ -1,0 +1,70 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+iconFile="logo.png"
+authors="${mod_authors}"
+enumExtensions="META-INF/enumextensions.json"
+description='''${mod_description}'''
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="${neo_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# Optional: load after GregTech so ashfall_terrain's data override of the raw oil sprout biome modifier wins.
+[[dependencies.${mod_id}]]
+    modId="gtceu"
+    type="optional"
+    versionRange="[0.0.1-beta,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Biomes O' Plenty supplies the pack's biomes; Terra owns terrain height and biome placement. BOP is an outside mod
+# (its licence is All Rights Reserved, so nothing of it is bundled here) and must load before ashfall_terrain.
+[[dependencies.${mod_id}]]
+    modId="biomesoplenty"
+    type="required"
+    versionRange="[26.3,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Optional: with Dynamic Trees (our port, ports/dynamic-trees) the reef's branching corals are trees of it (com.ashfall.terrain.compat.dt),
+# and its forests grow from the world seed.
+[[dependencies.${mod_id}]]
+    modId="dynamictrees"
+    type="optional"
+    versionRange="[1.8.0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="terrablender"
+    type="optional"
+    versionRange="[26.3,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Environmental (Abnormals) biomes are placed by Terra when the mod is installed; nothing of it is bundled here.
+[[dependencies.${mod_id}]]
+    modId="environmental"
+    type="optional"
+    versionRange="[4.0.0,)"
+    ordering="AFTER"
+    side="BOTH"

@@ -24,11 +24,11 @@ class TerraBiomeVarietyTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         Registry<Biome> registry = ColumnParityTest.moddedBiomes(false);
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
     }
 
     private static String idAt(int x, int z) {
-        return source.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.location().toString()).orElse("?");
+        return source.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.identifier().toString()).orElse("?");
     }
 
     private static boolean land(String id) {

@@ -418,7 +418,7 @@ public final class TerraHotSprings {
     private void setVents(WorldGenLevel level, ChunkPos chunkPos, Spring s, BlockState vent, int seaLevel, BlockPos.MutableBlockPos p) {
         if (s == null) return;
         for (Vent v : s.vents) {
-            if (v.x >> 4 != chunkPos.x || v.z >> 4 != chunkPos.z) continue;
+            if (v.x >> 4 != chunkPos.x() || v.z >> 4 != chunkPos.z()) continue;
             p.set(v.x, biomes.heightAt(v.x, v.z, seaLevel), v.z);
             BlockState there = level.getBlockState(p);
             // the cone may lie under a structure

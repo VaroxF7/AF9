@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "cross": "ashfall_terrain:block/sea/plate_coral_sprout",
     "particle": "ashfall_terrain:block/sea/plate_coral_sprout"

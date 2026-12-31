@@ -1,1 +1,8 @@
-{"parent": "minecraft:block/slab_top", "textures": {"bottom": "ashfall_terrain:block/claystone", "top": "ashfall_terrain:block/claystone", "side": "ashfall_terrain:block/claystone"}}
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "ashfall_terrain:block/claystone",
+    "top": "ashfall_terrain:block/claystone",
+    "side": "ashfall_terrain:block/claystone"
+  }
+}

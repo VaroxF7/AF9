@@ -4,14 +4,14 @@ import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraBlocks;
 import com.ashfall.terrain.TerraRibbenBlocks;
 import com.ashfall.terrain.block.FrostPlumeBlock;
@@ -27,8 +27,8 @@ final class TerraRibbenLife {
     private static final Predicate<BlockState> FREE = BlockState::isAir;
 
     /** the species of Dynamic Trees, in trees/ashfall_terrain (tools/ribben_trees.py) */
-    private static final ResourceLocation RIBBENWOOD = new ResourceLocation("ashfall_terrain", "ribbenwood");
-    private static final ResourceLocation EMBERWOOD = new ResourceLocation("ashfall_terrain", "emberwood");
+    private static final Identifier RIBBENWOOD = Identifier.fromNamespaceAndPath("ashfall_terrain", "ribbenwood");
+    private static final Identifier EMBERWOOD = Identifier.fromNamespaceAndPath("ashfall_terrain", "emberwood");
 
     private final WorldGenLevel level;
     private final TerraBiomeSource biomes;
@@ -106,7 +106,7 @@ final class TerraRibbenLife {
     private void trees(ChunkPos chunk) {
         boolean dynamic = TerraDynamicTrees.isAvailable();
         for (int i = 0; i < 4; i++) {
-            int squareX = chunk.x * 2 + (i & 1), squareZ = chunk.z * 2 + (i >> 1);
+            int squareX = chunk.x() * 2 + (i & 1), squareZ = chunk.z() * 2 + (i >> 1);
             Spot spot = spot(squareX, squareZ);
             if (spot == null || !hasRoom(spot, squareX, squareZ)) continue;
             int y = over(spot.x, spot.z);

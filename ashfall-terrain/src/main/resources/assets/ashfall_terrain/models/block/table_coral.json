@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "top": "ashfall_terrain:block/sea/table_coral",
     "rim": "ashfall_terrain:block/sea/table_coral_rim",

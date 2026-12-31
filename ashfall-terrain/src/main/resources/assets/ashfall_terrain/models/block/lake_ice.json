@@ -15,6 +15,5 @@
   "textures": {
     "all": "ashfall_terrain:block/ice_cave/lake_ice",
     "particle": "ashfall_terrain:block/ice_cave/lake_ice_particle"
-  },
-  "render_type": "minecraft:translucent"
+  }
 }

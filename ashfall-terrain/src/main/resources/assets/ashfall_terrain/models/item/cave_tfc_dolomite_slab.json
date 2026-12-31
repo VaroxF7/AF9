@@ -1,1 +1,3 @@
-{"parent": "ashfall_terrain:block/cave_tfc_dolomite_slab"}
+{
+  "parent": "ashfall_terrain:block/cave_tfc_dolomite_slab"
+}

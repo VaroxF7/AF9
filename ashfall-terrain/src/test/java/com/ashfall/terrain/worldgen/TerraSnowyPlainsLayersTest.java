@@ -4,10 +4,8 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
@@ -16,9 +14,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import com.ashfall.terrain.config.TerraConfig;
@@ -26,7 +21,6 @@ import com.ashfall.terrain.config.TerraConfig;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
-import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -53,27 +47,13 @@ class TerraSnowyPlainsLayersTest {
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
         registry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(registry.asLookup(), true);
-        generator = new TerraChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()), true);
-    }
-
-    private static StructureManager noStructures() {
-        return new StructureManager(null, null, null) {
-            @Override
-            public List<StructureStart> startsForStructure(ChunkPos pos, Predicate<Structure> filter) {
-                return List.of();
-            }
-
-            @Override
-            public List<StructureStart> startsForStructure(SectionPos pos, Structure structure) {
-                return List.of();
-            }
-        };
+        source = new TerraBiomeSource(registry, true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings(), true);
     }
 
     private static ProtoChunk realChunk(long seed, int cx, int cz) {
-        ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), registry, null);
-        generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
+        ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, registry);
+        generator.fillTerrainChunk(chunk, List.of());
         generator.buildSurface(seed, chunk);
         return chunk;
     }
@@ -176,8 +156,8 @@ class TerraSnowyPlainsLayersTest {
     private static void freeze(ProtoChunk chunk, int wx, int wz, int g) {
         BlockPos second = new BlockPos(wx, g + 2, wz);
         BlockPos first = new BlockPos(wx, g + 1, wz);
-        if (chunk.getBlockState(second).is(Blocks.SNOW)) chunk.setBlockState(second, Blocks.SNOW.defaultBlockState(), false);
-        else if (chunk.getBlockState(first).is(Blocks.SNOW)) chunk.setBlockState(first, Blocks.SNOW.defaultBlockState(), false);
+        if (chunk.getBlockState(second).is(Blocks.SNOW)) chunk.setBlockState(second, Blocks.SNOW.defaultBlockState(), 0);
+        else if (chunk.getBlockState(first).is(Blocks.SNOW)) chunk.setBlockState(first, Blocks.SNOW.defaultBlockState(), 0);
     }
 
     @Test
@@ -244,13 +224,13 @@ class TerraSnowyPlainsLayersTest {
         }
         assertEquals(3, picks.size());
         BlockPos tree = new BlockPos(picks.get(0)[0], picks.get(0)[2] + 1, picks.get(0)[1]);
-        chunk.setBlockState(tree, Blocks.SPRUCE_LOG.defaultBlockState(), false); // a trunk replaced the layer
+        chunk.setBlockState(tree, Blocks.SPRUCE_LOG.defaultBlockState(), 0); // a trunk replaced the layer
         BlockPos ice = new BlockPos(picks.get(1)[0], picks.get(1)[2], picks.get(1)[1]);
-        chunk.setBlockState(ice, Blocks.PACKED_ICE.defaultBlockState(), false); // an ice patch under the snow
-        chunk.setBlockState(ice.above(), Blocks.SNOW.defaultBlockState(), false); // and the freeze feature's snow on it
+        chunk.setBlockState(ice, Blocks.PACKED_ICE.defaultBlockState(), 0); // an ice patch under the snow
+        chunk.setBlockState(ice.above(), Blocks.SNOW.defaultBlockState(), 0); // and the freeze feature's snow on it
         BlockPos plain = new BlockPos(picks.get(2)[0], picks.get(2)[2] + 1, picks.get(2)[1]);
         BlockState plainBefore = chunk.getBlockState(plain);
-        chunk.setBlockState(plain, Blocks.SNOW.defaultBlockState(), false);
+        chunk.setBlockState(plain, Blocks.SNOW.defaultBlockState(), 0);
 
         TerraSnowCleanup.restore(chunk, layers);
         assertSame(Blocks.SPRUCE_LOG, chunk.getBlockState(tree).getBlock(), "a tree keeps its place");

@@ -51,7 +51,7 @@ class TerraCaveBiomesTest {
     static void bootstrap() throws Exception {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         surfaceAt = TerraBiomeSource.class.getDeclaredMethod("surfaceAt", int.class, int.class);
         surfaceAt.setAccessible(true);
     }
@@ -69,7 +69,7 @@ class TerraCaveBiomesTest {
     }
 
     private static String id(Holder<Biome> h) {
-        return h == null ? "-" : h.unwrapKey().map(k -> k.location().toString()).orElse("?");
+        return h == null ? "-" : h.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
     }
 
     @Test
@@ -85,7 +85,7 @@ class TerraCaveBiomesTest {
                     int land = source.landKind(source.getBiomeAtBlock(cx, cz));
                     boolean volcanicLand = land == TerraBiomeSource.LAND_VOLCANIC;
                     for (int y = -92; y <= 50; y += 4) {
-                        String b = id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null));
+                        String b = id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2));
                         boolean ice = b.equals("ashfall_terrain:ice_caves"), sand = b.equals("ashfall_terrain:sand_caves"), volcanic = b.equals("ashfall_terrain:volcanic_caves");
                         if (y > surf - 16) {
                             if (ice || sand || volcanic) topLayer++;
@@ -132,8 +132,8 @@ class TerraCaveBiomesTest {
     void landKindsComeFromTheBiomeIds() {
         var registry = ColumnParityTest.moddedBiomes();
         java.util.function.Function<String, Integer> kind = name -> TerraBiomeSource.classifyLand(
-                registry.getHolderOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
-                        new net.minecraft.resources.ResourceLocation(name))));
+                registry.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                        net.minecraft.resources.Identifier.parse(name))));
         assertEquals(TerraBiomeSource.LAND_SANDY, kind.apply("minecraft:desert"));
         assertEquals(TerraBiomeSource.LAND_RED_SANDY, kind.apply("minecraft:badlands"));
         assertEquals(TerraBiomeSource.LAND_RED_SANDY, kind.apply("ashfall_terrain:highland_savanna"));
@@ -155,7 +155,7 @@ class TerraCaveBiomesTest {
      */
     @Test
     void caveBiomeFilesLoadAndKeepVanillaFeatureOrder() throws Exception {
-        HolderLookup.Provider vanilla = VanillaRegistries.createLookup();
+        HolderLookup.Provider vanilla = VanillaRegistries.createWorldLookup();
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, vanilla);
         List<Holder<Biome>> all = new ArrayList<>(vanilla.lookupOrThrow(Registries.BIOME).listElements().toList());
         for (String name : new String[] {"dripstone_caves", "lush_caves", "plains"}) {
@@ -163,14 +163,14 @@ class TerraCaveBiomesTest {
             List<HolderSet<PlacedFeature>> steps = b.value().getGenerationSettings().features();
             for (int i = 0; i < steps.size(); i++) {
                 System.out.println("vanilla " + name + " step " + i + ": "
-                        + steps.get(i).stream().map(f -> f.unwrapKey().map(k -> k.location().toString()).orElse("?")).toList());
+                        + steps.get(i).stream().map(f -> f.unwrapKey().map(k -> k.identifier().toString()).orElse("?")).toList());
             }
         }
         for (String name : new String[] {"ice_caves", "sand_caves", "volcanic_caves", "vibrant_caverns", "sulfur_caves"}) {
             String path = "/data/ashfall_terrain/worldgen/biome/" + name + ".json";
             try (Reader reader = new InputStreamReader(TerraCaveBiomesTest.class.getResourceAsStream(path), StandardCharsets.UTF_8)) {
                 JsonElement json = JsonParser.parseReader(reader);
-                Biome biome = Biome.DIRECT_CODEC.parse(ops, json).getOrThrow(false, message -> {});
+                Biome biome = Biome.DIRECT_CODEC.parse(ops, json).getOrThrow();
                 all.add(Holder.direct(biome));
             }
         }
@@ -324,8 +324,8 @@ class TerraCaveBiomesTest {
                             this.blocks.put(((BlockPos) args[0]).asLong(), (BlockState) args[1]);
                             yield true;
                         }
-                        case "getMinBuildHeight", "m_141937_" -> -64;
-                        case "getMaxBuildHeight", "m_151558_" -> 320;
+                        case "getMinY" -> -64;
+                        case "getMaxY" -> 320 - 1;
                         case "hashCode" -> System.identityHashCode(proxy);
                         default -> throw new UnsupportedOperationException(method.getName());
                     });

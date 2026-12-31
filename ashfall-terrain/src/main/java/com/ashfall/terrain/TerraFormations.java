@@ -1,20 +1,21 @@
 package com.ashfall.terrain;
 
+import com.ashfall.terrain.registry.Props;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.ashfall.terrain.registry.RegistryObject;
 
 import com.ashfall.terrain.block.CaveFormationBlock;
 import com.ashfall.terrain.block.SulfurSpikeBlock;
@@ -42,18 +43,18 @@ public final class TerraFormations {
 
     private static void put(String material, Function<BlockBehaviour.Properties, Block> make) {
         String id = "formation_" + material;
-        RegistryObject<Block> b = TerraBlocks.BLOCKS.register(id, () -> make.apply(BlockBehaviour.Properties.of()
-                .mapColor(MapColor.STONE).strength(1.0F, 3.0F).sound(SoundType.STONE).noOcclusion().dynamicShape()
+        RegistryObject<Block> b = TerraBlocks.BLOCKS.register(id, () -> make.apply(Props.of()
+                .mapColor(MapColor.STONE).strength(1.0F, 3.0F).sound(BlockSoundSets.STONE).noOcclusion().dynamicShape()
                 .offsetType(BlockBehaviour.OffsetType.XZ)));
         BLOCKS.put(material, b);
-        ITEMS.put(material, TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), new Item.Properties())));
+        ITEMS.put(material, TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), Props.blockItem())));
     }
 
     /** Icicles: translucent ice formations of the ice caves, grown from ice, packed ice and blue ice walls (assets written by hand, not by the tool). */
-    public static final RegistryObject<Block> ICE = TerraBlocks.BLOCKS.register("formation_ice", () -> new CaveFormationBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.ICE).strength(0.5F).friction(0.98F).sound(SoundType.GLASS).noOcclusion().dynamicShape()
+    public static final RegistryObject<Block> ICE = TerraBlocks.BLOCKS.register("formation_ice", () -> new CaveFormationBlock(Props.of()
+            .mapColor(MapColor.ICE).strength(0.5F).friction(0.98F).sound(BlockSoundSets.GLASS).noOcclusion().dynamicShape()
             .offsetType(BlockBehaviour.OffsetType.XZ)));
-    public static final RegistryObject<Item> ICE_ITEM = TerraBlocks.ITEMS.register("formation_ice", () -> new BlockItem(ICE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> ICE_ITEM = TerraBlocks.ITEMS.register("formation_ice", () -> new BlockItem(ICE.get(), Props.blockItem()));
 
     /** Volcanic cave walls (vanilla basalt, smooth basalt, blackstone) grow lavacicles: the formation of Terra's (TFC) basalt. */
     private static final String[] BASALTIC = {"basalt", "smooth_basalt", "blackstone"};
@@ -81,7 +82,7 @@ public final class TerraFormations {
         if (m == null) {
             m = new HashMap<>();
             for (String v : VANILLA) {
-                Block vb = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("minecraft", v));
+                Block vb = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", v));
                 if (vb != null && vb != Blocks.AIR && BLOCKS.get(v).isPresent()) m.put(vb, BLOCKS.get(v).get());
             }
             for (Map.Entry<String, RegistryObject<Block>> e : TerraRocks.BLOCKS.entrySet()) {
@@ -97,11 +98,11 @@ public final class TerraFormations {
             }
             RegistryObject<Block> basalt = BLOCKS.get("tfc_basalt");
             for (String v : BASALTIC) {
-                Block vb = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("minecraft", v));
+                Block vb = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", v));
                 if (vb != null && vb != Blocks.AIR && basalt != null && basalt.isPresent()) m.put(vb, basalt.get());
             }
             for (String v : ICY) {
-                Block vb = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("minecraft", v));
+                Block vb = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", v));
                 if (vb != null && vb != Blocks.AIR && ICE.isPresent()) m.put(vb, ICE.get());
             }
             formationFor = m;

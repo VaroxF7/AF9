@@ -58,13 +58,13 @@ class TerraTreeSweepRegressionTest {
         bindTag(Blocks.OAK_LOG, BlockTags.LOGS);
         bindTag(Blocks.OAK_LEAVES, BlockTags.LEAVES);
         bindTag(Blocks.BIRCH_LEAVES, BlockTags.LEAVES);
-        bindTag(Blocks.DIRT, BlockTags.DIRT);
-        bindTag(Blocks.PODZOL, BlockTags.DIRT);
+        bindTag(Blocks.DIRT, BlockTags.SUBSTRATE_OVERWORLD);
+        bindTag(Blocks.PODZOL, BlockTags.SUBSTRATE_OVERWORLD);
     }
 
     @SuppressWarnings("deprecation")
     private static void bindTag(Block block, TagKey<Block> tag) {
-        block.builtInRegistryHolder().bindTags(List.of(tag));
+        TestBootstrap.bindTag(block, tag);
     }
 
     @BeforeEach
@@ -79,8 +79,8 @@ class TerraTreeSweepRegressionTest {
                         yield true;
                     }
                     case "getHeight", "m_6924_" -> 64; // the terrain as it was before the features
-                    case "getMinBuildHeight", "m_141937_" -> -64;
-                    case "getMaxBuildHeight", "m_151558_" -> 320;
+                    case "getMinY" -> -64;
+                    case "getMaxY" -> 320 - 1;
                     default -> throw new UnsupportedOperationException(method.getName());
                 }
         );

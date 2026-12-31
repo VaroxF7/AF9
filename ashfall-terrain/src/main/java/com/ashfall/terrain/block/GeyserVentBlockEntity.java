@@ -1,5 +1,6 @@
 package com.ashfall.terrain.block;
 
+import com.ashfall.terrain.util.GameMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -35,8 +36,8 @@ public class GeyserVentBlockEntity extends BlockEntity {
 
     static void clientTick(Level level, BlockPos pos, BlockState state, GeyserVentBlockEntity vent) {
         BlockPos above = pos.above();
-        if (level.getBlockState(above).isSolidRender(level, above)) return; // built over
-        RandomSource rand = level.random;
+        if (level.getBlockState(above).isSolidRender()) return; // built over
+        RandomSource rand = level.getRandom();
         double x = pos.getX() + 0.5, y = pos.getY() + 1.02, z = pos.getZ() + 0.5;
         float t = eruption(level.getGameTime(), pos);
         if (t < 0.0f) {
@@ -46,7 +47,7 @@ public class GeyserVentBlockEntity extends BlockEntity {
             return;
         }
         // splutters, stands tall, sinks back
-        float strength = Mth.clamp(t * 6.0f, 0.15f, 1.0f) * Mth.clamp((1.0f - t) * 3.5f, 0.0f, 1.0f);
+        float strength = GameMath.clamp(t * 6.0f, 0.15f, 1.0f) * GameMath.clamp((1.0f - t) * 3.5f, 0.0f, 1.0f);
         if (t == 0.0f) level.playLocalSound(x, y, z, SoundEvents.GENERIC_SPLASH, SoundSource.AMBIENT, 1.2f, 0.6f, false);
         if (level.getGameTime() % 12 == 0) {
             level.playLocalSound(x, y, z, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.AMBIENT, 1.4f * strength, 0.6f + rand.nextFloat() * 0.2f, false);

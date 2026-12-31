@@ -36,14 +36,14 @@ class TerraTreeGuardAndVineSweepTest {
         TestBootstrap.bootStrap();
         bindTag(Blocks.OAK_LOG, BlockTags.LOGS);
         bindTag(Blocks.OAK_LEAVES, BlockTags.LEAVES);
-        bindTag(Blocks.DIRT, BlockTags.DIRT);
-        bindTag(Blocks.GRASS_BLOCK, BlockTags.DIRT);
+        bindTag(Blocks.DIRT, BlockTags.SUBSTRATE_OVERWORLD);
+        bindTag(Blocks.GRASS_BLOCK, BlockTags.SUBSTRATE_OVERWORLD);
         bindTag(Blocks.STONE, BlockTags.BASE_STONE_OVERWORLD);
     }
 
     @SuppressWarnings("deprecation")
     private static void bindTag(Block block, TagKey<Block> tag) {
-        block.builtInRegistryHolder().bindTags(List.of(tag));
+        TestBootstrap.bindTag(block, tag);
     }
 
     private static final class MapWorld {
@@ -61,8 +61,8 @@ class TerraTreeGuardAndVineSweepTest {
                             yield true;
                         }
                         case "getHeight", "m_6924_" -> surfaceY((Integer) args[1], (Integer) args[2], (Heightmap.Types) args[0]);
-                        case "getMinBuildHeight", "m_141937_" -> -64;
-                        case "getMaxBuildHeight", "m_151558_" -> 320;
+                        case "getMinY" -> -64;
+                        case "getMaxY" -> 320 - 1;
                         default -> throw new UnsupportedOperationException(method.getName());
                     }
             );

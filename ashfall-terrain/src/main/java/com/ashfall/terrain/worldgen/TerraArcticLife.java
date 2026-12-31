@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.PointedDripstoneBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DripstoneThickness;
+import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
 import net.minecraft.world.level.levelgen.Heightmap;
 import com.ashfall.terrain.TerraBlocks;
 import com.ashfall.terrain.TerraSeaBlocks;
@@ -40,14 +40,14 @@ final class TerraArcticLife {
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             if (y <= seaLevel + 1 || y > seaLevel + 130) continue;
             BlockState ground = level.getBlockState(p.set(x, y - 1, z));
-            if (!ground.is(BlockTags.DIRT) || !level.getBlockState(p.set(x, y, z)).isAir()) continue;
+            if (!ground.is(BlockTags.SUBSTRATE_OVERWORLD) || !level.getBlockState(p.set(x, y, z)).isAir()) continue;
             boolean green = ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.MOSS_BLOCK);
             float wet = n.noise2(x / 26.0f + 401.0f, z / 26.0f - 77.0f) + n.noise2(x / 8.0f - 13.0f, z / 8.0f + 5.0f) * 0.3f;
             BlockState plant = null;
             if (green) {
                 if (wet > 0.30f && y < seaLevel + 24) plant = r < 0.55f ? cotton : r < 0.70f ? sedge : null;
                 else if (y > seaLevel + 26) plant = r < 0.30f ? (frosty.isAir() ? null : frosty) : r < 0.36f ? lichen : null;
-                else plant = r < 0.20f ? Blocks.GRASS.defaultBlockState() : r < 0.32f ? heather : r < 0.40f ? lichen : r < 0.46f ? poppy : r < 0.52f ? sedge : null;
+                else plant = r < 0.20f ? Blocks.SHORT_GRASS.defaultBlockState() : r < 0.32f ? heather : r < 0.40f ? lichen : r < 0.46f ? poppy : r < 0.52f ? sedge : null;
             } else if (wet < 0.0f) {
                 plant = r < 0.24f ? lichen : r < 0.28f ? poppy : r < 0.31f ? heather : null;
             }
@@ -98,7 +98,7 @@ final class TerraArcticLife {
                 for (int k = 0; k < length; k++) {
                     if (!level.getBlockState(p.set(x, wall - 1 - k, z)).isAir()) break;
                     int left = length - 1 - k;
-                    DripstoneThickness part = left == 0 ? DripstoneThickness.TIP : left == 1 ? DripstoneThickness.FRUSTUM : DripstoneThickness.BASE;
+                    SpeleothemThickness part = left == 0 ? SpeleothemThickness.TIP : left == 1 ? SpeleothemThickness.FRUSTUM : SpeleothemThickness.BASE;
                     level.setBlock(p, icicle.setValue(PointedDripstoneBlock.TIP_DIRECTION, Direction.DOWN).setValue(PointedDripstoneBlock.THICKNESS, part), 2);
                 }
                 break;

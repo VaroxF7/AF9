@@ -26,7 +26,7 @@ public final class TerraGeysers {
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
 
     public static boolean isVolcanic(Holder<Biome> biome) {
-        String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
         return path.contains("volcan") || path.contains("yellowstone");
     }
 

@@ -27,7 +27,7 @@ public final class TerraCaveSlabsGen {
     private static final float CHANCE = 0.6f;
 
     public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, RandomSource rand) {
-        int minY = level.getMinBuildHeight() + 2;
+        int minY = level.getMinY() + 2;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
         TerraSections air = new TerraSections(level, BlockState::isAir);

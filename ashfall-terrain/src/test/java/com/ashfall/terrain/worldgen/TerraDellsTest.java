@@ -22,7 +22,7 @@ class TerraDellsTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         Registry<Biome> registry = ColumnParityTest.moddedBiomes(false);
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
         source.initForSeed(SEED);
     }
 
@@ -32,7 +32,7 @@ class TerraDellsTest {
         for (int x = -12000; x < 12000; x += 100) {
             for (int z = -12000; z < 12000; z += 100) {
                 total++;
-                if (source.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.location().toString()).orElse("?").equals(TerraDells.ID)) dells++;
+                if (source.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.identifier().toString()).orElse("?").equals(TerraDells.ID)) dells++;
             }
         }
         System.out.println("Wisconsin Dells columns " + dells + " of " + total);

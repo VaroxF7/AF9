@@ -10,7 +10,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 import net.minecraft.SharedConstants;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -23,14 +23,6 @@ class TerraParallelFillTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-    }
-
-    @Test
-    void fillMovesToTheBackgroundPoolOnlyWhenCalledFromIt() throws Exception {
-        Executor mailbox = Runnable::run;
-        assertSame(mailbox, TerraChunkGenerator.fillExecutor(mailbox), "a caller on its own thread keeps its executor");
-        var pool = Util.backgroundExecutor();
-        assertSame(pool, pool.submit(() -> TerraChunkGenerator.fillExecutor(mailbox)).get(), "from the background pool the fill goes to the pool");
     }
 
     @Test

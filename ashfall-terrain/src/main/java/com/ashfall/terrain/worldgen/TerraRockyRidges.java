@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 
 import com.ashfall.terrain.TerraCaveSlabs;
 import com.ashfall.terrain.TerraRocks;

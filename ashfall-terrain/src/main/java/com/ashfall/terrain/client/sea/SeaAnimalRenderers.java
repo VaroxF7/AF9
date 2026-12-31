@@ -1,9 +1,12 @@
 package com.ashfall.terrain.client.sea;
 
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.entity.TerraSeaAnimals;
 
 /** The size at which every animal of the sea is drawn. */
@@ -39,12 +42,14 @@ public final class SeaAnimalRenderers {
         each.of(TerraSeaAnimals.WALRUS, 1.25F, 7.0F, false);
     }
 
-    public static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
+    public static void onRegister(RegisterEvent event) {
+        if (!event.getRegistryKey().equals(ClientRegistries.ENTITY_RENDERER)) return;
         all(new Each() {
             @Override
             public <T extends Mob> void of(RegistryObject<EntityType<T>> type, float size, float middle, boolean seeThrough) {
                 String name = type.getId().getPath();
-                event.registerEntityRenderer(type.get(), context -> new SeaAnimalRenderer<>(context, name, size, seeThrough));
+                EntityRendererProvider<T> renderer = context -> new SeaAnimalRenderer<>(context, name, size, seeThrough);
+                event.register(ClientRegistries.ENTITY_RENDERER, type.getId(), () -> renderer);
             }
         });
     }

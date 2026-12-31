@@ -1,6 +1,5 @@
 {
   "ambientocclusion": false,
-  "render_type": "minecraft:cutout",
   "textures": {
     "plant": "ashfall_terrain:block/sea/sea_pen",
     "particle": "ashfall_terrain:block/sea/sea_pen"

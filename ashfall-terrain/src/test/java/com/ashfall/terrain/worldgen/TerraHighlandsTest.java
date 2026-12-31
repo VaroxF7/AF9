@@ -39,7 +39,7 @@ class TerraHighlandsTest {
         TestBootstrap.bootStrap();
         caves = TerraConfig.generateCaves;
         TerraConfig.generateCaves = false;
-        source = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes().asLookup(), true);
+        source = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes(), true);
     }
 
     @AfterAll
@@ -48,7 +48,7 @@ class TerraHighlandsTest {
     }
 
     private static String path(Holder<Biome> b) {
-        return b.unwrapKey().map(k -> k.location().getPath()).orElse("?");
+        return b.unwrapKey().map(k -> k.identifier().getPath()).orElse("?");
     }
 
     /** The height over the sea of every {@code step}th column of the biome in a square (0 elsewhere), row by row. */
@@ -304,7 +304,7 @@ class TerraHighlandsTest {
     void theHeightDependsOnThePlaceAlone() {
         source.initForSeed(SEED);
         int[] first = heights(11_000, -8_400, 60, 7);
-        TerraBiomeSource other = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes().asLookup(), true);
+        TerraBiomeSource other = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes(), true);
         other.initForSeed(SEED);
         for (int i = first.length - 1; i >= 0; i--) {
             if (first[i] > 1) assertEquals(first[i], other.heightAt(11_000 + i % 60 * 7, -8_400 + i / 60 * 7, SEA) - SEA);

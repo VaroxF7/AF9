@@ -3,9 +3,9 @@ package com.ashfall.terrain.client.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.ModList;
 import com.ashfall.terrain.api.TerraApi;
 
 /**
@@ -16,7 +16,7 @@ public final class TerraTitleBranding {
     private TerraTitleBranding() {}
 
     public static void register() {
-        MinecraftForge.EVENT_BUS.addListener(TerraTitleBranding::onScreenRender);
+        NeoForge.EVENT_BUS.addListener(TerraTitleBranding::onScreenRender);
     }
 
     static String resolveDisplayVersion() {
@@ -34,6 +34,6 @@ public final class TerraTitleBranding {
         String label = "Terra " + resolveDisplayVersion();
         int x = screen.width - font.width(label) - 4;
         int y = screen.height - 20;
-        event.getGuiGraphics().drawString(font, label, x, y, 0xFFE6E6E6, true);
+        event.getGuiGraphics().text(font, label, x, y, 0xFFE6E6E6, true);
     }
 }

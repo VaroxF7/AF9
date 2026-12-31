@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-import net.minecraft.world.level.block.state.properties.DripstoneThickness;
+import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
 
 /** The rules of the cave spikes that do not need a world: TFC's size rolls and the thickness from the tip to the base. */
 class TerraCaveFormationsTest {
@@ -21,11 +21,11 @@ class TerraCaveFormationsTest {
 
     @Test
     void thicknessRunsFromTipToBase() {
-        assertEquals(DripstoneThickness.TIP, TerraCaveFormations.thickness(0, 1, false));
-        assertEquals(DripstoneThickness.TIP_MERGE, TerraCaveFormations.thickness(0, 4, true));
-        assertEquals(DripstoneThickness.FRUSTUM, TerraCaveFormations.thickness(1, 2, false));
-        assertEquals(DripstoneThickness.BASE, TerraCaveFormations.thickness(2, 3, false));
-        assertEquals(DripstoneThickness.MIDDLE, TerraCaveFormations.thickness(2, 5, false));
-        assertEquals(DripstoneThickness.BASE, TerraCaveFormations.thickness(4, 5, false));
+        assertEquals(SpeleothemThickness.TIP, TerraCaveFormations.thickness(0, 1, false));
+        assertEquals(SpeleothemThickness.TIP_MERGE, TerraCaveFormations.thickness(0, 4, true));
+        assertEquals(SpeleothemThickness.FRUSTUM, TerraCaveFormations.thickness(1, 2, false));
+        assertEquals(SpeleothemThickness.BASE, TerraCaveFormations.thickness(2, 3, false));
+        assertEquals(SpeleothemThickness.MIDDLE, TerraCaveFormations.thickness(2, 5, false));
+        assertEquals(SpeleothemThickness.BASE, TerraCaveFormations.thickness(4, 5, false));
     }
 }

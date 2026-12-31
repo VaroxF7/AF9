@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "tuft": "ashfall_terrain:block/sea/azure_coral",
     "particle": "ashfall_terrain:block/sea/azure_coral"

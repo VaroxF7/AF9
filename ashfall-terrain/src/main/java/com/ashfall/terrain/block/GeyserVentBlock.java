@@ -31,6 +31,6 @@ public class GeyserVentBlock extends BaseEntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? createTickerHelper(type, TerraHotSpringBlocks.GEYSER_VENT_ENTITY.get(), GeyserVentBlockEntity::clientTick) : null;
+        return level.isClientSide() ? createTickerHelper(type, TerraHotSpringBlocks.GEYSER_VENT_ENTITY.get(), GeyserVentBlockEntity::clientTick) : null;
     }
 }

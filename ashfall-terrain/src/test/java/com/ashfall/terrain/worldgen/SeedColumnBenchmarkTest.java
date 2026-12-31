@@ -34,7 +34,7 @@ class SeedColumnBenchmarkTest {
         probe.close();
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         source.initForSeed(5807981371709050635L);
         int side = Integer.getInteger("terra.bench.side", 6);
         int threads = Integer.getInteger("terra.bench.threads", 4);
@@ -79,7 +79,7 @@ class SeedColumnBenchmarkTest {
                                 int surface = TerraColumns.buildColumn(source, biome, wx, wz, MIN_Y, HEIGHT, SEA, states, slope);
                                 long h = surface * 31L + slope[0];
                                 for (int y = 0; y < HEIGHT; y++) h = h * 1_000_003L + Block.BLOCK_STATE_REGISTRY.getId(states[y]);
-                                h = h * 1_000_003L + System.identityHashCode(biome) * 0L + biome.unwrapKey().map(k -> k.location().hashCode()).orElse(0);
+                                h = h * 1_000_003L + System.identityHashCode(biome) * 0L + biome.unwrapKey().map(k -> k.identifier().hashCode()).orElse(0);
                                 sum += h * 0x9E3779B97F4A7C15L;
                             }
                         }

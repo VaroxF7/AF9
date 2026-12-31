@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraRockCaveBlocks;
 import com.ashfall.terrain.TerraSulfurBlocks;
 import com.ashfall.terrain.config.TerraConfig;
@@ -50,11 +50,11 @@ public final class TerraSulfurCaverns {
     }
 
     static BlockState sulfur() {
-        return or(TerraSulfurBlocks.SULFUR.raw(), Blocks.YELLOW_TERRACOTTA);
+        return or(TerraSulfurBlocks.SULFUR.raw(), Blocks.DYED_TERRACOTTA.yellow());
     }
 
     static BlockState cinnabar() {
-        return or(TerraSulfurBlocks.CINNABAR.raw(), Blocks.RED_TERRACOTTA);
+        return or(TerraSulfurBlocks.CINNABAR.raw(), Blocks.DYED_TERRACOTTA.red());
     }
 
     static BlockState potent() {

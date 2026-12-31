@@ -17,7 +17,7 @@ class GpuClimateParityTest {
     private static TerraBiomeSource create(long seed) {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         source.initForSeed(seed);
         return source;
     }

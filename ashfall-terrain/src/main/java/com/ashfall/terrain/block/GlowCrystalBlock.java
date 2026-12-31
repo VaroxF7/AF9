@@ -13,7 +13,7 @@ public class GlowCrystalBlock extends AmethystClusterBlock {
 
     /** @param rarity a mote in one of this many animation ticks, 0 for none */
     public GlowCrystalBlock(int height, int inset, int rarity, Properties properties) {
-        super(height, inset, properties);
+        super(height, 16 - 2 * inset, properties); // the game takes the width now
         this.rarity = rarity;
     }
 

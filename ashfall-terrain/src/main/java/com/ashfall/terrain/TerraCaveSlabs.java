@@ -1,5 +1,8 @@
 package com.ashfall.terrain;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import com.ashfall.terrain.registry.Props;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -10,10 +13,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 
 /**
  * Terra's own cave slabs: half-height versions of the natural cave materials (stone, deepslate, tuff, the TFC rocks and so on) that
@@ -40,11 +43,11 @@ public final class TerraCaveSlabs {
 
     private static void add(String material, boolean shovel) {
         String id = "cave_" + material + "_slab";
-        RegistryObject<Block> b = TerraBlocks.BLOCKS.register(id, () -> new SlabBlock(BlockBehaviour.Properties.of()
+        RegistryObject<Block> b = TerraBlocks.BLOCKS.register(id, () -> new SlabBlock(Props.of()
                 .mapColor(shovel ? MapColor.DIRT : MapColor.STONE).strength(shovel ? 0.6F : 1.5F, 6.0F)
-                .sound(shovel ? SoundType.GRAVEL : SoundType.STONE)));
+                .sound(shovel ? BlockSoundSets.GRAVEL : BlockSoundSets.STONE)));
         SLABS.put(material, b);
-        ITEMS.put(material, TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), new Item.Properties())));
+        ITEMS.put(material, TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), Props.blockItem())));
     }
 
     static {
@@ -69,7 +72,7 @@ public final class TerraCaveSlabs {
         if (m == null) {
             m = new HashMap<>();
             for (String v : VANILLA) {
-                Block vb = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("minecraft", v));
+                Block vb = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(v));
                 if (vb != null && vb != Blocks.AIR && SLABS.get(v).isPresent()) m.put(vb, SLABS.get(v).get());
             }
             for (Map.Entry<String, RegistryObject<Block>> e : TerraRocks.BLOCKS.entrySet()) {
@@ -77,9 +80,9 @@ public final class TerraCaveSlabs {
                 if (slab != null && slab.isPresent() && e.getValue().isPresent()) m.put(e.getValue().get(), slab.get());
             }
             for (String[] pair : VANILLA_SLABS) {
-                Block material = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("minecraft", pair[0]));
+                Block material = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(pair[0]));
                 Block slab = pair[1].startsWith("cave_") ? (SLABS.get("smooth_basalt").isPresent() ? SLABS.get("smooth_basalt").get() : null)
-                        : net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation("minecraft", pair[1]));
+                        : BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(pair[1]));
                 if (material != null && material != Blocks.AIR && slab != null && slab != Blocks.AIR) m.put(material, slab);
             }
             for (TerraSulfurBlocks.Family rock : java.util.List.of(TerraSulfurBlocks.SULFUR, TerraSulfurBlocks.CINNABAR)) {

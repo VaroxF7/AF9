@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:smelting",
-  "ingredient": {
-    "item": "ashfall_terrain:quartzite_cobble"
-  },
-  "result": "ashfall_terrain:quartzite",
-  "experience": 0.1,
-  "cookingtime": 200
-}

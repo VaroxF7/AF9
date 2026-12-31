@@ -1,5 +1,6 @@
 package com.ashfall.terrain.block;
 
+import net.minecraft.world.level.LevelReader;
 import java.util.function.Supplier;
 
 import net.minecraft.core.BlockPos;
@@ -20,7 +21,7 @@ public class TallSeaPlantBlock extends TallSeagrassBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
         return new ItemStack(item.get());
     }
 }

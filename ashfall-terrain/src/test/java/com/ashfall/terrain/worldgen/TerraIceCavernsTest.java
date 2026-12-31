@@ -18,7 +18,7 @@ class TerraIceCavernsTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
     }
 
     @BeforeEach
@@ -30,7 +30,7 @@ class TerraIceCavernsTest {
     }
 
     private static String id(Holder<Biome> h) {
-        return h == null ? "-" : h.unwrapKey().map(k -> k.location().toString()).orElse("?");
+        return h == null ? "-" : h.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
     }
 
     /** Every system of some land, with its limits: rock over it, not too deep, about one in four open at the surface, and its hollows in the ice cave biome. */
@@ -67,7 +67,7 @@ class TerraIceCavernsTest {
                             int y = (floor + top) / 2;
                             if (top - floor >= 6 && c.at(y) == TerraIceSystem.AIR && y < s.shaftGround - 20) {
                                 biomeChecks++;
-                                if (!id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null)).equals("ashfall_terrain:ice_caves")) noBiome++;
+                                if (!id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2)).equals("ashfall_terrain:ice_caves")) noBiome++;
                             }
                         }
                     }
@@ -135,7 +135,7 @@ class TerraIceCavernsTest {
                                 if (y > ground - TerraCaveField.ENTRANCE_DEPTH - 2) roofTooThin++;
                                 if (y % 5 == 0 && c.at(y - 3) == TerraIceSystem.AIR && c.at(y + 3) == TerraIceSystem.AIR) {
                                     biomeChecks++;
-                                    if (!id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null)).equals("ashfall_terrain:vibrant_caverns")) noBiome++;
+                                    if (!id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2)).equals("ashfall_terrain:vibrant_caverns")) noBiome++;
                                 }
                             }
                             if (hollow && TerraIceCaverns.columnAt(source, x, z) != null) touching++;

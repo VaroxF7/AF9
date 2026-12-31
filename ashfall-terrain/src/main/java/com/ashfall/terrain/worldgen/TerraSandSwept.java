@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,7 +20,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 
 import com.ashfall.terrain.TerraRedRocks;
 import com.ashfall.terrain.TerraRocks;
@@ -149,7 +150,7 @@ public final class TerraSandSwept {
     private static List<BoundingBox> builtBoxes(StructureManager structures, ChunkPos chunkPos, int seaLevel) {
         List<BoundingBox> out = new ArrayList<>();
         if (structures == null) return out;
-        for (StructureStart start : structures.startsForStructure(chunkPos, s -> true)) {
+        for (StructureStart start : GameStructures.starts(structures, chunkPos, s -> true)) {
             for (StructurePiece piece : start.getPieces()) {
                 BoundingBox box = piece.getBoundingBox();
                 if (box.maxY() >= seaLevel && box.intersects(chunkPos.getMinBlockX() - 2, chunkPos.getMinBlockZ() - 2, chunkPos.getMaxBlockX() + 2, chunkPos.getMaxBlockZ() + 2)) out.add(box);
@@ -183,8 +184,8 @@ public final class TerraSandSwept {
         List<TerraSnowCleanup.RockTop> tops = new ArrayList<>();
         List<BoundingBox> boxes = builtBoxes(structures, chunkPos, seaLevel);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int minBuild = level.getMinBuildHeight();
-        int maxBuild = level.getMaxBuildHeight() - 2;
+        int minBuild = level.getMinY();
+        int maxBuild = (level.getMaxY() + 1) - 2;
         BlockState[] blocks = new BlockState[TerraSandSweptRocks.MAX_HEIGHT];
         for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
             for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
@@ -290,7 +291,7 @@ public final class TerraSandSwept {
                         level.setBlock(p, tall, 2);
                         level.setBlock(p.above(), tall.setValue(net.minecraft.world.level.block.DoublePlantBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
                     } else if (ground.is(Blocks.GRASS_BLOCK)) {
-                        level.setBlock(p, Blocks.GRASS.defaultBlockState(), 2);
+                        level.setBlock(p, Blocks.SHORT_GRASS.defaultBlockState(), 2);
                     } else {
                         level.setBlock(p, Blocks.DEAD_BUSH.defaultBlockState(), 2);
                     }

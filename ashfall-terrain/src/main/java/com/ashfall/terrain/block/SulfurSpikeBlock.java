@@ -7,7 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DripstoneThickness;
+import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
 
 /** The formation of sulfur: unlike other stone it grows while one watches, downwards from a sulfur roof, until it is three blocks long. */
 public class SulfurSpikeBlock extends CaveFormationBlock {
@@ -25,7 +25,7 @@ public class SulfurSpikeBlock extends CaveFormationBlock {
 
     @Override
     public boolean isRandomlyTicking(BlockState state) {
-        return state.getValue(TIP_DIRECTION) == Direction.DOWN && state.getValue(THICKNESS) == DripstoneThickness.TIP;
+        return state.getValue(TIP_DIRECTION) == Direction.DOWN && state.getValue(THICKNESS) == SpeleothemThickness.TIP;
     }
 
     @Override

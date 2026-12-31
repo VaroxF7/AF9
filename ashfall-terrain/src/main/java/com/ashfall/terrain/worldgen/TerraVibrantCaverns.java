@@ -84,7 +84,7 @@ public final class TerraVibrantCaverns {
                 TerraIceSystem.Column c = s == null ? null : s.column(noise, x, z);
                 if (c == null) continue;
                 boolean dripped = TerraIceSystem.unit(s.hash, 90) < FLOWSTONE_IN_OTHER_ROCK;
-                for (int y = Math.max(c.minY, level.getMinBuildHeight() + TerraCaveField.FLOOR_MARGIN); y < c.maxY(); y++) {
+                for (int y = Math.max(c.minY, level.getMinY() + TerraCaveField.FLOOR_MARGIN); y < c.maxY(); y++) {
                     byte cell = c.at(y);
                     if (cell <= TerraIceSystem.AIR) continue;
                     boolean open = c.at(y + 1) == TerraIceSystem.AIR, body = c.bodyAt(y);

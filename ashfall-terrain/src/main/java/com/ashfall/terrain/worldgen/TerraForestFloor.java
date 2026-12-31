@@ -48,7 +48,7 @@ public final class TerraForestFloor {
             return;
         }
 
-        String id = centerBiome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        String id = centerBiome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
         if (id.contains("snow") || id.contains("frozen") || id.contains("ice") || id.contains("glacier")) {
             return;
         }
@@ -68,7 +68,7 @@ public final class TerraForestFloor {
             int x = minX + rand.nextInt(16);
             int z = minZ + rand.nextInt(16);
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-            if (y <= seaLevel || y >= level.getMaxBuildHeight() - 3) {
+            if (y <= seaLevel || y >= (level.getMaxY() + 1) - 3) {
                 continue;
             }
 
@@ -96,7 +96,7 @@ public final class TerraForestFloor {
                         DoublePlantBlock.placeAt(level, Blocks.LARGE_FERN.defaultBlockState(), pos, 2);
                     }
                 } else if (roll < 0.78f) {
-                    level.setBlock(pos, Blocks.GRASS.defaultBlockState(), 2);
+                    level.setBlock(pos, Blocks.SHORT_GRASS.defaultBlockState(), 2);
                 } else if (roll < 0.84f && ground.is(Blocks.GRASS_BLOCK)) {
                     level.setBlock(pos, Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 2 + rand.nextInt(2)), 2);
                 } else if (roll < 0.90f) {
@@ -106,7 +106,7 @@ public final class TerraForestFloor {
                 }
             } else if (isDark) {
                 if (roll < 0.42f) {
-                    level.setBlock(pos, Blocks.GRASS.defaultBlockState(), 2);
+                    level.setBlock(pos, Blocks.SHORT_GRASS.defaultBlockState(), 2);
                 } else if (roll < 0.58f) {
                     level.setBlock(pos, Blocks.FERN.defaultBlockState(), 2);
                 } else if (roll < 0.72f) {
@@ -128,12 +128,12 @@ public final class TerraForestFloor {
                         DoublePlantBlock.placeAt(level, Blocks.LARGE_FERN.defaultBlockState(), pos, 2);
                     }
                 } else {
-                    level.setBlock(pos, Blocks.GRASS.defaultBlockState(), 2);
+                    level.setBlock(pos, Blocks.SHORT_GRASS.defaultBlockState(), 2);
                 }
             } else {
                 // Temperate deciduous / birch / mixed forests
                 if (roll < 0.55f) {
-                    level.setBlock(pos, Blocks.GRASS.defaultBlockState(), 2);
+                    level.setBlock(pos, Blocks.SHORT_GRASS.defaultBlockState(), 2);
                 } else if (roll < 0.70f) {
                     above.set(x, y + 1, z);
                     if (level.getBlockState(above).isAir()) {

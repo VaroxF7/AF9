@@ -1,6 +1,7 @@
 {
   "variants": {
     "": {
+      "type": "ashfall_terrain:spread",
       "model": "ashfall_terrain:block/amber_flowstone"
     }
   }

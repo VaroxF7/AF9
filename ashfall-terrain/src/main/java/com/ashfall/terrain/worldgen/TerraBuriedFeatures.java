@@ -3,27 +3,33 @@ package com.ashfall.terrain.worldgen;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Stream;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.AbstractOreFeature;
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.GeodeFeature;
 import net.minecraft.world.level.levelgen.feature.MonsterRoomFeature;
 import net.minecraft.world.level.levelgen.feature.OreFeature;
-import net.minecraft.world.level.levelgen.feature.configurations.GeodeConfiguration;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.placement.BiomeFilter;
+import net.minecraft.world.level.levelgen.placement.CountPlacement;
+import net.minecraft.world.level.levelgen.placement.FeaturePlacer;
 import net.minecraft.world.level.levelgen.placement.HeightRangePlacement;
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
-import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
+import net.minecraft.world.level.levelgen.placement.RarityFilter;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockStateMatchTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
@@ -40,7 +46,9 @@ final class TerraBuriedFeatures {
     private static final boolean KEEP = Boolean.getBoolean("terra.buried");
 
     /** placement steps that leave the height alone */
-    private static final Set<PlacementModifierType<?>> FLAT = Set.of(PlacementModifierType.COUNT, PlacementModifierType.RARITY_FILTER, PlacementModifierType.IN_SQUARE, PlacementModifierType.BIOME_FILTER);
+    private static boolean flat(PlacementModifier step) {
+        return step instanceof CountPlacement || step instanceof RarityFilter || step instanceof InSquarePlacement || step instanceof BiomeFilter;
+    }
 
     /**
      * Features that place no block at all. Immersive Engineering's notes down where an excavator will find minerals, in a list that belongs to the running game: far terrain
@@ -79,20 +87,18 @@ final class TerraBuriedFeatures {
         return reach;
     }
 
-    /** Places the feature like {@link PlacedFeature#placeWithBiomeCheck}, without the single blobs that lie deep under the ground around them. */
+    /** Places the feature like {@link FeaturePlacer#placeWithBiomeCheck}, without the single blobs that lie deep under the ground around them. */
     void place(PlacedFeature feature, WorldGenLevel level, RandomSource random, BlockPos origin) {
         Blob blob = this.blobs.get(feature);
         if (blob == null) this.blobs.put(feature, blob = blobOf(feature));
         if (blob == Blob.NONE || KEEP) {
-            feature.placeWithBiomeCheck(level, this.generator, random, origin);
+            new FeaturePlacer(level, this.generator).placeWithBiomeCheck(feature, random, origin);
             return;
         }
         Blob known = blob;
         PlacementContext context = new PlacementContext(level, this.generator, Optional.of(feature));
-        Stream<BlockPos> places = Stream.of(origin);
-        for (PlacementModifier step : feature.placement()) places = places.flatMap(pos -> step.getPositions(context, random, pos));
-        ConfiguredFeature<?, ?> what = feature.feature().value();
-        places.forEach(pos -> {
+        Feature what = feature.feature().value();
+        this.walk(feature.placement(), 0, context, random, origin, pos -> {
             if (!buried(level, origin, pos, known)) {
                 what.place(level, this.generator, random, pos);
             } else if (known.size > 0) {
@@ -102,6 +108,17 @@ final class TerraBuriedFeatures {
                 for (int i = 0; i < known.size; i++) random.nextDouble();
             }
         });
+    }
+
+    /** the places a feature is given, in the order and with the random numbers of {@link FeaturePlacer} */
+    private void walk(List<PlacementModifier> steps, int step, PlacementContext context, RandomSource random, BlockPos from, Consumer<BlockPos> place) {
+        if (step == steps.size()) {
+            place.accept(from);
+            return;
+        }
+        List<BlockPos> next = new ArrayList<>();
+        steps.get(step).modify(context, random, from, next::add);
+        for (BlockPos pos : next) this.walk(steps, step + 1, context, random, pos, place);
     }
 
     /** @param origin the corner of the chunk being decorated; the chunks next to it are there as well */
@@ -121,28 +138,28 @@ final class TerraBuriedFeatures {
     private static Blob blobOf(PlacedFeature feature) {
         boolean once = true;
         for (PlacementModifier step : feature.placement()) {
-            if (step.type() == PlacementModifierType.COUNT) once = false;
-            else if (!(step instanceof HeightRangePlacement) && !FLAT.contains(step.type())) return Blob.NONE;
+            if (step instanceof CountPlacement) once = false;
+            else if (!(step instanceof HeightRangePlacement) && !flat(step)) return Blob.NONE;
         }
-        ConfiguredFeature<?, ?> what = feature.feature().value();
+        Feature what = feature.feature().value();
         int above = above(what);
         if (above == ANYWHERE) return Blob.NONE;
-        if (what.config() instanceof OreConfiguration ore) {
-            boolean counted = ore.discardChanceOnAirExposure <= 0.0f || ore.discardChanceOnAirExposure >= 1.0f;
-            for (OreConfiguration.TargetBlockState target : ore.targetStates) {
-                counted &= target.target instanceof TagMatchTest || target.target instanceof BlockMatchTest || target.target instanceof BlockStateMatchTest; // these do not draw a number
+        if (what instanceof AbstractOreFeature ore) {
+            boolean counted = ore.discardChanceOnAirExposure() <= 0.0f || ore.discardChanceOnAirExposure() >= 1.0f;
+            for (BlockReplacement target : ore.targetStates()) {
+                counted &= target.target() instanceof TagMatchTest || target.target() instanceof BlockMatchTest || target.target() instanceof BlockStateMatchTest; // these do not draw a number
             }
-            return counted || once ? new Blob(counted ? ore.size : 0, ore.size / 8 + ore.size / 16 + 3, above) : Blob.NONE;
+            return counted || once ? new Blob(counted ? ore.size() : 0, ore.size() / 8 + ore.size() / 16 + 3, above) : Blob.NONE;
         }
-        return once && what.config() instanceof GeodeConfiguration geode ? new Blob(0, geode.maxGenOffset + 2, above) : Blob.NONE;
+        return once && what instanceof GeodeFeature geode ? new Blob(0, geode.maxGenOffset() + 2, above) : Blob.NONE;
     }
 
     private int work(PlacedFeature feature) {
-        if (BLOCKLESS.contains(feature.feature().value().feature().getClass().getName())) return NOWHERE;
+        if (BLOCKLESS.contains(feature.feature().value().getClass().getName())) return NOWHERE;
         int highest = ANYWHERE;
         for (PlacementModifier step : feature.placement()) {
             if (step instanceof HeightRangePlacement range) highest = this.highest(range);
-            else if (!FLAT.contains(step.type())) return ANYWHERE;
+            else if (!flat(step)) return ANYWHERE;
         }
         if (highest == ANYWHERE) return ANYWHERE;
         int above = above(feature.feature().value());
@@ -150,10 +167,10 @@ final class TerraBuriedFeatures {
     }
 
     /** the most a feature builds above the place it is given, read from the game's code */
-    private static int above(ConfiguredFeature<?, ?> feature) {
-        if (feature.feature().getClass() == OreFeature.class && feature.config() instanceof OreConfiguration ore) return ore.size / 16 + 2;
-        if (feature.feature().getClass() == GeodeFeature.class && feature.config() instanceof GeodeConfiguration geode) return geode.maxGenOffset + 2;
-        if (feature.feature().getClass() == MonsterRoomFeature.class) return 5;
+    private static int above(Feature feature) {
+        if (feature.getClass() == OreFeature.class && feature instanceof OreFeature ore) return ore.size() / 16 + 2;
+        if (feature instanceof GeodeFeature geode) return geode.maxGenOffset() + 2;
+        if (feature.getClass() == MonsterRoomFeature.class) return 5;
         return ANYWHERE;
     }
 

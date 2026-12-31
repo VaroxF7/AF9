@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
     "edge": "ashfall_terrain:block/rock_cave/moss_edge",

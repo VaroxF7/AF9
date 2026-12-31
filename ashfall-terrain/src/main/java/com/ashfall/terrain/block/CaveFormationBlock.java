@@ -1,12 +1,12 @@
 package com.ashfall.terrain.block;
 
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -14,9 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.level.block.state.properties.DripstoneThickness;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -32,8 +31,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * face (or a formation of the same direction) on the side it is attached to; it breaks off when that goes away.
  */
 public class CaveFormationBlock extends Block implements SimpleWaterloggedBlock {
-    public static final DirectionProperty TIP_DIRECTION = BlockStateProperties.VERTICAL_DIRECTION;
-    public static final EnumProperty<DripstoneThickness> THICKNESS = BlockStateProperties.DRIPSTONE_THICKNESS;
+    public static final EnumProperty<Direction> TIP_DIRECTION = BlockStateProperties.VERTICAL_DIRECTION;
+    public static final EnumProperty<SpeleothemThickness> THICKNESS = BlockStateProperties.SPELEOTHEM_THICKNESS;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     // TFC's RockSpikeBlock shapes (EUPL-1.2): tip 4 px, middle 8 px, base 12 px wide, all full height; frustum and middle share the middle prism
@@ -47,7 +46,7 @@ public class CaveFormationBlock extends Block implements SimpleWaterloggedBlock 
     public CaveFormationBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(TIP_DIRECTION, Direction.UP)
-                .setValue(THICKNESS, DripstoneThickness.TIP).setValue(WATERLOGGED, Boolean.FALSE));
+                .setValue(THICKNESS, SpeleothemThickness.TIP).setValue(WATERLOGGED, Boolean.FALSE));
     }
 
     @Override
@@ -67,16 +66,16 @@ public class CaveFormationBlock extends Block implements SimpleWaterloggedBlock 
     }
 
     /** The thickness a formation at {@code pos} should have, from its neighbours (a thin tip at the free end, a broad base at the support). */
-    public static DripstoneThickness thicknessAt(LevelReader level, BlockPos pos, Direction tip, boolean mergeTips) {
+    public static SpeleothemThickness thicknessAt(LevelReader level, BlockPos pos, Direction tip, boolean mergeTips) {
         BlockState ahead = level.getBlockState(pos.relative(tip));
         if (isFormation(ahead, tip.getOpposite())) {
-            return mergeTips || ahead.getValue(THICKNESS) == DripstoneThickness.TIP_MERGE ? DripstoneThickness.TIP_MERGE : DripstoneThickness.TIP;
+            return mergeTips || ahead.getValue(THICKNESS) == SpeleothemThickness.TIP_MERGE ? SpeleothemThickness.TIP_MERGE : SpeleothemThickness.TIP;
         }
-        if (!isFormation(ahead, tip)) return DripstoneThickness.TIP;
-        DripstoneThickness next = ahead.getValue(THICKNESS);
-        if (next == DripstoneThickness.TIP || next == DripstoneThickness.TIP_MERGE) return DripstoneThickness.FRUSTUM;
+        if (!isFormation(ahead, tip)) return SpeleothemThickness.TIP;
+        SpeleothemThickness next = ahead.getValue(THICKNESS);
+        if (next == SpeleothemThickness.TIP || next == SpeleothemThickness.TIP_MERGE) return SpeleothemThickness.FRUSTUM;
         BlockState behind = level.getBlockState(pos.relative(tip.getOpposite()));
-        return isFormation(behind, tip) ? DripstoneThickness.MIDDLE : DripstoneThickness.BASE;
+        return isFormation(behind, tip) ? SpeleothemThickness.MIDDLE : SpeleothemThickness.BASE;
     }
 
     @Override
@@ -97,16 +96,16 @@ public class CaveFormationBlock extends Block implements SimpleWaterloggedBlock 
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction from, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
-        if (state.getValue(WATERLOGGED)) level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction from, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
+        if (state.getValue(WATERLOGGED)) ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         Direction tip = state.getValue(TIP_DIRECTION);
         if (from.getAxis() != Direction.Axis.Y) return state;
         if (from == tip.getOpposite() && !canSurvive(state, level, pos)) {
-            level.scheduleTick(pos, this, 1); // the support is gone: break off next tick
+            ticks.scheduleTick(pos, this, 1); // the support is gone: break off next tick
             return state;
         }
-        boolean merge = state.getValue(THICKNESS) == DripstoneThickness.TIP_MERGE;
-        DripstoneThickness t = thicknessAt(level, pos, tip, merge);
+        boolean merge = state.getValue(THICKNESS) == SpeleothemThickness.TIP_MERGE;
+        SpeleothemThickness t = thicknessAt(level, pos, tip, merge);
         return t == state.getValue(THICKNESS) ? state : state.setValue(THICKNESS, t);
     }
 
@@ -117,12 +116,12 @@ public class CaveFormationBlock extends Block implements SimpleWaterloggedBlock 
 
     @Override
     public FluidState getFluidState(BlockState state) {
-        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
     }
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        DripstoneThickness t = state.getValue(THICKNESS);
+        SpeleothemThickness t = state.getValue(THICKNESS);
         VoxelShape shape;
         switch (t) {
             case TIP_MERGE: shape = TIP_MERGE; break;
@@ -131,12 +130,12 @@ public class CaveFormationBlock extends Block implements SimpleWaterloggedBlock 
             case MIDDLE: shape = MIDDLE; break;
             default: shape = BASE; break;
         }
-        Vec3 offset = state.getOffset(level, pos);
+        Vec3 offset = state.getOffset(pos);
         return shape.move(offset.x, 0.0D, offset.z);
     }
 
     @Override
-    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+    public boolean isPathfindable(BlockState state, PathComputationType type) {
         return false;
     }
 

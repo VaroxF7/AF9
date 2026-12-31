@@ -23,13 +23,13 @@ class CaveBiomeShareTest {
     static void bootstrap() throws Exception {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         surfaceAt = TerraBiomeSource.class.getDeclaredMethod("surfaceAt", int.class, int.class);
         surfaceAt.setAccessible(true);
     }
 
     private static String id(Holder<Biome> h) {
-        return h.unwrapKey().map(k -> k.location().getPath()).orElse("?");
+        return h.unwrapKey().map(k -> k.identifier().getPath()).orElse("?");
     }
 
     @Test
@@ -43,7 +43,7 @@ class CaveBiomeShareTest {
                     int surf = (int) surfaceAt.invoke(source, (x >> 2) << 2, (z >> 2) << 2);
                     boolean anyCave = false;
                     for (int y = -92; y <= 76; y += 4) {
-                        String b = id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null));
+                        String b = id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2));
                         boolean cave = b.contains("cave") || b.equals("deep_dark");
                         anyCave |= cave;
                         if (y > surf - 16 && cave) topLayerCave++;

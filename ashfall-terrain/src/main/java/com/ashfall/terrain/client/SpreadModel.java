@@ -3,47 +3,43 @@ package com.ashfall.terrain.client;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.mojang.math.Transformation;
+import com.mojang.math.Quadrant;
+import com.mojang.serialization.MapCodec;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
-import net.minecraft.client.renderer.block.model.BlockElementFace;
-import net.minecraft.client.renderer.block.model.BlockFaceUV;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.FaceBakery;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.block.dispatch.ModelState;
 import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ModelState;
-import net.minecraft.client.resources.model.MultiPartBakedModel;
+import net.minecraft.client.resources.model.ModelDebugName;
+import net.minecraft.client.resources.model.ResolvedModel;
+import net.minecraft.client.resources.model.cuboid.CuboidFace;
+import net.minecraft.client.resources.model.cuboid.FaceBakery;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.geometry.QuadCollection;
+import net.minecraft.client.resources.model.geometry.UnbakedGeometry;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.resources.model.sprite.TextureSlots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.ChunkRenderTypeSet;
-import net.minecraftforge.client.RenderTypeGroup;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.model.BakedModelWrapper;
-import net.minecraftforge.client.model.IDynamicBakedModel;
-import net.minecraftforge.client.model.data.ModelData;
-import net.minecraftforge.client.model.data.ModelProperty;
-import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
-import net.minecraftforge.client.model.geometry.IGeometryLoader;
-import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.model.AbstractUnbakedModel;
+import net.neoforged.neoforge.client.model.DynamicBlockStateModel;
+import net.neoforged.neoforge.client.model.ExtendedUnbakedGeometry;
+import net.neoforged.neoforge.client.model.StandardModelParameters;
+import net.neoforged.neoforge.client.model.UnbakedModelLoader;
+import net.neoforged.neoforge.client.model.block.CustomUnbakedBlockStateModel;
+import net.neoforged.neoforge.client.registries.NeoForgeClientRegistries;
+import net.neoforged.neoforge.registries.RegisterEvent;
+import org.jspecify.annotations.Nullable;
 import org.joml.Vector3f;
-
-import com.ashfall.terrain.block.IceEdgedBlock;
 
 /**
  * Model loader {@code ashfall_terrain:spread}: a connected texture. One picture, {@code blocks} blocks wide and high, is laid over the world, and every block shows the part of it
@@ -51,40 +47,26 @@ import com.ashfall.terrain.block.IceEdgedBlock;
  *
  * <p>JSON: {@code blocks}, the textures {@code all} and {@code particle}, and optionally {@code from} and {@code to} for a slab. Where the position is not known (items,
  * far terrain), the block shows the top left part of the picture. The pattern comes from the position alone and needs no block states.
+ *
+ * <p>The game gives the position to the models of block states only, so a block state file has to name such a model with {@code "type": "ashfall_terrain:spread"} beside
+ * {@code "model"}, also in the parts of a multipart file. Without the type the block shows the top left part everywhere.
  */
-public final class SpreadModel implements IUnbakedGeometry<SpreadModel> {
+public final class SpreadModel extends AbstractUnbakedModel {
 
-    private static final ModelProperty<BlockPos> POSITION = new ModelProperty<>();
+    private static final Identifier NAME = Identifier.fromNamespaceAndPath("ashfall_terrain", "spread");
 
-    private final int blocks;
-    private final Vector3f from;
-    private final Vector3f to;
+    private final Spread spread;
 
-    private SpreadModel(int blocks, Vector3f from, Vector3f to) {
-        this.blocks = blocks;
-        this.from = from;
-        this.to = to;
+    private SpreadModel(StandardModelParameters parameters, Spread spread) {
+        super(parameters);
+        this.spread = spread;
     }
 
-    static void register(ModelEvent.RegisterGeometryLoaders event) {
-        event.register("spread", (IGeometryLoader<SpreadModel>) SpreadModel::read);
-    }
-
-    /** Forge does not ask the parts of a multipart block state for their data, so the block itself has to tell them where it stands. */
-    static void passPositionOn(ModelEvent.ModifyBakingResult event) {
-        event.getModels().replaceAll((id, model) -> model instanceof MultiPartBakedModel && id.getNamespace().equals("ashfall_terrain")
-                && BuiltInRegistries.BLOCK.get(new ResourceLocation(id.getNamespace(), id.getPath())) instanceof IceEdgedBlock ? new Placed(model) : model);
-    }
-
-    private static final class Placed extends BakedModelWrapper<BakedModel> {
-        private Placed(BakedModel parts) {
-            super(parts);
-        }
-
-        @Override
-        public @NotNull ModelData getModelData(@NotNull BlockAndTintGetter level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull ModelData data) {
-            return data.derive().with(POSITION, pos.immutable()).build();
-        }
+    static void register(IEventBus modBus) {
+        modBus.addListener((RegisterEvent event) -> {
+            event.register(NeoForgeClientRegistries.Keys.UNBAKED_MODEL_LOADER, NAME, () -> (UnbakedModelLoader<SpreadModel>) SpreadModel::read);
+            event.register(NeoForgeClientRegistries.Keys.BLOCK_STATE_MODEL_TYPE, NAME, () -> Placed.CODEC);
+        });
     }
 
     private static SpreadModel read(JsonObject json, JsonDeserializationContext context) {
@@ -92,7 +74,7 @@ public final class SpreadModel implements IUnbakedGeometry<SpreadModel> {
         if (blocks < 1 || blocks > 16) {
             throw new JsonParseException("ashfall_terrain:spread: blocks must be 1 to 16, not " + blocks);
         }
-        return new SpreadModel(blocks, corner(json, "from", 0), corner(json, "to", 16));
+        return new SpreadModel(StandardModelParameters.parse(json, context), new Spread(blocks, corner(json, "from", 0), corner(json, "to", 16)));
     }
 
     private static Vector3f corner(JsonObject json, String key, float otherwise) {
@@ -104,43 +86,78 @@ public final class SpreadModel implements IUnbakedGeometry<SpreadModel> {
     }
 
     @Override
-    public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides,
-                           ResourceLocation name) {
-        TextureAtlasSprite picture = sprites.apply(context.getMaterial("all"));
-        ResourceLocation hint = context.getRenderTypeHint();
-        RenderTypeGroup layer = hint == null ? RenderTypeGroup.EMPTY : context.getRenderType(hint);
-        FaceBakery bakery = new FaceBakery();
-        float part = 16f / blocks;
-        BakedQuad[][] quads = new BakedQuad[6][blocks * blocks];
-        for (Direction side : Direction.values()) {
-            float[] uv = faceUv(side);
-            Direction cull = atBorder(side) ? side : null;
-            for (int row = 0; row < blocks; row++) {
-                for (int column = 0; column < blocks; column++) {
-                    float[] shown = {(column + uv[0] / 16) * part, (row + uv[1] / 16) * part, (column + uv[2] / 16) * part, (row + uv[3] / 16) * part};
-                    quads[side.ordinal()][row * blocks + column] = bakery.bakeQuad(from, to, new BlockElementFace(cull, -1, "all", new BlockFaceUV(shown, 0)), picture, side,
-                            new Upright(), null, true, name);
-                }
-            }
-        }
-        boolean[] culled = new boolean[6];
-        for (Direction side : Direction.values()) {
-            culled[side.ordinal()] = atBorder(side);
-        }
-        return new Baked(blocks, quads, culled, sprites.apply(context.getMaterial("particle")), context.getTransforms(), overrides, context.useAmbientOcclusion(),
-                context.useBlockLight(), layer);
+    public UnbakedGeometry geometry() {
+        return spread;
     }
 
-    /** The model is never turned: the picture belongs to the world, not to the block. */
-    private static final class Upright implements ModelState {
+    /** The box and how many blocks the picture covers. On its own it bakes to the top left part. */
+    private record Spread(int blocks, Vector3f from, Vector3f to) implements ExtendedUnbakedGeometry {
         @Override
-        public Transformation getRotation() {
-            return Transformation.identity();
+        public QuadCollection bake(TextureSlots textures, ModelBaker baker, ModelState state, ModelDebugName name, ContextMap properties) {
+            Material.Baked picture = baker.materials().resolveSlot(textures, "all", name);
+            QuadCollection.Builder quads = new QuadCollection.Builder();
+            for (Direction side : Direction.values()) {
+                BakedQuad quad = quad(baker, picture, side, 0, 0, state);
+                if (atBorder(side, from, to)) {
+                    quads.addCulledFace(Direction.rotate(state.transformation().getMatrix(), side), quad);
+                } else {
+                    quads.addUnculledFace(quad);
+                }
+            }
+            return quads.build();
+        }
+
+        private BakedQuad quad(ModelBaker baker, Material.Baked picture, Direction side, int row, int column, ModelState state) {
+            float part = 16f / blocks;
+            float[] uv = faceUv(side, from, to);
+            CuboidFace.UVs shown = new CuboidFace.UVs((column + uv[0] / 16) * part, (row + uv[1] / 16) * part, (column + uv[2] / 16) * part, (row + uv[3] / 16) * part);
+            CuboidFace face = new CuboidFace(atBorder(side, from, to) ? side : null, CuboidFace.NO_TINT, "all", shown, Quadrant.R0);
+            return FaceBakery.bakeQuad(baker, from, to, face, picture, side, state, null, null, 0);
+        }
+    }
+
+    /** The model in a block state file. The model is never turned: the picture belongs to the world, not to the block. */
+    private record Placed(Identifier model) implements CustomUnbakedBlockStateModel {
+        private static final MapCodec<Placed> CODEC = Identifier.CODEC.fieldOf("model").xmap(Placed::new, Placed::model);
+
+        @Override
+        public MapCodec<Placed> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public void resolveDependencies(Resolver resolver) {
+            resolver.markDependency(model);
+        }
+
+        @Override
+        public BlockStateModel bake(ModelBaker baker) {
+            ResolvedModel resolved = baker.getModel(model);
+            if (!(resolved.getTopGeometry() instanceof Spread spread)) {
+                throw new IllegalArgumentException("ashfall_terrain:spread: " + model + " is not a model of this kind");
+            }
+            TextureSlots textures = resolved.getTopTextureSlots();
+            Material.Baked picture = baker.materials().resolveSlot(textures, "all", resolved);
+            int blocks = spread.blocks;
+            List<List<BakedQuad>> quads = new ArrayList<>(6 * blocks * blocks);
+            boolean[] culled = new boolean[6];
+            int flags = 0;
+            for (Direction side : Direction.values()) {
+                culled[side.ordinal()] = atBorder(side, spread.from, spread.to);
+                for (int row = 0; row < blocks; row++) {
+                    for (int column = 0; column < blocks; column++) {
+                        BakedQuad quad = spread.quad(baker, picture, side, row, column, BlockModelRotation.IDENTITY);
+                        flags |= quad.materialInfo().flags();
+                        quads.add(List.of(quad));
+                    }
+                }
+            }
+            return new Baked(blocks, quads, culled, resolved.resolveParticleMaterial(textures, baker), resolved.getTopAmbientOcclusion(), flags);
         }
     }
 
     /** The part of a block's face that the box covers, in the directions the game shows textures (0 to 16, rows from the top). */
-    private float[] faceUv(Direction side) {
+    private static float[] faceUv(Direction side, Vector3f from, Vector3f to) {
         return switch (side) {
             case DOWN -> new float[] {from.x, 16 - to.z, to.x, 16 - from.z};
             case UP -> new float[] {from.x, from.z, to.x, to.z};
@@ -151,7 +168,7 @@ public final class SpreadModel implements IUnbakedGeometry<SpreadModel> {
         };
     }
 
-    private boolean atBorder(Direction side) {
+    private static boolean atBorder(Direction side, Vector3f from, Vector3f to) {
         return switch (side) {
             case DOWN -> from.y <= 0;
             case UP -> to.y >= 16;
@@ -178,107 +195,92 @@ public final class SpreadModel implements IUnbakedGeometry<SpreadModel> {
         return Math.floorMod(row, blocks) * blocks + Math.floorMod(column, blocks);
     }
 
-    private static final class Baked implements IDynamicBakedModel {
+    /** Holds one list per side and part, made once: chunks are built on several threads and ask for them all the time. */
+    private static final class Baked implements DynamicBlockStateModel {
         private final int blocks;
-        /** One list per side and part, made once: chunks are built on several threads and ask for them all the time. */
-        private final List<List<BakedQuad>> quads = new ArrayList<>();
+        private final List<List<BakedQuad>> quads;
         private final boolean[] culled;
-        private final TextureAtlasSprite particle;
-        private final ItemTransforms transforms;
-        private final ItemOverrides overrides;
+        private final Material.Baked particle;
         private final boolean ambientOcclusion;
-        private final boolean blockLight;
-        private final RenderTypeGroup layer;
+        private final int flags;
 
-        private Baked(int blocks, BakedQuad[][] quads, boolean[] culled, TextureAtlasSprite particle, ItemTransforms transforms, ItemOverrides overrides,
-                      boolean ambientOcclusion, boolean blockLight, RenderTypeGroup layer) {
+        private Baked(int blocks, List<List<BakedQuad>> quads, boolean[] culled, Material.Baked particle, boolean ambientOcclusion, int flags) {
             this.blocks = blocks;
-            for (BakedQuad[] side : quads) {
-                for (BakedQuad quad : side) {
-                    this.quads.add(List.of(quad));
-                }
-            }
+            this.quads = quads;
             this.culled = culled;
             this.particle = particle;
-            this.transforms = transforms;
-            this.overrides = overrides;
             this.ambientOcclusion = ambientOcclusion;
-            this.blockLight = blockLight;
-            this.layer = layer;
+            this.flags = flags;
+        }
+
+        private Shown at(BlockPos pos) {
+            return new Shown(this, Math.floorMod(pos.getX(), blocks), Math.floorMod(pos.getY(), blocks), Math.floorMod(pos.getZ(), blocks));
         }
 
         @Override
-        public @NotNull ModelData getModelData(@NotNull BlockAndTintGetter level, @NotNull BlockPos pos, @NotNull BlockState state, @NotNull ModelData data) {
-            return data.derive().with(POSITION, pos.immutable()).build();
+        public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, List<BlockStateModelPart> parts) {
+            parts.add(at(pos));
+        }
+
+        /** Where the position is not known: the top left part on every side, as an item shows it. */
+        @Override
+        public void collectParts(RandomSource random, List<BlockStateModelPart> parts) {
+            parts.add(new Shown(this, -1, -1, -1));
         }
 
         @Override
-        public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource random, @NotNull ModelData data,
-                                                 @Nullable RenderType renderType) {
-            BlockPos pos = data.get(POSITION);
+        public Object createGeometryKey(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
+            return at(pos);
+        }
+
+        @Override
+        public Material.Baked particleMaterial() {
+            return particle;
+        }
+
+        @Override
+        public int materialFlags() {
+            return flags;
+        }
+    }
+
+    /** What the block at a position shows; the position is taken modulo the size of the picture, so that equal looks are equal objects. */
+    private record Shown(Baked model, int x, int y, int z) implements BlockStateModelPart {
+        @Override
+        public List<BakedQuad> getQuads(@Nullable Direction side) {
             if (side != null) {
-                return culled[side.ordinal()] ? shown(side, pos) : List.of();
+                return model.culled[side.ordinal()] ? shown(side) : List.of();
             }
             List<BakedQuad> inside = List.of();
             for (Direction face : Direction.values()) {
-                if (!culled[face.ordinal()]) {
+                if (!model.culled[face.ordinal()]) {
                     if (inside.isEmpty()) {
                         inside = new ArrayList<>(2);
                     }
-                    inside.addAll(shown(face, pos));
+                    inside.addAll(shown(face));
                 }
             }
             return inside;
         }
 
-        private List<BakedQuad> shown(Direction side, @Nullable BlockPos pos) {
-            int part = pos == null ? 0 : part(side, pos.getX(), pos.getY(), pos.getZ(), blocks);
-            return quads.get(side.ordinal() * blocks * blocks + part);
-        }
-
-        @Override
-        public @NotNull ChunkRenderTypeSet getRenderTypes(@NotNull BlockState state, @NotNull RandomSource random, @NotNull ModelData data) {
-            return layer.isEmpty() ? IDynamicBakedModel.super.getRenderTypes(state, random, data) : ChunkRenderTypeSet.of(layer.block());
-        }
-
-        @Override
-        public @NotNull List<RenderType> getRenderTypes(@NotNull ItemStack stack, boolean fabulous) {
-            return layer.isEmpty() ? IDynamicBakedModel.super.getRenderTypes(stack, fabulous) : List.of(fabulous ? layer.entityFabulous() : layer.entity());
+        private List<BakedQuad> shown(Direction side) {
+            int part = x < 0 ? 0 : part(side, x, y, z, model.blocks);
+            return model.quads.get(side.ordinal() * model.blocks * model.blocks + part);
         }
 
         @Override
         public boolean useAmbientOcclusion() {
-            return ambientOcclusion;
+            return model.ambientOcclusion;
         }
 
         @Override
-        public boolean isGui3d() {
-            return true;
+        public Material.Baked particleMaterial() {
+            return model.particle;
         }
 
         @Override
-        public boolean usesBlockLight() {
-            return blockLight;
-        }
-
-        @Override
-        public boolean isCustomRenderer() {
-            return false;
-        }
-
-        @Override
-        public @NotNull TextureAtlasSprite getParticleIcon() {
-            return particle;
-        }
-
-        @Override
-        public @NotNull ItemTransforms getTransforms() {
-            return transforms;
-        }
-
-        @Override
-        public @NotNull ItemOverrides getOverrides() {
-            return overrides;
+        public int materialFlags() {
+            return model.flags;
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.ashfall.terrain.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import java.util.Locale;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -9,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.GrowingPlantBlock;
@@ -93,15 +95,15 @@ public class PlantedLayerBlock extends SandLayerBlock {
     }
 
     @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.item.ItemStack toolStack, boolean willHarvest, FluidState fluid) {
         playerWillDestroy(level, pos, state, player);
-        return level.setBlock(pos, bare(state), level.isClientSide ? Block.UPDATE_ALL_IMMEDIATE : Block.UPDATE_ALL);
+        return level.setBlock(pos, bare(state), level.isClientSide() ? Block.UPDATE_ALL_IMMEDIATE : Block.UPDATE_ALL);
     }
 
     /** A tall grass that lost its upper half is a short one, and a stalk of kelp that was cut here is gone. */
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        BlockState now = super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+        BlockState now = super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
         if (direction != Direction.UP || !now.is(this)) return now;
         Plant plant = now.getValue(PLANT);
         if (plant.kelp()) return neighbor.getBlock() instanceof GrowingPlantBlock ? now : bare(now);
@@ -127,7 +129,7 @@ public class PlantedLayerBlock extends SandLayerBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
-        return state.getValue(PLANT).block().getCloneItemStack(level, pos, state);
+    public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+        return state.getValue(PLANT).block().defaultBlockState().getCloneItemStack(level, pos, includeData);
     }
 }

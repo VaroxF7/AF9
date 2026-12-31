@@ -1,10 +1,13 @@
 package com.ashfall.terrain.compat.dt;
 
-import com.ferreusveritas.dynamictrees.api.registry.TypedRegistry;
-import com.ferreusveritas.dynamictrees.block.branch.BranchBlock;
-import com.ferreusveritas.dynamictrees.tree.family.Family;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.resources.ResourceKey;
+import com.dtteam.dynamictrees.api.registry.TypedRegistry;
+import com.dtteam.dynamictrees.block.branch.BranchBlock;
+import com.dtteam.dynamictrees.tree.family.Family;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
 /** The branches of one kind of coral ("type": "ashfall_terrain:coral" in trees/ashfall_terrain/families). */
@@ -12,13 +15,13 @@ final class CoralFamily extends Family {
 
     static final TypedRegistry.EntryType<Family> TYPE = TypedRegistry.newType(CoralFamily::new);
 
-    CoralFamily(ResourceLocation name) {
+    CoralFamily(Identifier name) {
         super(name);
     }
 
     @Override
-    protected BranchBlock createBranchBlock(ResourceLocation name) {
-        return new CoralBranchBlock(name, getProperties());
+    protected BranchBlock createBranch(Identifier name, BlockBehaviour.Properties properties) {
+        return new CoralBranchBlock(name, properties);
     }
 
     @Override
@@ -37,7 +40,7 @@ final class CoralFamily extends Family {
     }
 
     @Override
-    public SoundType getDefaultBranchSoundType() {
-        return SoundType.CORAL_BLOCK;
+    public ResourceKey<BlockSoundSet> getDefaultBranchSoundType() {
+        return BlockSoundSets.CORAL_BLOCK;
     }
 }

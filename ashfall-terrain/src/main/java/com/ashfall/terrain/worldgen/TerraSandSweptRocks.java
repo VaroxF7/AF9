@@ -140,7 +140,7 @@ final class TerraSandSweptRocks {
                     for (int cz = cz0; cz <= cz1; cz++) {
                         ChunkPos at = spread.getPotentialStructureChunk(seed, cx * spacing, cz * spacing);
                         long dx = at.getMiddleBlockX() - x, dz = at.getMiddleBlockZ() - z;
-                        if (dx * dx + dz * dz < (long) reach * reach && spread.isStructureChunk(state, at.x, at.z)) return true;
+                        if (dx * dx + dz * dz < (long) reach * reach && spread.isStructureChunk(state, at.x(), at.z())) return true;
                     }
                 }
             }
@@ -427,7 +427,7 @@ final class TerraSandSweptRocks {
         BlockState[] s = stones;
         if (s == null) {
             stones = s = new BlockState[] {TerraRedRocks.or(TerraRedRocks.RED, Blocks.TERRACOTTA.defaultBlockState()), TerraRedRocks.or(TerraRedRocks.SPECKLED, Blocks.GRANITE.defaultBlockState()),
-                    TerraRedRocks.or(TerraRedRocks.LAYERED, Blocks.PACKED_MUD.defaultBlockState()), TerraRedRocks.or(TerraRedRocks.DARK, Blocks.BROWN_TERRACOTTA.defaultBlockState())};
+                    TerraRedRocks.or(TerraRedRocks.LAYERED, Blocks.PACKED_MUD.defaultBlockState()), TerraRedRocks.or(TerraRedRocks.DARK, Blocks.DYED_TERRACOTTA.brown().defaultBlockState())};
         }
         float a = n.noise2((x + z * 0.4f) / 6.0f, y / 13.0f + z * 0.02f) + 0.6f * n.noise2((z - x * 0.4f) / 6.0f + 51.0f, y / 13.0f - 9.0f);
         return a > 0.42f ? s[1] : (a < -0.98f ? s[3] : (a < -0.66f ? s[2] : s[0]));

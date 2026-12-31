@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "ashfall_terrain:sulfur_bricks"
-  },
-  "result": "ashfall_terrain:sulfur_brick_slab",
-  "count": 2
-}

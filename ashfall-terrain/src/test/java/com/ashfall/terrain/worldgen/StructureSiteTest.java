@@ -31,8 +31,8 @@ class StructureSiteTest {
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
         Registry<Biome> biomes = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(biomes.asLookup(), true);
-        generator = new TerraChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()));
+        source = new TerraBiomeSource(biomes, true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings());
     }
 
     @Test

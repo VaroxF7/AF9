@@ -63,7 +63,7 @@ final class TerraGtOres {
             Object cache = getOreGenCache.invoke(placer);
             List<?> veins = (List<?>) consumeChunkVeins.invoke(cache, level, generator, chunk);
             ChunkPos pos = chunk.getPos();
-            XoroshiroRandomSource random = new XoroshiroRandomSource(level.getSeed() ^ pos.toLong());
+            XoroshiroRandomSource random = new XoroshiroRandomSource(level.getSeed() ^ pos.pack());
             try (BulkSectionAccess access = new BulkSectionAccess(level)) {
                 for (Object vein : veins) {
                     placeVein.invoke(placer, pos, random, access, vein, null);

@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "mat": "ashfall_terrain:block/sea/sargassum_mat_1",
     "particle": "ashfall_terrain:block/sea/sargassum_mat_0"

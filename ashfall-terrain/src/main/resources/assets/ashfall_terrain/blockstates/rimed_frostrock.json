@@ -2,6 +2,7 @@
   "multipart": [
     {
       "apply": {
+        "type": "ashfall_terrain:spread",
         "model": "ashfall_terrain:block/rimed_frostrock"
       }
     },

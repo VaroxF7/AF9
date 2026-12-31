@@ -89,14 +89,14 @@ public final class TerraIslandLife {
             Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
             if (!isIslandLand(biomes, biome, x, z)) continue;
             int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-            if (y <= seaLevel + 1 || y >= level.getMaxBuildHeight() - 4) continue;
+            if (y <= seaLevel + 1 || y >= (level.getMaxY() + 1) - 4) continue;
             p.set(x, y - 1, z);
             BlockState ground = level.getBlockState(p);
             if (!soil(ground)) continue;
             p.set(x, y, z);
             if (!level.getBlockState(p).isAir()) continue;
 
-            String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+            String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
             if (has(path, "desert", "badlands", "mesa", "snow", "frozen", "ice", "glacier", "volcan", "wasteland")) continue;
             double[] climate = biomes.climateAt(x, z);
             float temp = (float) climate[0];
@@ -112,11 +112,11 @@ public final class TerraIslandLife {
 
             float roll = rand.nextFloat();
             if (roll < 0.34f) {
-                place(level, p, Blocks.GRASS);
+                place(level, p, Blocks.SHORT_GRASS);
             } else if (roll < 0.50f) {
                 tall(level, p, Blocks.TALL_GRASS);
             } else if (roll < 0.58f) {
-                place(level, p, temp < 0.5f && rain > 0.0f ? Blocks.FERN : Blocks.GRASS);
+                place(level, p, temp < 0.5f && rain > 0.0f ? Blocks.FERN : Blocks.SHORT_GRASS);
             } else if (roll < 0.62f && rain > 0.1f && temp < 0.7f) {
                 tall(level, p, Blocks.LARGE_FERN);
             } else if (roll < 0.74f) {
@@ -124,7 +124,7 @@ public final class TerraIslandLife {
             } else if (roll < 0.80f) {
                 // flowers in thicker patches only
                 if (patch > 0.0f) place(level, p, FLOWERS[rand.nextInt(FLOWERS.length)]);
-                else place(level, p, Blocks.GRASS);
+                else place(level, p, Blocks.SHORT_GRASS);
             } else if (roll < 0.83f && ground.is(Blocks.GRASS_BLOCK) && !hot) {
                 place(level, p, Blocks.SWEET_BERRY_BUSH, Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 2 + rand.nextInt(2)));
             } else if (roll < 0.93f) {
@@ -136,7 +136,7 @@ public final class TerraIslandLife {
                     leafShrub(level, p, x, y, z, temp, rain, rand, minX, minZ);
                 }
             } else {
-                place(level, p, Blocks.GRASS);
+                place(level, p, Blocks.SHORT_GRASS);
             }
         }
     }

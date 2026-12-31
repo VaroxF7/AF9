@@ -5,14 +5,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import com.ashfall.terrain.config.TerraConfig;
+import com.ashfall.terrain.util.CaveNoise;
 import com.ashfall.terrain.util.NoiseGenerator;
 
 /**
  * Vanilla 1.18+ (Caves and Cliffs) caves: the same noises, the same formulas, the same constants as the overworld noise router of Minecraft
  * 1.20.1, so the caves have vanilla's sizes and shapes: cheese caverns ({@code cave_cheese} plus the flat {@code cave_layer} term), spaghetti
- * tunnels (2D and 3D), surface entrances, stone pillars and noodle tunnels. The noises are vanilla's own {@link NormalNoise} objects, created
+ * tunnels (2D and 3D), surface entrances, stone pillars and noodle tunnels. The noises are vanilla's of 1.20.1 ({@link CaveNoise}), created
  * the way vanilla's {@code RandomState} creates them (positional random of the world seed, forked by the noise's name), so a world with the
  * same seed gets vanilla's cave noise field.
  *
@@ -53,7 +53,7 @@ public final class TerraCaveField {
 
     // ---- the vanilla cave noises, shared by every field of a seed
     private static final class CaveNoises {
-        final NormalNoise roomMask, layer, cheese, entrance, pillar, pillarRareness, pillarThickness, noodle, noodleThickness, noodleRidgeA, noodleRidgeB,
+        final CaveNoise roomMask, layer, cheese, entrance, pillar, pillarRareness, pillarThickness, noodle, noodleThickness, noodleRidgeA, noodleRidgeB,
                 spaghetti2d, spaghetti2dElevation, spaghetti2dModulator, spaghetti2dThickness, spaghetti3d1, spaghetti3d2, spaghetti3dRarity,
                 spaghetti3dThickness, spaghettiRoughness, spaghettiRoughnessModulator, link1, link2, linkRarity, linkThickness, link3, link4, linkRarityB;
 
@@ -79,7 +79,8 @@ public final class TerraCaveField {
             spaghetti3dThickness = make(random, "spaghetti_3d_thickness", -8, 1.0);
             spaghettiRoughness = make(random, "spaghetti_roughness", -5, 1.0);
             spaghettiRoughnessModulator = make(random, "spaghetti_roughness_modulator", -8, 1.0);
-            // Terra's own link tunnels (not vanilla): a second spaghetti network with its own noises
+            // Terra's own link tunnels (not vanilla): a second spaghetti network with its own noises. The names seed them: they keep the mod's old name for good,
+            // or every cave of every world would move
             roomMask = make(random, "novigen_room_mask", -7, 1.0, 1.0);
             link1 = make(random, "novigen_link_1", -7, 1.0);
             link2 = make(random, "novigen_link_2", -7, 1.0);
@@ -90,9 +91,9 @@ public final class TerraCaveField {
             linkRarityB = make(random, "novigen_link_rarity_b", -9, 1.0);
         }
 
-        private static NormalNoise make(PositionalRandomFactory random, String name, int firstOctave, double first, double... more) {
+        private static CaveNoise make(PositionalRandomFactory random, String name, int firstOctave, double... amplitudes) {
             RandomSource source = random.fromHashOf("minecraft:" + name);
-            return NormalNoise.create(source, new NormalNoise.NoiseParameters(firstOctave, first, more));
+            return new CaveNoise(source, firstOctave, amplitudes);
         }
     }
 
@@ -160,7 +161,7 @@ public final class TerraCaveField {
     // ---- vanilla's density functions of the caves (data/minecraft/worldgen/density_function/overworld/caves/*), as plain methods
 
     /** Vanilla's {@code weird_scaled_sampler}: rarity-mapped scale, {@code k * |noise(x/k, y/k, z/k)|}. */
-    private static double weird(double rarity, NormalNoise noise, double x, double y, double z, boolean type2) {
+    private static double weird(double rarity, CaveNoise noise, double x, double y, double z, boolean type2) {
         double k;
         if (type2) {
             k = rarity < -0.75 ? 0.5 : rarity < -0.5 ? 0.75 : rarity < 0.5 ? 1.0 : rarity < 0.75 ? 2.0 : 3.0;

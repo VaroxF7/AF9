@@ -27,7 +27,7 @@ class GpuBiomePrefetchTest {
         probe.close();
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         source.initForSeed(5807981371709050635L);
         int x0 = 3200, z0 = -4800, w = 160, h = 160;
         AtomicInteger bad = new AtomicInteger();

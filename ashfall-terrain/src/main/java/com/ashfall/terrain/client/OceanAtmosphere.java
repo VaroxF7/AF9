@@ -1,5 +1,6 @@
 package com.ashfall.terrain.client;
 
+import com.ashfall.terrain.util.GameMath;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -8,26 +9,24 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.SuspendedParticle;
-import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FogType;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import com.ashfall.terrain.config.TerraConfig;
 import org.joml.Vector3f;
 
@@ -42,7 +41,7 @@ public final class OceanAtmosphere {
     /** Colour of the water near the surface and far down, how far one sees in it (blocks) and how far down the daylight reaches. */
     private record Sea(float[] shallow, float[] deep, float view, float reach) {}
 
-    private static final Map<ResourceLocation, Sea> SEAS = new HashMap<>();
+    private static final Map<Identifier, Sea> SEAS = new HashMap<>();
 
     static {
         Sea warm = new Sea(new float[] {0.05f, 0.62f, 0.98f}, new float[] {0.02f, 0.42f, 0.86f}, 118f, 130f);
@@ -67,7 +66,7 @@ public final class OceanAtmosphere {
     }
 
     private static void put(Sea sea, String... biomes) {
-        for (String b : biomes) SEAS.put(new ResourceLocation(b), sea);
+        for (String b : biomes) SEAS.put(Identifier.parse(b), sea);
     }
 
     private static final float FADE_PER_TICK = 0.04f;
@@ -81,36 +80,34 @@ public final class OceanAtmosphere {
     private OceanAtmosphere() {}
 
     static void register() {
-        MinecraftForge.EVENT_BUS.addListener(OceanAtmosphere::onTick);
-        MinecraftForge.EVENT_BUS.addListener(OceanAtmosphere::onFogColour);
-        MinecraftForge.EVENT_BUS.addListener(OceanAtmosphere::onOverlay);
-        // last, and also after a mod that cancelled the event to take the terrain fog away
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, OceanAtmosphere::onFog);
+        NeoForge.EVENT_BUS.addListener(OceanAtmosphere::onTick);
+        NeoForge.EVENT_BUS.addListener(OceanAtmosphere::onFogColour);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, OceanAtmosphere::onFog); // last
     }
 
     /** What drifts in the water: the game's specks are violet, in a sea they are pale flakes of what sinks down from the surface. */
-    static void onParticles(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(ParticleTypes.UNDERWATER, sprites -> {
-            ParticleProvider<SimpleParticleType> own = new SuspendedParticle.UnderwaterProvider(sprites);
-            return (type, level, x, y, z, dx, dy, dz) -> {
-                Particle speck = own.createParticle(type, level, x, y, z, dx, dy, dz);
-                if (speck != null && now > 0.5f && TerraConfig.oceanLight) {
-                    float pale = 0.62f + 0.3f * level.random.nextFloat();
-                    speck.setColor(pale * Mth.lerp(0.75f, 1f, SHALLOW[0]), pale * Mth.lerp(0.35f, 1f, SHALLOW[1]), pale);
-                    speck.scale(0.6f);
-                    speck.setParticleSpeed(0.0, -0.004, 0.0);
+    @SuppressWarnings("unchecked") // the provider stands under its own particle type
+    static void onSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> Minecraft.getInstance().particleEngine.resourceManager.providers.computeIfPresent(ParticleTypes.UNDERWATER, (key, provider) -> {
+            ParticleProvider<SimpleParticleType> own = (ParticleProvider<SimpleParticleType>) provider;
+            return (ParticleProvider<SimpleParticleType>) (type, level, x, y, z, dx, dy, dz, random) -> {
+                Particle speck = own.createParticle(type, level, x, y, z, dx, dy, dz, random);
+                if (speck instanceof SingleQuadParticle flake && now > 0.5f && TerraConfig.oceanLight) {
+                    float pale = 0.62f + 0.3f * level.getRandom().nextFloat();
+                    flake.setColor(pale * Mth.lerp(0.75f, 1f, SHALLOW[0]), pale * Mth.lerp(0.35f, 1f, SHALLOW[1]), pale);
+                    flake.scale(0.6f);
+                    flake.setParticleSpeed(0.0, -0.004, 0.0);
                 }
                 return speck;
             };
-        });
+        }));
     }
 
     private static boolean submerged() {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() == FogType.WATER;
+        return Minecraft.getInstance().gameRenderer.mainCamera().getFogType() == FogType.WATER;
     }
 
-    private static void onTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    private static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         before = now;
         ClientLevel level = mc.level;
@@ -120,14 +117,14 @@ public final class OceanAtmosphere {
         }
         if (mc.isPaused()) return;
         boolean under = submerged();
-        BlockPos eye = mc.gameRenderer.getMainCamera().getBlockPosition();
-        Sea sea = TerraConfig.oceanLight && under ? level.getBiome(eye).unwrapKey().map(k -> SEAS.get(k.location())).orElse(null) : null;
+        BlockPos eye = mc.gameRenderer.mainCamera().blockPosition();
+        Sea sea = TerraConfig.oceanLight && under ? level.getBiome(eye).unwrapKey().map(k -> SEAS.get(k.identifier())).orElse(null) : null;
         if (sea == null) {
             now = under ? Mth.approach(now, 0f, FADE_PER_TICK) : 0f;
         } else {
             boolean first = now == 0f && before == 0f;
             // straight into the sea from the air, gently from a river
-            now = first && mc.gameRenderer.getMainCamera().getEntity().tickCount > 0 ? 1f : Mth.approach(now, 1f, FADE_PER_TICK);
+            now = first && mc.gameRenderer.mainCamera().entity().tickCount > 0 ? 1f : Mth.approach(now, 1f, FADE_PER_TICK);
             float drift = first ? 1f : 0.03f;
             for (int c = 0; c < 3; c++) {
                 SHALLOW[c] = Mth.lerp(drift, SHALLOW[c], sea.shallow[c]);
@@ -140,7 +137,10 @@ public final class OceanAtmosphere {
         float light = 0.12f + 0.10f * daylight(level) + 0.78f * (float) Math.exp(-depth(level, eye.getY()) / reach) * daylight(level);
         light *= 1f - 0.62f * cover;
         float most = Math.max(SHALLOW[0], Math.max(SHALLOW[1], SHALLOW[2]));
-        for (int c = 0; c < 3; c++) LIFT[c] = most <= 0f ? 0f : CaveAtmosphere.beforeCurve(light * Mth.lerp(0.26f, 1f, SHALLOW[c] / most));
+        for (int c = 0; c < 3; c++) LIFT[c] = most <= 0f ? 0f : light * Mth.lerp(0.26f, 1f, SHALLOW[c] / most);
+        TintedLightmap.beforeCurve(LIFT);
+        // The dark frame of the screen follows the game's own light level, which is 0 down here: it would sit on a bright picture. The border's red warning stays.
+        if (now >= 0.5f && under && TerraConfig.oceanLight) mc.gui.hud.vignetteBrightness = 0f;
     }
 
     /** Rock right above, as in a sea cave; ice lets the light through. */
@@ -150,7 +150,7 @@ public final class OceanAtmosphere {
             p.move(0, 1, 0);
             BlockState s = level.getBlockState(p);
             if (s.isAir()) return false;
-            if (!s.getFluidState().is(FluidTags.WATER)) return !s.is(BlockTags.ICE) && s.isSolidRender(level, p);
+            if (!s.getFluidState().is(FluidTags.WATER)) return !s.is(BlockTags.ICE) && s.isSolidRender();
         }
         return false;
     }
@@ -161,7 +161,13 @@ public final class OceanAtmosphere {
 
     /** 1 at noon, about 0.2 at night. */
     private static float daylight(ClientLevel level) {
-        return level.getSkyDarken(1f);
+        float factor = Minecraft.getInstance().gameRenderer.mainCamera().attributeProbe().getValue(EnvironmentAttributes.SKY_LIGHT_FACTOR, 1f);
+        return GameMath.clamp((factor - 0.05f) / 0.95f, 0.2f, 1f);
+    }
+
+    /** Whether the light of the sea is on, if only a little. */
+    static boolean lightOn() {
+        return now > 0f && TerraConfig.oceanLight && submerged();
     }
 
     /** Lifts one entry of the lightmap to what daylight there is at this depth. */
@@ -173,8 +179,8 @@ public final class OceanAtmosphere {
 
     /** 0 where this class has nothing to say, up to 1. */
     private static float strength(Camera camera, double partialTicks) {
-        if (camera.getFluidInCamera() != FogType.WATER || !TerraConfig.oceanLight || Minecraft.getInstance().level == null) return 0f;
-        if (camera.getEntity() instanceof LivingEntity e && (e.hasEffect(MobEffects.BLINDNESS) || e.hasEffect(MobEffects.DARKNESS))) return 0f;
+        if (camera.getFogType() != FogType.WATER || !TerraConfig.oceanLight || Minecraft.getInstance().level == null) return 0f;
+        if (camera.entity() instanceof LivingEntity e && (e.hasEffect(MobEffects.BLINDNESS) || e.hasEffect(MobEffects.DARKNESS))) return 0f;
         return Mth.lerp((float) partialTicks, before, now);
     }
 
@@ -182,35 +188,23 @@ public final class OceanAtmosphere {
         float strength = strength(event.getCamera(), event.getPartialTick());
         if (strength <= 0f) return;
         ClientLevel level = Minecraft.getInstance().level;
-        float depth = depth(level, event.getCamera().getPosition().y), down = 1f - (float) Math.exp(-depth / 42f);
+        float depth = depth(level, event.getCamera().position().y), down = 1f - (float) Math.exp(-depth / 42f);
         float bright = (0.12f + 0.88f * daylight(level)) * (0.16f + 0.84f * (float) Math.exp(-depth / (2.2f * reach))) * (1f - 0.55f * cover);
         event.setRed(Mth.lerp(strength, event.getRed(), Mth.lerp(down, SHALLOW[0], DEEP[0]) * bright));
         event.setGreen(Mth.lerp(strength, event.getGreen(), Mth.lerp(down, SHALLOW[1], DEEP[1]) * bright));
         event.setBlue(Mth.lerp(strength, event.getBlue(), Mth.lerp(down, SHALLOW[2], DEEP[2]) * bright));
     }
 
-    /** The dark frame of the screen follows the game's own light level, which is 0 down here: it would sit on a bright picture. */
-    private static void onOverlay(RenderGuiOverlayEvent.Pre event) {
-        if (event.getOverlay() != VanillaGuiOverlay.VIGNETTE.type() || now < 0.5f || !submerged() || !TerraConfig.oceanLight) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.player != null && mc.level.getWorldBorder().getDistanceToBorder(mc.player) > 64) event.setCanceled(true); // the border's red warning stays
-    }
-
     private static void onFog(ViewportEvent.RenderFog event) {
         float strength = strength(event.getCamera(), event.getPartialTick());
         if (strength <= 0f) return;
-        if (event.getMode() == FogRenderer.FogMode.FOG_SKY) { // no black underside of the sky where the ground is not loaded yet
-            event.setNearPlaneDistance(-8f);
-            event.setFarPlaneDistance(Mth.lerp(strength, event.getFarPlaneDistance(), 8f));
-            event.setCanceled(true);
-            return;
-        }
-        float limit = Minecraft.getInstance().gameRenderer.getRenderDistance();
+        float limit = event.getFogData().renderDistanceEnd;
         // the first seconds under water stay hazy, as in the plain game: its far plane grows to 96 while the eyes adapt
-        float adapted = Mth.clamp(event.getFarPlaneDistance() / Math.min(96f, limit), 0.25f, 1f);
+        float adapted = GameMath.clamp(event.getFarPlaneDistance() / Math.min(96f, limit), 0.25f, 1f);
         float far = Math.min(view * adapted, limit);
         event.setNearPlaneDistance(Mth.lerp(strength, event.getNearPlaneDistance(), 0.10f * far));
         event.setFarPlaneDistance(Mth.lerp(strength, event.getFarPlaneDistance(), far));
-        event.setCanceled(true);
+        event.getFogData().cloudEnd = event.getFarPlaneDistance();
+        event.getFogData().skyEnd = Mth.lerp(strength, event.getFogData().skyEnd, 8f); // no black underside of the sky where the ground is not loaded yet
     }
 }

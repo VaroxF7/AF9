@@ -4,19 +4,14 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import com.ashfall.terrain.config.TerraConfig;
 import com.ashfall.terrain.worldgen.StructureTerrainBlender.AdjustmentMode;
 import com.ashfall.terrain.worldgen.StructureTerrainBlender.FootprintRegion;
@@ -28,7 +23,6 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
-import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,8 +47,8 @@ class TerraVillageGroundTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         biomeRegistry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(biomeRegistry.asLookup(), true);
-        generator = new TerraChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()), true);
+        source = new TerraBiomeSource(biomeRegistry, true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings(), true);
     }
 
     @BeforeEach
@@ -68,24 +62,10 @@ class TerraVillageGroundTest {
         TerraConfig.generateCaves = cavesBefore;
     }
 
-    private static StructureManager noStructures() {
-        return new StructureManager(null, null, null) {
-            @Override
-            public List<StructureStart> startsForStructure(ChunkPos pos, Predicate<Structure> filter) {
-                return List.of();
-            }
-
-            @Override
-            public List<StructureStart> startsForStructure(SectionPos pos, Structure structure) {
-                return List.of();
-            }
-        };
-    }
-
     /** A natural chunk, then reshaped to the levelled ground of {@code ground} (cut down or filled up), as fillFromNoise fills it with a village. */
     private static ProtoChunk levelledChunk(ChunkPos pos, long seed, TerraChunkGenerator.StructureGround ground) {
-        ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
-        generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
+        ProtoChunk chunk = TestBootstrap.chunk(pos, MIN_Y, HEIGHT, biomeRegistry);
+        generator.fillTerrainChunk(chunk, List.of());
         generator.buildSurface(seed, chunk);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int lx = 0; lx < 16; lx++) {
@@ -93,7 +73,7 @@ class TerraVillageGroundTest {
                 int natural = source.heightAt(pos.getMinBlockX() + lx, pos.getMinBlockZ() + lz, SEA);
                 int level = ground.surfaceAt(lx, lz);
                 for (int y = Math.min(natural, level) + 1; y <= Math.max(natural, level) + 3; y++) {
-                    chunk.setBlockState(p.set(lx, y, lz), y <= level ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), false);
+                    chunk.setBlockState(p.set(lx, y, lz), y <= level ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 0);
                 }
             }
         }

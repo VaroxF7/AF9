@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "minecraft:meadow",
+  "features": "minecraft:patch_grass_plain",
+  "step": "vegetal_decoration"
+}

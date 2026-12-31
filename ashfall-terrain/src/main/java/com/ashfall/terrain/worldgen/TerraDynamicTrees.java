@@ -6,14 +6,14 @@ import java.lang.reflect.Method;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 /**
  * Optional reflection bridge into DynamicTrees so {@link TerraTrees} spawns real Dynamic Trees
@@ -28,9 +28,6 @@ final class TerraDynamicTrees {
 
     private static Method levelContextCreate;
     private static Method levelContextDimName;
-    private static Constructor<?> safeBoundsCtor;
-    /** SafeChunkBounds.ANY_WG: no clipping and no light based leaf removal, what Dynamic Trees' own world generation passes; null if the mod lacks it */
-    private static Object anyWorldGenBounds;
     private static Method getDimOrDefaultDb;
     private static Method dbGetEntry;
     private static Method entryGetSpeciesSelector;
@@ -59,25 +56,18 @@ final class TerraDynamicTrees {
                 available = false;
                 return;
             }
-            Class<?> levelCtxCls = Class.forName("com.ferreusveritas.dynamictrees.util.LevelContext");
-            Class<?> safeBoundsCls = Class.forName("com.ferreusveritas.dynamictrees.util.SafeChunkBounds");
-            Class<?> biomeDbsCls = Class.forName("com.ferreusveritas.dynamictrees.worldgen.BiomeDatabases");
-            Class<?> biomeDbCls = Class.forName("com.ferreusveritas.dynamictrees.worldgen.BiomeDatabase");
-            Class<?> entryCls = Class.forName("com.ferreusveritas.dynamictrees.worldgen.BiomeDatabase$Entry");
-            Class<?> selectorCls = Class.forName("com.ferreusveritas.dynamictrees.api.worldgen.BiomePropertySelectors$SpeciesSelector");
-            Class<?> selectionCls = Class.forName("com.ferreusveritas.dynamictrees.api.worldgen.BiomePropertySelectors$SpeciesSelection");
-            Class<?> speciesCls = Class.forName("com.ferreusveritas.dynamictrees.tree.species.Species");
-            Class<?> genCtxCls = Class.forName("com.ferreusveritas.dynamictrees.worldgen.GenerationContext");
+            Class<?> levelCtxCls = Class.forName("com.dtteam.dynamictrees.api.worldgen.LevelContext");
+            Class<?> biomeDbsCls = Class.forName("com.dtteam.dynamictrees.worldgen.BiomeDatabases");
+            Class<?> biomeDbCls = Class.forName("com.dtteam.dynamictrees.worldgen.BiomeDatabase");
+            Class<?> entryCls = Class.forName("com.dtteam.dynamictrees.worldgen.BiomeDatabase$Entry");
+            Class<?> selectorCls = Class.forName("com.dtteam.dynamictrees.api.worldgen.BiomePropertySelectors$SpeciesSelector");
+            Class<?> selectionCls = Class.forName("com.dtteam.dynamictrees.api.worldgen.BiomePropertySelectors$SpeciesSelection");
+            Class<?> speciesCls = Class.forName("com.dtteam.dynamictrees.tree.species.Species");
+            Class<?> genCtxCls = Class.forName("com.dtteam.dynamictrees.worldgen.DynamicTreeGenerationContext");
 
             levelContextCreate = levelCtxCls.getMethod("create", LevelAccessor.class);
             levelContextDimName = levelCtxCls.getMethod("dimensionName");
-            safeBoundsCtor = safeBoundsCls.getConstructor(WorldGenLevel.class, ChunkPos.class);
-            try {
-                anyWorldGenBounds = safeBoundsCls.getField("ANY_WG").get(null);
-            } catch (ReflectiveOperationException e) {
-                anyWorldGenBounds = null; // an older Dynamic Trees: keep the chunk bounds
-            }
-            getDimOrDefaultDb = biomeDbsCls.getMethod("getDimensionalOrDefault", ResourceLocation.class);
+            getDimOrDefaultDb = biomeDbsCls.getMethod("getDimensionalOrDefault", Identifier.class);
             dbGetEntry = biomeDbCls.getMethod("getEntry", Holder.class);
             entryGetSpeciesSelector = entryCls.getMethod("getSpeciesSelector");
             selectorGetSpecies = selectorCls.getMethod("getSpecies", BlockPos.class, BlockState.class, RandomSource.class);
@@ -87,11 +77,11 @@ final class TerraDynamicTrees {
             Field regField = speciesCls.getField("REGISTRY");
             speciesRegistry = regField.get(null);
             nullSpecies = speciesCls.getField("NULL_SPECIES").get(null);
-            registryGet = speciesRegistry.getClass().getMethod("get", ResourceLocation.class);
+            registryGet = speciesRegistry.getClass().getMethod("get", Identifier.class);
             isAcceptableSoilForWg = speciesCls.getMethod("isAcceptableSoilForWorldgen", LevelAccessor.class, BlockPos.class, BlockState.class);
             genCtxCtor = genCtxCls.getConstructor(
                     levelCtxCls, speciesCls, BlockPos.class, BlockPos.MutableBlockPos.class,
-                    Holder.class, Direction.class, int.class, safeBoundsCls
+                    Holder.class, Direction.class, int.class, boolean.class
             );
             speciesGenerate = speciesCls.getMethod("generate", genCtxCls);
             available = true;
@@ -119,8 +109,7 @@ final class TerraDynamicTrees {
         try {
             Object levelCtx = levelContextCreate.invoke(null, level);
             if (levelCtx == null) return false;
-            ResourceLocation dimName = (ResourceLocation) levelContextDimName.invoke(levelCtx);
-            Object bounds = worldGenBounds(level, chunkPos);
+            Identifier dimName = (Identifier) levelContextDimName.invoke(levelCtx);
             BlockPos originPos = new BlockPos(tx, ty, tz);
             BlockPos rootPos = new BlockPos(tx, ty - 1, tz);
 
@@ -143,7 +132,7 @@ final class TerraDynamicTrees {
             }
 
             if (species == null) {
-                ResourceLocation fallbackId = fallbackSpeciesId(fallbackKind, rand);
+                Identifier fallbackId = fallbackSpeciesId(fallbackKind, rand);
                 Object cand = registryGet.invoke(speciesRegistry, fallbackId);
                 if (cand != null && cand != nullSpecies) {
                     species = cand;
@@ -162,7 +151,7 @@ final class TerraDynamicTrees {
             TerraWorldgenContext.seedRandomAt(level, level.getSeed(), tx, tz);
             Direction facing = Direction.Plane.HORIZONTAL.getRandomDirection(rand);
             Object ctx = genCtxCtor.newInstance(
-                    levelCtx, species, originPos, rootPos.mutable(), biome, facing, radius, bounds
+                    levelCtx, species, originPos, rootPos.mutable(), biome, facing, radius, WORLD_GEN
             );
             return (Boolean) speciesGenerate.invoke(species, ctx);
         } catch (Throwable t) {
@@ -172,14 +161,10 @@ final class TerraDynamicTrees {
     }
 
     /**
-     * The bounds a tree is generated with. Dynamic Trees' own world generation passes SafeChunkBounds.ANY_WG: with it the leaves are not aged
-     * as in a growing world, where a leaf that cannot see the sky (and there is no sky light yet in a chunk that is being generated) is
-     * removed again at once, and no leaf is clipped at the border of a chunk the tree reaches into. A tree grown with the real bounds
-     * lost leaves for both reasons. Trees only stand in the middle of the chunk, so the region this generator may write to is enough.
+     * Trees are placed the way Dynamic Trees' own world generation does it: the leaves are not aged as in a growing world, where a leaf that cannot see the sky (and
+     * there is no sky light yet in a chunk that is being generated) is removed again at once.
      */
-    private static Object worldGenBounds(WorldGenLevel level, ChunkPos chunkPos) throws ReflectiveOperationException {
-        return anyWorldGenBounds != null ? anyWorldGenBounds : safeBoundsCtor.newInstance(level, chunkPos);
-    }
+    private static final boolean WORLD_GEN = true;
 
     private static volatile boolean failureLogged;
 
@@ -202,16 +187,15 @@ final class TerraDynamicTrees {
         if (!isAvailable()) return false;
         try {
             String[] pool = temp < 0.2f ? BUSH_COLD : temp > 0.6f && rain > 0.2f ? BUSH_JUNGLE : (temp > 0.4f && rain < 0.1f ? BUSH_DRY : BUSH_TEMPERATE);
-            Object species = registryGet.invoke(speciesRegistry, new ResourceLocation(pool[rand.nextInt(pool.length)]));
+            Object species = registryGet.invoke(speciesRegistry, Identifier.parse(pool[rand.nextInt(pool.length)]));
             if (species == null || species == nullSpecies) return false;
             Object levelCtx = levelContextCreate.invoke(null, level);
             if (levelCtx == null) return false;
-            Object bounds = worldGenBounds(level, chunkPos);
             BlockPos rootPos = new BlockPos(tx, ty - 1, tz);
             if (!(Boolean) isAcceptableSoilForWg.invoke(species, level, rootPos, ground)) return false;
             TerraWorldgenContext.seedRandomAt(level, level.getSeed(), tx, tz);
             Object ctx = genCtxCtor.newInstance(levelCtx, species, new BlockPos(tx, ty, tz), rootPos.mutable(), biome,
-                    Direction.Plane.HORIZONTAL.getRandomDirection(rand), 2 + rand.nextInt(2), bounds);
+                    Direction.Plane.HORIZONTAL.getRandomDirection(rand), 2 + rand.nextInt(2), WORLD_GEN);
             return (Boolean) speciesGenerate.invoke(species, ctx);
         } catch (Throwable t) {
             logOnce(t);
@@ -223,7 +207,7 @@ final class TerraDynamicTrees {
      * Grows a tree of a species that Terra brings along (trees/ashfall_terrain in the resources) or names itself. The caller rolls the place, the side the tree is turned to
      * and its reach (one of those the species has shapes for) from the seed; which of the shapes it gets follows the place too.
      */
-    static boolean tryPlaceSpecies(WorldGenLevel level, ChunkPos chunkPos, ResourceLocation id, BlockPos origin, BlockState ground, Direction facing, int reach) {
+    static boolean tryPlaceSpecies(WorldGenLevel level, ChunkPos chunkPos, Identifier id, BlockPos origin, BlockState ground, Direction facing, int reach) {
         if (!isAvailable()) return false;
         try {
             Object species = registryGet.invoke(speciesRegistry, id);
@@ -233,7 +217,7 @@ final class TerraDynamicTrees {
             BlockPos rootPos = origin.below();
             if (!(Boolean) isAcceptableSoilForWg.invoke(species, level, rootPos, ground)) return false;
             TerraWorldgenContext.seedRandomAt(level, level.getSeed(), origin.getX(), origin.getZ());
-            Object ctx = genCtxCtor.newInstance(levelCtx, species, origin, rootPos.mutable(), level.getBiome(origin), facing, reach, worldGenBounds(level, chunkPos));
+            Object ctx = genCtxCtor.newInstance(levelCtx, species, origin, rootPos.mutable(), level.getBiome(origin), facing, reach, WORLD_GEN);
             return (Boolean) speciesGenerate.invoke(species, ctx);
         } catch (Throwable t) {
             logOnce(t);
@@ -241,18 +225,18 @@ final class TerraDynamicTrees {
         }
     }
 
-    private static ResourceLocation fallbackSpeciesId(TerraTrees.TreeKind kind, RandomSource rand) {
+    private static Identifier fallbackSpeciesId(TerraTrees.TreeKind kind, RandomSource rand) {
         return switch (kind) {
             case TALL_SPRUCE -> rand.nextFloat() < 0.30f
-                    ? new ResourceLocation("dynamictrees", "mega_spruce")
-                    : new ResourceLocation("dynamictrees", "spruce");
-            case ALPINE_PINE -> new ResourceLocation("dynamictrees", "spruce");
-            case GRAND_OAK -> new ResourceLocation("dynamictrees", "oak");
-            case DARK_OAK -> new ResourceLocation("dynamictrees", "dark_oak");
-            case TALL_BIRCH -> new ResourceLocation("dynamictrees", "birch");
-            case ACACIA -> new ResourceLocation("dynamictrees", "acacia");
-            case JUNGLE_GIANT -> new ResourceLocation("dynamictrees", "jungle");
-            case MANGROVE -> new ResourceLocation("dynamictrees", "mangrove");
+                    ? Identifier.fromNamespaceAndPath("dynamictrees", "mega_spruce")
+                    : Identifier.fromNamespaceAndPath("dynamictrees", "spruce");
+            case ALPINE_PINE -> Identifier.fromNamespaceAndPath("dynamictrees", "spruce");
+            case GRAND_OAK -> Identifier.fromNamespaceAndPath("dynamictrees", "oak");
+            case DARK_OAK -> Identifier.fromNamespaceAndPath("dynamictrees", "dark_oak");
+            case TALL_BIRCH -> Identifier.fromNamespaceAndPath("dynamictrees", "birch");
+            case ACACIA -> Identifier.fromNamespaceAndPath("dynamictrees", "acacia");
+            case JUNGLE_GIANT -> Identifier.fromNamespaceAndPath("dynamictrees", "jungle");
+            case MANGROVE -> Identifier.fromNamespaceAndPath("dynamictrees", "mangrove");
         };
     }
 }

@@ -197,7 +197,7 @@ class TerraRiversTest {
         net.minecraft.SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         for (long seed : new long[] { SEEDS[0], SEEDS[1] }) {
-            TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(false).asLookup(), true);
+            TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(false), true);
             source.initForSeed(seed);
             int water = 0, coast = 0;
             for (double[] line : TerraRivers.of(source.getTerrainNoise(), source.getContinents()).courses(-8000, -8000, 8000, 8000)) {

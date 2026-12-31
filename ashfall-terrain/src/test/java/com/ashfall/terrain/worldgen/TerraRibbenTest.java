@@ -25,7 +25,7 @@ class TerraRibbenTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
     }
 
     @BeforeEach
@@ -37,11 +37,11 @@ class TerraRibbenTest {
     }
 
     private static String id(Holder<Biome> h) {
-        return h.unwrapKey().map(k -> k.location().getPath()).orElse("?");
+        return h.unwrapKey().map(k -> k.identifier().getPath()).orElse("?");
     }
 
     private static String at(int x, int y, int z) {
-        return id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null));
+        return id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2));
     }
 
     /** The middles of the islands of a world, one entry per cell that has one. */

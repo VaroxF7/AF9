@@ -1,7 +1,0 @@
-{
-  "loader": "dynamictrees:branch",
-  "textures": {
-    "bark": "ashfall_terrain:block/sea/azure_coral_stem",
-    "rings": "ashfall_terrain:block/sea/azure_coral_stem_end"
-  }
-}

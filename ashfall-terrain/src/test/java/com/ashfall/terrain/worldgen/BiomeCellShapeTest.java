@@ -16,7 +16,7 @@ class BiomeCellShapeTest {
     void cellsAreBigAndNotSpeckled() throws Exception {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        TerraBiomeSource src = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        TerraBiomeSource src = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         double scale = Math.max(0.25, com.ashfall.terrain.config.TerraConfig.biomeSizeMultiplier);
         int half = 8000, step = 16, n = 2 * half / step;
         double minArea = Math.PI * 256 * 256;

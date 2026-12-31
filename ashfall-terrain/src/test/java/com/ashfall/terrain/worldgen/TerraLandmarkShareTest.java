@@ -4,10 +4,11 @@ import com.mojang.serialization.Lifecycle;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import org.junit.jupiter.api.BeforeAll;
@@ -33,7 +34,7 @@ class TerraLandmarkShareTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        source = new TerraBiomeSource(packBiomes().asLookup(), true);
+        source = new TerraBiomeSource(packBiomes(), true);
     }
 
     /** vanilla, the BOP stand-ins and Terra's own biomes (the pack has no Terralith, whose arid and mountain pools would change the picks) */
@@ -41,11 +42,10 @@ class TerraLandmarkShareTest {
         Registry<Biome> all = ColumnParityTest.moddedBiomes();
         MappedRegistry<Biome> registry = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
         all.holders().forEach(h -> {
-            String ns = h.key().location().getNamespace();
-            if (!ns.equals("terralith") && !ns.equals("unknownmod")) registry.register(h.key(), h.value(), Lifecycle.stable());
+            String ns = h.key().identifier().getNamespace();
+            if (!ns.equals("terralith") && !ns.equals("unknownmod")) registry.register(h.key(), h.value(), RegistrationInfo.BUILT_IN);
         });
-        registry.register(ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "emerald_mountains")),
-                all.getOrThrow(Biomes.JAGGED_PEAKS), Lifecycle.stable());
+        ColumnParityTest.add(registry, "ashfall_terrain", "emerald_mountains", -0.7f, 0.9f); // as the jagged peaks
         registry.freeze();
         return registry;
     }
@@ -66,7 +66,7 @@ class TerraLandmarkShareTest {
             for (int j = 0; j < n; j++) {
                 for (int i = 0; i < n; i++) {
                     Holder<Biome> b = source.getBiomeAtBlock(-HALF + i * STEP, -HALF + j * STEP);
-                    String id = b.unwrapKey().map(k -> k.location().toString()).orElse("?");
+                    String id = b.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
                     if (notLand(id)) continue;
                     land++;
                     if (id.equals("ashfall_terrain:emerald_mountains")) {
@@ -103,7 +103,7 @@ class TerraLandmarkShareTest {
             for (int j = 0; j < n; j++) {
                 for (int i = 0; i < n; i++) {
                     Holder<Biome> b = source.getBiomeAtBlock(-HALF + i * STEP, -HALF + j * STEP);
-                    if (notLand(b.unwrapKey().map(k -> k.location().toString()).orElse("?"))) continue;
+                    if (notLand(b.unwrapKey().map(k -> k.identifier().toString()).orElse("?"))) continue;
                     land++;
                     if (TerraSandSwept.is(b)) {
                         count++;

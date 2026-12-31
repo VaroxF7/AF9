@@ -61,8 +61,8 @@ final class TerraSnowCleanup {
         ChunkPos pos = chunk.getPos();
         Layers layers = new Layers(pos.getMinBlockX(), pos.getMinBlockZ());
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        int minY = chunk.getMinBuildHeight();
-        int maxY = chunk.getMaxBuildHeight() - 1;
+        int minY = chunk.getMinY();
+        int maxY = chunk.getMaxY();
         // a layer of two or more eighths, or a snow block with one on top, needs snow in the chunk: when the palettes hold none, the ground of the 256 columns is not even asked for
         boolean snowy = false;
         for (LevelChunkSection section : chunk.getSections()) {
@@ -112,7 +112,7 @@ final class TerraSnowCleanup {
                 if (layers.bareRock[i] != null) {
                     BlockState now = chunk.getBlockState(at.set(x, g + 1, z));
                     if (now.is(Blocks.SNOW) && now.getValue(SnowLayerBlock.LAYERS) == 1 && chunk.getBlockState(at.set(x, g, z)) == layers.bareRock[i]) {
-                        chunk.setBlockState(at.set(x, g + 1, z), Blocks.AIR.defaultBlockState(), false);
+                        chunk.setBlockState(at.set(x, g + 1, z), Blocks.AIR.defaultBlockState(), 0);
                     }
                     continue;
                 }
@@ -139,8 +139,8 @@ final class TerraSnowCleanup {
             boolean layer = top.state.is(Blocks.SNOW);
             BlockState now = chunk.getBlockState(at.set(top.x, layer ? top.y : top.y + 1, top.z));
             if (!now.is(Blocks.SNOW) || now.getValue(SnowLayerBlock.LAYERS) != 1) continue;
-            if (layer) chunk.setBlockState(at, top.state, false);
-            else if (chunk.getBlockState(at.below()) == top.state && isRock(top.state)) chunk.setBlockState(at, Blocks.AIR.defaultBlockState(), false);
+            if (layer) chunk.setBlockState(at, top.state, 0);
+            else if (chunk.getBlockState(at.below()) == top.state && isRock(top.state)) chunk.setBlockState(at, Blocks.AIR.defaultBlockState(), 0);
         }
     }
 
@@ -161,9 +161,9 @@ final class TerraSnowCleanup {
         for (int i = 0; i < 256; i++) {
             BlockState now = chunk.getBlockState(at.set(minX + (i >> 4), tops[i], minZ + (i & 15)));
             if (!now.is(Blocks.SNOW) || now.getValue(SnowLayerBlock.LAYERS) != 1) continue;
-            chunk.setBlockState(at, Blocks.AIR.defaultBlockState(), false);
+            chunk.setBlockState(at, Blocks.AIR.defaultBlockState(), 0);
             BlockState under = chunk.getBlockState(at.setY(tops[i] - 1));
-            if (under.hasProperty(BlockStateProperties.SNOWY)) chunk.setBlockState(at, under.setValue(BlockStateProperties.SNOWY, false), false);
+            if (under.hasProperty(BlockStateProperties.SNOWY)) chunk.setBlockState(at, under.setValue(BlockStateProperties.SNOWY, false), 0);
         }
     }
 
@@ -174,7 +174,7 @@ final class TerraSnowCleanup {
      */
     static void stripOffSeasonSnow(WorldGenLevel level, ChunkPos chunkPos, TerraBiomeSource biomes, int seaLevel) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int maxY = level.getMaxBuildHeight() - 1;
+        int maxY = level.getMaxY();
         for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
             for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
                 int ground = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
@@ -202,7 +202,7 @@ final class TerraSnowCleanup {
         BlockState now = chunk.getBlockState(pos);
         if (now == wanted || !now.is(Blocks.SNOW) || now.getValue(SnowLayerBlock.LAYERS) != 1) return;
         if (chunk.getBlockState(pos.below()) != support) return;
-        chunk.setBlockState(pos, wanted, false);
+        chunk.setBlockState(pos, wanted, 0);
     }
 
     /** removes a snow layer resting directly on {@code pos} (call after removing the block at pos) */
@@ -263,16 +263,16 @@ final class TerraSnowCleanup {
     static void dropUnsupported(WorldGenLevel level, ChunkPos chunkPos) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos();
-        int minY = level.getMinBuildHeight();
-        for (int cx = chunkPos.x - 1; cx <= chunkPos.x + 1; cx++) {
-            for (int cz = chunkPos.z - 1; cz <= chunkPos.z + 1; cz++) {
+        int minY = level.getMinY();
+        for (int cx = chunkPos.x() - 1; cx <= chunkPos.x() + 1; cx++) {
+            for (int cz = chunkPos.z() - 1; cz <= chunkPos.z() + 1; cz++) {
                 ChunkAccess chunk = TerraSections.chunkAt(level, cx, cz);
                 if (chunk == null) continue; // not in the region: nothing this pass may change
                 int minX = cx << 4;
                 int minZ = cz << 4;
                 // read straight from the sections (a ring of snowy forest is a few hundred thousand reads), written through the level
                 LevelChunkSection[] sections = chunk.getSections();
-                int minSection = chunk.getMinSection();
+                int minSection = chunk.getMinSectionY();
                 for (int si = 0; si < sections.length; si++) {
                     LevelChunkSection section = sections[si];
                     if (section.hasOnlyAir() || !section.maybeHas(TerraSnowCleanup::isSnowLayer)) continue;

@@ -15,6 +15,5 @@
   "textures": {
     "all": "ashfall_terrain:block/ribben/ribben_crystal",
     "particle": "ashfall_terrain:block/ribben/ribben_crystal_particle"
-  },
-  "render_type": "minecraft:translucent"
+  }
 }

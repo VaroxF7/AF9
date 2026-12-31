@@ -25,8 +25,8 @@ final class TerraTreeDiagnostics {
     static void check(WorldGenLevel level, ChunkPos chunkPos, String stage) {
         if (!ON || !TerraDynamicTrees.isAvailable()) return;
         TerraDynamicRoots.Kinds kinds = TerraDynamicRoots.dynamicTrees();
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
         TerraSections roots = new TerraSections(level, kinds::isRooty);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int trees = 0;
@@ -52,7 +52,7 @@ final class TerraTreeDiagnostics {
             }
         }
         if (trees > 0) {
-            LOGGER.info("Terra tree check [{}] chunk {} {}: {} trees, {} without a leaf{}", stage, chunkPos.x, chunkPos.z, trees, bare,
+            LOGGER.info("Terra tree check [{}] chunk {} {}: {} trees, {} without a leaf{}", stage, chunkPos.x(), chunkPos.z(), trees, bare,
                     firstBare == null ? "" : " (first at " + firstBare + ")");
         }
     }
@@ -72,7 +72,7 @@ final class TerraTreeDiagnostics {
                 for (int dy = -1; dy <= 1; dy++) {
                     for (int dz = -1; dz <= 1; dz++) {
                         int nx = cx + dx, ny = cy + dy, nz = cz + dz;
-                        if (Math.abs((nx >> 4) - chunkPos.x) > 1 || Math.abs((nz >> 4) - chunkPos.z) > 1) continue;
+                        if (Math.abs((nx >> 4) - chunkPos.x()) > 1 || Math.abs((nz >> 4) - chunkPos.z()) > 1) continue;
                         p.set(nx, ny, nz);
                         BlockState s = level.getBlockState(p);
                         if (s.is(BlockTags.LEAVES)) return true;

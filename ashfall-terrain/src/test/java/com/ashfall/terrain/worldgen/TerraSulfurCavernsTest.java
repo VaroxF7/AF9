@@ -33,7 +33,7 @@ class TerraSulfurCavernsTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
     }
 
     @BeforeEach
@@ -47,8 +47,8 @@ class TerraSulfurCavernsTest {
     }
 
     private static String biome(int x, int y, int z) {
-        Holder<Biome> h = source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null);
-        return h.unwrapKey().map(k -> k.location().toString()).orElse("?");
+        Holder<Biome> h = source.getNoiseBiome(x >> 2, y >> 2, z >> 2);
+        return h.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
     }
 
     @Test

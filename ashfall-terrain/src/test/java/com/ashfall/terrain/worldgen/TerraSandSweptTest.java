@@ -23,7 +23,7 @@ class TerraSandSweptTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         Registry<Biome> registry = ColumnParityTest.moddedBiomes(false);
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
         source.initForSeed(SEED);
     }
 
@@ -32,7 +32,7 @@ class TerraSandSweptTest {
         int sand = 0, desert = 0, savanna = 0, total = 0;
         for (int x = -12000; x < 12000; x += 100) {
             for (int z = -12000; z < 12000; z += 100) {
-                String id = source.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.location().toString()).orElse("?");
+                String id = source.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.identifier().toString()).orElse("?");
                 total++;
                 if (id.equals(TerraSandSwept.ID)) sand++;
                 else if (id.equals("minecraft:desert")) desert++;

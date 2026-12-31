@@ -1,5 +1,7 @@
 package com.ashfall.terrain.block;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import java.util.function.Predicate;
 
 import net.minecraft.core.BlockPos;
@@ -109,14 +111,14 @@ public class WidePlantBlock extends Block {
         boolean south = context.getHorizontalDirection().getStepZ() < 0 || context.getHorizontalDirection().getStepZ() == 0 && context.getClickLocation().z - context.getClickedPos().getZ() < 0.5;
         BlockState state = part(east ? 1 : 0, 0, south ? 1 : 0);
         BlockPos root = root(state, context.getClickedPos());
-        if (root.getY() + this.height > context.getLevel().getMaxBuildHeight()) return null;
+        if (root.getY() + this.height - 1 > context.getLevel().getMaxY()) return null;
         return fits(context.getLevel(), root, BlockState::canBeReplaced) ? state : null;
     }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         place(level, root(state, pos), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        level.blockUpdated(pos, this);
+        level.updateNeighborsAt(pos, this);
     }
 
     @Override
@@ -140,7 +142,7 @@ public class WidePlantBlock extends Block {
 
     @Override
     @SuppressWarnings("deprecation")
-    public BlockState updateShape(BlockState state, Direction from, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction from, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
         BlockState wanted = wanted(state, from);
         if (wanted != null && neighbour != wanted || from == Direction.DOWN && !canSurvive(state, level, pos)) return Blocks.AIR.defaultBlockState();
         return state;
@@ -148,8 +150,8 @@ public class WidePlantBlock extends Block {
 
     /** In creative mode nothing drops: the root goes first, without a trace, whichever block was hit. */
     @Override
-    public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && player.isCreative() && !isRoot(state)) {
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide() && player.isCreative() && !isRoot(state)) {
             BlockPos root = root(state, pos);
             BlockState there = level.getBlockState(root);
             if (there.is(this) && isRoot(there)) {
@@ -157,7 +159,7 @@ public class WidePlantBlock extends Block {
                 level.levelEvent(player, 2001, root, Block.getId(there));
             }
         }
-        super.playerWillDestroy(level, pos, state, player);
+        return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override
@@ -168,7 +170,7 @@ public class WidePlantBlock extends Block {
 
     @Override
     @SuppressWarnings("deprecation")
-    public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+    public boolean isPathfindable(BlockState state, PathComputationType type) {
         return true;
     }
 

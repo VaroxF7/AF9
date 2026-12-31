@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "ashfall_terrain:gneiss_cobble"
+  },
+  "result": {
+    "count": 6,
+    "id": "ashfall_terrain:gneiss_cobble_slab"
+  }
+}

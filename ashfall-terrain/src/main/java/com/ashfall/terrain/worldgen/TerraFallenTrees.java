@@ -35,7 +35,7 @@ public final class TerraFallenTrees {
         if (density < 0.12f) return; // only real forests
 
         // RTG-style drift noise: logs gather in some stretches of forest and are absent from others
-        float drift = noise.noise2(chunkPos.x / 6.0f + 17.0f, chunkPos.z / 6.0f - 9.0f) * 5.0f + 0.8f;
+        float drift = noise.noise2(chunkPos.x() / 6.0f + 17.0f, chunkPos.z() / 6.0f - 9.0f) * 5.0f + 0.8f;
         if (drift <= 0.0f || rand.nextInt(3) != 0) return;
 
         int attempts = 1 + (drift > 3.0f ? 1 : 0);
@@ -51,7 +51,7 @@ public final class TerraFallenTrees {
     }
 
     private static Block logFor(Holder<Biome> biome) {
-        String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
         if (path.contains("birch")) return Blocks.BIRCH_LOG;
         if (path.contains("dark") || path.contains("woodland")) return Blocks.DARK_OAK_LOG;
         if (path.contains("taiga") || path.contains("conifer") || path.contains("fir") || path.contains("spruce")

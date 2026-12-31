@@ -4,6 +4,7 @@ import com.mojang.serialization.Lifecycle;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -54,16 +55,16 @@ class TerraFloatingSnowTest {
                 .hasPrecipitation(true)
                 .temperature(0.0f)
                 .downfall(0.5f)
-                .specialEffects(new BiomeSpecialEffects.Builder().fogColor(0).waterColor(0).waterFogColor(0).skyColor(0).build())
+                .specialEffects(new BiomeSpecialEffects.Builder().waterColor(0).build())
                 .mobSpawnSettings(MobSpawnSettings.EMPTY)
                 .generationSettings(BiomeGenerationSettings.EMPTY)
-                .build(), Lifecycle.stable());
+                .build(), RegistrationInfo.BUILT_IN);
         biomes.freeze();
     }
 
     @SuppressWarnings("deprecation")
     private static void bindTag(Block block, TagKey<Block> tag) {
-        block.builtInRegistryHolder().bindTags(List.of(tag));
+        TestBootstrap.bindTag(block, tag);
     }
 
     private static final int MIN_Y = -64;
@@ -79,8 +80,7 @@ class TerraFloatingSnowTest {
         ChunkWorld() {
             for (int cx = -1; cx <= 2; cx++) {
                 for (int cz = -1; cz <= 2; cz++) {
-                    this.chunks.put(ChunkPos.asLong(cx, cz), new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY,
-                            LevelHeightAccessor.create(MIN_Y, HEIGHT), biomes, null));
+                    this.chunks.put(ChunkPos.pack(cx, cz), TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, biomes));
                 }
             }
             this.level = (WorldGenLevel) Proxy.newProxyInstance(
@@ -91,20 +91,20 @@ class TerraFloatingSnowTest {
                         case "getBlockState", "m_8055_" -> get((BlockPos) args[0]);
                         case "setBlock", "m_7731_" -> {
                             BlockPos pos = (BlockPos) args[0];
-                            chunk(pos.getX() >> 4, pos.getZ() >> 4).setBlockState(pos, (BlockState) args[1], false);
+                            chunk(pos.getX() >> 4, pos.getZ() >> 4).setBlockState(pos, (BlockState) args[1], 0);
                             yield true;
                         }
                         // stale, like a decorated chunk's generation heightmap: it never saw the trees
                         case "getHeight", "m_6924_" -> TERRAIN_TOP;
-                        case "getMinBuildHeight", "m_141937_" -> MIN_Y;
-                        case "getMaxBuildHeight", "m_151558_" -> MIN_Y + HEIGHT;
+                        case "getMinY" -> MIN_Y;
+                        case "getMaxY" -> MIN_Y + HEIGHT - 1;
                         default -> throw new UnsupportedOperationException(method.getName());
                     }
             );
         }
 
         ProtoChunk chunk(int cx, int cz) {
-            return this.chunks.get(ChunkPos.asLong(cx, cz));
+            return this.chunks.get(ChunkPos.pack(cx, cz));
         }
 
         BlockState get(BlockPos pos) {
@@ -117,7 +117,7 @@ class TerraFloatingSnowTest {
         }
 
         void set(int x, int y, int z, BlockState state) {
-            chunk(x >> 4, z >> 4).setBlockState(new BlockPos(x, y, z), state, false);
+            chunk(x >> 4, z >> 4).setBlockState(new BlockPos(x, y, z), state, 0);
         }
     }
 

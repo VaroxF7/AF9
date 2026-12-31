@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraBlocks;
 import com.ashfall.terrain.TerraSeaBlocks;
 import com.ashfall.terrain.block.FloatingWeedBlock;
@@ -104,7 +104,7 @@ public final class TerraSeaLife {
             int cx = Math.floorDiv(this.x, size), cz = Math.floorDiv(this.z, size);
             for (int i = cx - 1; i <= cx + 1; i++) {
                 for (int j = cz - 1; j <= cz + 1; j++) {
-                    long h = RandomSupport.mixStafford13(this.level.getSeed() ^ ChunkPos.asLong(i, j) * 0x9E3779B97F4A7C15L ^ (long) salt << 44);
+                    long h = RandomSupport.mixStafford13(this.level.getSeed() ^ ChunkPos.pack(i, j) * 0x9E3779B97F4A7C15L ^ (long) salt << 44);
                     if ((h & 1023) >= share * 1024.0f) continue;
                     float dx = i * size + (h >>> 10 & 255) * size / 256.0f - this.x, dz = j * size + (h >>> 18 & 255) * size / 256.0f - this.z;
                     float radius = min + (max - min) * (h >>> 26 & 255) / 255.0f;
@@ -137,7 +137,7 @@ public final class TerraSeaLife {
 
     /** The random numbers of one spot (or one kind of thing) of a chunk: the same however many the spots before it have drawn. */
     static void reseed(RandomSource rand, WorldGenLevel level, ChunkPos chunk, int salt, int spot) {
-        rand.setSeed(RandomSupport.mixStafford13(level.getSeed() ^ chunk.toLong() * 0x9E3779B97F4A7C15L ^ (long) salt << 40) + spot);
+        rand.setSeed(RandomSupport.mixStafford13(level.getSeed() ^ chunk.pack() * 0x9E3779B97F4A7C15L ^ (long) salt << 40) + spot);
     }
 
     public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, TerraBiomeSource biomes, int seaLevel) {

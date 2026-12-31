@@ -16,7 +16,7 @@ class DuneDumpTest {
     void dump() throws Exception {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        TerraBiomeSource src = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        TerraBiomeSource src = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         src.initForSeed(5807981371709050635L);
         int bx = 0, bz = 0, best = -1;
         if (System.getenv("DUNE_X") != null) { bx = Integer.parseInt(System.getenv("DUNE_X")); bz = Integer.parseInt(System.getenv("DUNE_Z")); }
@@ -24,7 +24,7 @@ class DuneDumpTest {
             for (int x = -6000; x <= 6000; x += 100) for (int z = -6000; z <= 6000; z += 100) {
                 int c = 0;
                 for (int dx = -300; dx <= 300; dx += 100) for (int dz = -300; dz <= 300; dz += 100) {
-                    String id = src.getBiomeAtBlock(x + dx, z + dz).unwrapKey().map(k -> k.location().getPath()).orElse("");
+                    String id = src.getBiomeAtBlock(x + dx, z + dz).unwrapKey().map(k -> k.identifier().getPath()).orElse("");
                     if (id.equals("desert")) c++;
                 }
                 if (c > best) { best = c; bx = x; bz = z; }
@@ -33,7 +33,7 @@ class DuneDumpTest {
         System.out.println("DUNE center " + bx + " " + bz + " desert samples " + best);
         java.util.Map<String,Integer> hist = new java.util.TreeMap<>();
         for (int dx = -256; dx < 256; dx += 16) for (int dz = -256; dz < 256; dz += 16)
-            hist.merge(src.getBiomeAtBlock(bx + dx, bz + dz).unwrapKey().map(k -> k.location().toString()).orElse("?"), 1, Integer::sum);
+            hist.merge(src.getBiomeAtBlock(bx + dx, bz + dz).unwrapKey().map(k -> k.identifier().toString()).orElse("?"), 1, Integer::sum);
         System.out.println("DUNE biomes " + hist);
         int n = 512, minY = -96, h = 608;
         int[] top = new int[n * n];

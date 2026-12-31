@@ -16,7 +16,7 @@ class MapDumpTest {
     void dump() throws Exception {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        TerraBiomeSource src = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        TerraBiomeSource src = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         long seed = Long.parseLong(System.getenv().getOrDefault("MAP_SEED", "5807981371709050635"));
         int half = Integer.parseInt(System.getenv().getOrDefault("MAP_HALF", "5000"));
         int step = Integer.parseInt(System.getenv().getOrDefault("MAP_STEP", "1"));
@@ -33,7 +33,7 @@ class MapDumpTest {
             for (int i = 0; i < n; i++) {
                 int x = cx - half + i * step, z = cz - half + j * step;
                 hs[j * n + i] = (short) src.heightAt(x, z, 63);
-                String name = src.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.location().toString()).orElse("?");
+                String name = src.getBiomeAtBlock(x, z).unwrapKey().map(k -> k.identifier().toString()).orElse("?");
                 Integer id;
                 synchronized (ids) { id = ids.computeIfAbsent(name, k -> ids.size()); }
                 bs[j * n + i] = (byte) (int) id;

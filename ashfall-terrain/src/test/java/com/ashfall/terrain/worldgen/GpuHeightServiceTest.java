@@ -33,7 +33,7 @@ class GpuHeightServiceTest {
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
         Registry<net.minecraft.world.level.biome.Biome> registry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
     }
 
     @AfterAll

@@ -6,10 +6,10 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * ForgeConfigSpec-backed configuration containing all Terra defaults (from GT:NH 2.9 Realistic World Gen 2),
+ * ModConfigSpec-backed configuration containing all Terra defaults (from GT:NH 2.9 Realistic World Gen 2),
  * plus live static fields for fast worldgen access and SettingEntry metadata for the UI.
  */
 public final class TerraConfig {
@@ -20,7 +20,7 @@ public final class TerraConfig {
             "Expert migration setting. Change only before generating new chunks. Positive values sample the generator "
                     + "at larger coordinates, moving the corresponding map features toward negative coordinates.";
 
-    public static final ForgeConfigSpec COMMON_SPEC;
+    public static final ModConfigSpec COMMON_SPEC;
     private static final List<SettingEntry<?>> ALL_ENTRIES = new ArrayList<>();
     private static final Map<TerraCategory, List<SettingEntry<?>>> BY_CATEGORY = new EnumMap<>(TerraCategory.class);
 
@@ -152,95 +152,95 @@ public final class TerraConfig {
     // --- Debug ---
     public static boolean enableWorldgenDiagnostics = false;
 
-    // Backing ForgeConfigSpec values
-    private static final ForgeConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
-    private static final ForgeConfigSpec.BooleanValue CFG_REEF_LIFE;
-    private static final ForgeConfigSpec.BooleanValue CFG_SMOOTH_SEA_FLOOR;
-    private static final ForgeConfigSpec.BooleanValue CFG_TECTONIC;
-    private static final ForgeConfigSpec.BooleanValue CFG_GPU_HEIGHT;
-    private static final ForgeConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
-    private static final ForgeConfigSpec.BooleanValue CFG_SPEED_CMD;
-    private static final ForgeConfigSpec.BooleanValue CFG_CAVES;
-    private static final ForgeConfigSpec.BooleanValue CFG_RIVER_TUNNELS;
-    private static final ForgeConfigSpec.BooleanValue CFG_CAVE_FLUIDS;
-    private static final ForgeConfigSpec.DoubleValue CFG_CAVE_BONUS;
-    private static final ForgeConfigSpec.BooleanValue CFG_CAVE_FORMATIONS;
-    private static final ForgeConfigSpec.BooleanValue CFG_CAVE_BIOMES;
-    private static final ForgeConfigSpec.BooleanValue CFG_SEA_CAVES;
-    private static final ForgeConfigSpec.BooleanValue CFG_OCEAN_LIGHT;
-    private static final ForgeConfigSpec.BooleanValue CFG_HOT_SPRING_STEAM;
-    private static final ForgeConfigSpec.BooleanValue CFG_VOLCANIC_LAVA;
-    private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVERNS;
-    private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVE_LIGHT;
-    private static final ForgeConfigSpec.BooleanValue CFG_ICE_CAVE_FOG;
-    private static final ForgeConfigSpec.BooleanValue CFG_ROCK_CAVES;
-    private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERNS;
-    private static final ForgeConfigSpec.BooleanValue CFG_ROCK_CAVE_POOLS;
-    private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_LIGHT;
-    private static final ForgeConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_FOG;
-    private static final ForgeConfigSpec.BooleanValue CFG_RIBBEN_CAVES;
-    private static final ForgeConfigSpec.BooleanValue CFG_RIBBEN_CAVE_LIGHT;
-    private static final ForgeConfigSpec.BooleanValue CFG_RIBBEN_CAVE_FOG;
-    private static final ForgeConfigSpec.BooleanValue CFG_SEA_ISLANDS;
-    private static final ForgeConfigSpec.BooleanValue CFG_ACIDIC_PLAIN;
-    private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVES;
-    private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVE_LIGHT;
-    private static final ForgeConfigSpec.BooleanValue CFG_SULFUR_CAVE_FOG;
-    private static final ForgeConfigSpec.BooleanValue CFG_CAVE_SHAFTS;
-    private static final ForgeConfigSpec.BooleanValue CFG_CAVE_LINKS;
-    private static final ForgeConfigSpec.BooleanValue CFG_EMERALDS;
-    private static final ForgeConfigSpec.BooleanValue CFG_MINESHAFTS;
-    private static final ForgeConfigSpec.BooleanValue CFG_WATER_LAKES;
-    private static final ForgeConfigSpec.BooleanValue CFG_LAVA_LAKES;
-    private static final ForgeConfigSpec.BooleanValue CFG_OIL;
-    private static final ForgeConfigSpec.IntValue CFG_OIL_CHANCE;
-    private static final ForgeConfigSpec.BooleanValue CFG_VILLAGES;
-    private static final ForgeConfigSpec.BooleanValue CFG_BOP_INTEGRATION;
-    private static final ForgeConfigSpec.BooleanValue CFG_TERRALITH_INTEGRATION;
+    // Backing ModConfigSpec values
+    private static final ModConfigSpec.BooleanValue CFG_MOUNTAIN_LIFE;
+    private static final ModConfigSpec.BooleanValue CFG_REEF_LIFE;
+    private static final ModConfigSpec.BooleanValue CFG_SMOOTH_SEA_FLOOR;
+    private static final ModConfigSpec.BooleanValue CFG_TECTONIC;
+    private static final ModConfigSpec.BooleanValue CFG_GPU_HEIGHT;
+    private static final ModConfigSpec.BooleanValue CFG_VILLAGE_SMELTERY;
+    private static final ModConfigSpec.BooleanValue CFG_SPEED_CMD;
+    private static final ModConfigSpec.BooleanValue CFG_CAVES;
+    private static final ModConfigSpec.BooleanValue CFG_RIVER_TUNNELS;
+    private static final ModConfigSpec.BooleanValue CFG_CAVE_FLUIDS;
+    private static final ModConfigSpec.DoubleValue CFG_CAVE_BONUS;
+    private static final ModConfigSpec.BooleanValue CFG_CAVE_FORMATIONS;
+    private static final ModConfigSpec.BooleanValue CFG_CAVE_BIOMES;
+    private static final ModConfigSpec.BooleanValue CFG_SEA_CAVES;
+    private static final ModConfigSpec.BooleanValue CFG_OCEAN_LIGHT;
+    private static final ModConfigSpec.BooleanValue CFG_HOT_SPRING_STEAM;
+    private static final ModConfigSpec.BooleanValue CFG_VOLCANIC_LAVA;
+    private static final ModConfigSpec.BooleanValue CFG_ICE_CAVERNS;
+    private static final ModConfigSpec.BooleanValue CFG_ICE_CAVE_LIGHT;
+    private static final ModConfigSpec.BooleanValue CFG_ICE_CAVE_FOG;
+    private static final ModConfigSpec.BooleanValue CFG_ROCK_CAVES;
+    private static final ModConfigSpec.BooleanValue CFG_VIBRANT_CAVERNS;
+    private static final ModConfigSpec.BooleanValue CFG_ROCK_CAVE_POOLS;
+    private static final ModConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_LIGHT;
+    private static final ModConfigSpec.BooleanValue CFG_VIBRANT_CAVERN_FOG;
+    private static final ModConfigSpec.BooleanValue CFG_RIBBEN_CAVES;
+    private static final ModConfigSpec.BooleanValue CFG_RIBBEN_CAVE_LIGHT;
+    private static final ModConfigSpec.BooleanValue CFG_RIBBEN_CAVE_FOG;
+    private static final ModConfigSpec.BooleanValue CFG_SEA_ISLANDS;
+    private static final ModConfigSpec.BooleanValue CFG_ACIDIC_PLAIN;
+    private static final ModConfigSpec.BooleanValue CFG_SULFUR_CAVES;
+    private static final ModConfigSpec.BooleanValue CFG_SULFUR_CAVE_LIGHT;
+    private static final ModConfigSpec.BooleanValue CFG_SULFUR_CAVE_FOG;
+    private static final ModConfigSpec.BooleanValue CFG_CAVE_SHAFTS;
+    private static final ModConfigSpec.BooleanValue CFG_CAVE_LINKS;
+    private static final ModConfigSpec.BooleanValue CFG_EMERALDS;
+    private static final ModConfigSpec.BooleanValue CFG_MINESHAFTS;
+    private static final ModConfigSpec.BooleanValue CFG_WATER_LAKES;
+    private static final ModConfigSpec.BooleanValue CFG_LAVA_LAKES;
+    private static final ModConfigSpec.BooleanValue CFG_OIL;
+    private static final ModConfigSpec.IntValue CFG_OIL_CHANCE;
+    private static final ModConfigSpec.BooleanValue CFG_VILLAGES;
+    private static final ModConfigSpec.BooleanValue CFG_BOP_INTEGRATION;
+    private static final ModConfigSpec.BooleanValue CFG_TERRALITH_INTEGRATION;
 
-    private static final ForgeConfigSpec.DoubleValue CFG_MIN_CONT_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_MAX_CONT_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_AVG_OCEAN_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_MIN_OCEAN_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_MAX_OCEAN_FRAC;
-    private static final ForgeConfigSpec.DoubleValue CFG_MIN_ISLAND_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_MAX_ISLAND_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_ISLAND_CHANCE;
-    private static final ForgeConfigSpec.DoubleValue CFG_ISLAND_VOLCANO_CHANCE;
-    private static final ForgeConfigSpec.DoubleValue CFG_AVG_LANDMARKS;
-    private static final ForgeConfigSpec.DoubleValue CFG_BIOME_SIZE_MULT;
-    private static final ForgeConfigSpec.BooleanValue CFG_PER_CONT_TAINT;
-    private static final ForgeConfigSpec.DoubleValue CFG_AVG_TAINT;
-    private static final ForgeConfigSpec.BooleanValue CFG_ARCHIPELAGO;
-    private static final ForgeConfigSpec.DoubleValue CFG_SPARSE_SHARE;
+    private static final ModConfigSpec.DoubleValue CFG_MIN_CONT_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_MAX_CONT_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_AVG_OCEAN_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_MIN_OCEAN_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_MAX_OCEAN_FRAC;
+    private static final ModConfigSpec.DoubleValue CFG_MIN_ISLAND_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_MAX_ISLAND_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_ISLAND_CHANCE;
+    private static final ModConfigSpec.DoubleValue CFG_ISLAND_VOLCANO_CHANCE;
+    private static final ModConfigSpec.DoubleValue CFG_AVG_LANDMARKS;
+    private static final ModConfigSpec.DoubleValue CFG_BIOME_SIZE_MULT;
+    private static final ModConfigSpec.BooleanValue CFG_PER_CONT_TAINT;
+    private static final ModConfigSpec.DoubleValue CFG_AVG_TAINT;
+    private static final ModConfigSpec.BooleanValue CFG_ARCHIPELAGO;
+    private static final ModConfigSpec.DoubleValue CFG_SPARSE_SHARE;
 
-    private static final ForgeConfigSpec.BooleanValue CFG_CLIMATE_ENABLED;
-    private static final ForgeConfigSpec.DoubleValue CFG_SNOW_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_COLD_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_HOT_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_HUMIDITY_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_BLEND_WIDTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_WARP_STRENGTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_DRIFT_STRENGTH;
-    private static final ForgeConfigSpec.DoubleValue CFG_DRIFT_SCALE;
+    private static final ModConfigSpec.BooleanValue CFG_CLIMATE_ENABLED;
+    private static final ModConfigSpec.DoubleValue CFG_SNOW_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_COLD_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_HOT_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_HUMIDITY_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_BLEND_WIDTH;
+    private static final ModConfigSpec.DoubleValue CFG_WARP_STRENGTH;
+    private static final ModConfigSpec.DoubleValue CFG_DRIFT_STRENGTH;
+    private static final ModConfigSpec.DoubleValue CFG_DRIFT_SCALE;
 
-    private static final ForgeConfigSpec.DoubleValue CFG_TF_PORTAL_CHANCE;
-    private static final ForgeConfigSpec.DoubleValue CFG_TF_UNLIT_CHANCE;
-    private static final ForgeConfigSpec.IntValue CFG_TF_MIN_DIST;
+    private static final ModConfigSpec.DoubleValue CFG_TF_PORTAL_CHANCE;
+    private static final ModConfigSpec.DoubleValue CFG_TF_UNLIT_CHANCE;
+    private static final ModConfigSpec.IntValue CFG_TF_MIN_DIST;
 
-    private static final ForgeConfigSpec.IntValue CFG_BIOME_OFFSET_X;
-    private static final ForgeConfigSpec.IntValue CFG_BIOME_OFFSET_Z;
-    private static final ForgeConfigSpec.IntValue CFG_LANDMASS_OFFSET_X;
-    private static final ForgeConfigSpec.IntValue CFG_LANDMASS_OFFSET_Z;
+    private static final ModConfigSpec.IntValue CFG_BIOME_OFFSET_X;
+    private static final ModConfigSpec.IntValue CFG_BIOME_OFFSET_Z;
+    private static final ModConfigSpec.IntValue CFG_LANDMASS_OFFSET_X;
+    private static final ModConfigSpec.IntValue CFG_LANDMASS_OFFSET_Z;
 
-    private static final ForgeConfigSpec.BooleanValue CFG_WORLDGEN_DIAG;
+    private static final ModConfigSpec.BooleanValue CFG_WORLDGEN_DIAG;
 
     static {
         for (TerraCategory cat : TerraCategory.values()) {
             BY_CATEGORY.put(cat, new ArrayList<>());
         }
 
-        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
         b.comment("Feature toggles read while chunks generate.").push("settings");
         CFG_MOUNTAIN_LIFE = b.comment("Mountain plants (alpine meadow, shrubs, moss) on and around mountain ranges.")

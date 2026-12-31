@@ -54,7 +54,7 @@ final class LegacySeedGenGround {
         NoiseGenerator noise = biomes.getTerrainNoise();
         int maxYInclusive = minY + height - 1;
         Holder<Biome> biome = biomes.getBiomeAtBlock(wx, wz);
-        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        String biomeId = biome.unwrapKey().map(k -> k.identifier().toString()).orElse("");
 
         int surfaceY = Math.max(minY + 5, Math.min(maxYInclusive - 4, rawHeight(biomes, sea, wx, wz)));
         for (int i = 0; i < height; i++) states[i] = AIR;

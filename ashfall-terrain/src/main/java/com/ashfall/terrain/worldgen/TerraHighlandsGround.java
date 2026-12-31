@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 
 import com.ashfall.terrain.TerraRedRocks;
 import com.ashfall.terrain.util.NoiseGenerator;
@@ -33,9 +33,9 @@ public final class TerraHighlandsGround {
     private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
     private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
     private static final BlockState COARSE = Blocks.COARSE_DIRT.defaultBlockState();
-    private static final BlockState WHITE = Blocks.WHITE_TERRACOTTA.defaultBlockState();
-    private static final BlockState BROWN = Blocks.BROWN_TERRACOTTA.defaultBlockState();
-    private static final BlockState BAND = Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
+    private static final BlockState WHITE = Blocks.DYED_TERRACOTTA.white().defaultBlockState();
+    private static final BlockState BROWN = Blocks.DYED_TERRACOTTA.brown().defaultBlockState();
+    private static final BlockState BAND = Blocks.DYED_TERRACOTTA.lightGray().defaultBlockState();
     private static final BlockState RED = Blocks.TERRACOTTA.defaultBlockState();
 
     /** Height over the sea at which the wall of a basin turns from white to brown rock. */
@@ -140,7 +140,7 @@ public final class TerraHighlandsGround {
     // ------------------------------------------------------------------------------------------------------------ life
 
     private static RandomSource random(WorldGenLevel level, ChunkPos chunk, long salt) {
-        return RandomSource.create(level.getSeed() ^ (chunk.x * 341873128712L + chunk.z * 132897987541L) ^ salt);
+        return RandomSource.create(level.getSeed() ^ (chunk.x() * 341873128712L + chunk.z() * 132897987541L) ^ salt);
     }
 
     private static boolean touches(TerraBiomeSource biomes, ChunkPos chunk) {
@@ -196,10 +196,10 @@ public final class TerraHighlandsGround {
                         level.setBlock(p.set(x, y, z), tall, 2);
                         level.setBlock(p.set(x, y + 1, z), tall.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 2);
                     } else {
-                        level.setBlock(p.set(x, y, z), Blocks.GRASS.defaultBlockState(), 2);
+                        level.setBlock(p.set(x, y, z), Blocks.SHORT_GRASS.defaultBlockState(), 2);
                     }
                 } else if (ground.is(Blocks.COARSE_DIRT) && roll < 0.24f) {
-                    level.setBlock(p, (kind < 0.7f ? Blocks.GRASS : Blocks.DEAD_BUSH).defaultBlockState(), 2);
+                    level.setBlock(p, (kind < 0.7f ? Blocks.SHORT_GRASS : Blocks.DEAD_BUSH).defaultBlockState(), 2);
                 } else if (ground.is(Blocks.TERRACOTTA) && roll < 0.05f) {
                     level.setBlock(p, Blocks.DEAD_BUSH.defaultBlockState(), 2);
                 }

@@ -95,7 +95,7 @@ public final class TerraTrees {
             boolean wading = false;
             if (ty <= seaLevel + 1) {
                 // Mangrove swamps are flooded: their trees stand on the mud in up to three blocks of water (Dynamic Trees' mangrove does too)
-                boolean mangroveSite = biomeSource.getBiomeAtBlock(tx, tz).unwrapKey().map(k -> k.location().getPath().contains("mangrove")).orElse(false);
+                boolean mangroveSite = biomeSource.getBiomeAtBlock(tx, tz).unwrapKey().map(k -> k.identifier().getPath().contains("mangrove")).orElse(false);
                 if (!mangroveSite) {
                     continue;
                 }
@@ -106,7 +106,7 @@ public final class TerraTrees {
                 ty = floor;
                 wading = true;
             }
-            if (ty >= level.getMaxBuildHeight() - 28) {
+            if (ty >= (level.getMaxY() + 1) - 28) {
                 continue;
             }
             // Rocky Ridges: no trees in the wash zone and the lichen band (the first three blocks above the water), only further up
@@ -116,7 +116,7 @@ public final class TerraTrees {
 
             // Treeline: trees thin out over the last 30 blocks below the tree line (which sits under the snow line) and stop there,
             // so no trees on snowy peaks or bare summit rock. Same line the snow and rock rules use.
-            int treeLine = TerraHighlands.is(biomeSource.getBiomeAtBlock(tx, tz)) ? level.getMaxBuildHeight() // acacias stand on the very tops of the massifs
+            int treeLine = TerraHighlands.is(biomeSource.getBiomeAtBlock(tx, tz)) ? (level.getMaxY() + 1) // acacias stand on the very tops of the massifs
                     : TerraColumns.treeLine(biomeSource, tx, tz, seaLevel);
             float treeline = 1.0f - smooth(treeLine - 30.0f, treeLine, ty);
             if (treeline <= 0.02f || rand.nextFloat() > treeline) {
@@ -208,7 +208,7 @@ public final class TerraTrees {
     }
 
     static float biomeTreeDensity(Holder<Biome> biome) {
-        String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        String id = biome.unwrapKey().map(k -> k.identifier().toString()).orElse("");
         if (id.equals("ashfall_terrain:ruby_ranges")) {
             return 0.40f; // spruce on the foothills, thinning out into the bare rock
         }
@@ -276,7 +276,7 @@ public final class TerraTrees {
     }
 
     private static TreeKind pickTreeKind(Holder<Biome> biome, int y, int slope, RandomSource rand) {
-        String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        String id = biome.unwrapKey().map(k -> k.identifier().toString()).orElse("");
         if (id.equals(TerraHighlands.ID)) {
             return TreeKind.ACACIA; // also high up and on the slopes, where other land has conifers
         }
@@ -445,8 +445,8 @@ public final class TerraTrees {
 
     /** Real soil a tree may stand on: any dirt-tag block (dirt, grass, podzol, coarse dirt, mud, moss...) or roots, never stone, snow or ice. */
     static boolean isSoilBelow(BlockState s) {
-        if (s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(Blocks.MUD)) return true;
-        net.minecraft.resources.ResourceLocation key = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(s.getBlock());
+        if (s.is(BlockTags.SUBSTRATE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(Blocks.MUD)) return true;
+        net.minecraft.resources.Identifier key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock());
         return key != null && (key.getNamespace().startsWith("dynamictrees") || key.getPath().contains("root"));
     }
 
@@ -459,11 +459,11 @@ public final class TerraTrees {
     private static boolean inRegion(ChunkPos center, int x, int z) {
         int cx = x >> 4;
         int cz = z >> 4;
-        return Math.abs(cx - center.x) <= 1 && Math.abs(cz - center.z) <= 1;
+        return Math.abs(cx - center.x()) <= 1 && Math.abs(cz - center.z()) <= 1;
     }
 
     private static void setLog(WorldGenLevel level, ChunkPos center, int x, int y, int z, BlockState log, BlockPos.MutableBlockPos pos) {
-        if (!inRegion(center, x, z) || y < level.getMinBuildHeight() + 1 || y >= level.getMaxBuildHeight() - 1) return;
+        if (!inRegion(center, x, z) || y < level.getMinY() + 1 || y >= level.getMaxY()) return;
         pos.set(x, y, z);
         BlockState cur = level.getBlockState(pos);
         if (cur.isAir() || cur.canBeReplaced() || cur.getBlock() instanceof LeavesBlock || cur.is(Blocks.SNOW)) {
@@ -472,10 +472,10 @@ public final class TerraTrees {
     }
 
     private static void setLeaf(WorldGenLevel level, ChunkPos center, int x, int y, int z, BlockState leaf, BlockPos.MutableBlockPos pos) {
-        if (!inRegion(center, x, z) || y < level.getMinBuildHeight() + 1 || y >= level.getMaxBuildHeight() - 1) return;
+        if (!inRegion(center, x, z) || y < level.getMinY() + 1 || y >= level.getMaxY()) return;
         pos.set(x, y, z);
         BlockState cur = level.getBlockState(pos);
-        if (cur.isAir() || cur.is(Blocks.SNOW) || cur.is(Blocks.GRASS) || cur.is(Blocks.TALL_GRASS)) {
+        if (cur.isAir() || cur.is(Blocks.SNOW) || cur.is(Blocks.SHORT_GRASS) || cur.is(Blocks.TALL_GRASS)) {
             level.setBlock(pos, leaf, 2);
         }
     }

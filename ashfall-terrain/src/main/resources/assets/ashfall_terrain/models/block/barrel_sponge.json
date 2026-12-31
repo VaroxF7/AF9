@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "side": "ashfall_terrain:block/sea/barrel_sponge",
     "top": "ashfall_terrain:block/sea/barrel_sponge_top",

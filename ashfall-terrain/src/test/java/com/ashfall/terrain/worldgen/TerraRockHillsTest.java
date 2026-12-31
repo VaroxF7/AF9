@@ -32,7 +32,7 @@ class TerraRockHillsTest {
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        source = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes().asLookup(), true);
+        source = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes(), true);
         source.initForSeed(SEED);
         for (Country country : Country.values()) HILLS.put(country, new ArrayList<>());
         // outwards from the origin until every country has some: how far that is depends on the size of the continents
@@ -207,7 +207,7 @@ class TerraRockHillsTest {
     /** neighbouring chunks see the same rocks, whatever the order they are made in, and so does a second source of the same seed */
     @Test
     void hillsDoNotDependOnTheChunkThatAsks() {
-        TerraBiomeSource other = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes().asLookup(), true);
+        TerraBiomeSource other = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes(), true);
         other.initForSeed(SEED);
         BlockState[] a = new BlockState[TerraSandSweptRocks.MAX_HEIGHT], b = new BlockState[TerraSandSweptRocks.MAX_HEIGHT];
         for (Country country : COMMON) {
@@ -238,9 +238,9 @@ class TerraRockHillsTest {
     void stonesFitTheCountry() {
         assertEquals(Blocks.GRANITE, TerraRockLook.PLAIN.dress(Blocks.GRANITE.defaultBlockState()).getBlock());
         assertEquals(Blocks.SNOW_BLOCK, TerraRockLook.SNOWY_GREY.dress(Blocks.MOSS_BLOCK.defaultBlockState()).getBlock());
-        org.junit.jupiter.api.Assertions.assertNull(TerraRockLook.SNOWY_GREY.dress(Blocks.GRASS.defaultBlockState()));
+        org.junit.jupiter.api.Assertions.assertNull(TerraRockLook.SNOWY_GREY.dress(Blocks.SHORT_GRASS.defaultBlockState()));
         assertEquals(Blocks.MOSS_BLOCK, TerraRockLook.EMERALD.dress(Blocks.MOSS_BLOCK.defaultBlockState()).getBlock());
-        assertEquals(Blocks.PACKED_MUD, TerraRockLook.DUNES.dress(Blocks.BROWN_TERRACOTTA.defaultBlockState()).getBlock());
+        assertEquals(Blocks.PACKED_MUD, TerraRockLook.DUNES.dress(Blocks.DYED_TERRACOTTA.brown().defaultBlockState()).getBlock());
         BlockState half = Blocks.GRANITE_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP);
         assertEquals(Blocks.ANDESITE_SLAB.withPropertiesOf(half), TerraRockLook.EMERALD.dress(half));
         assertNotEquals(Blocks.GRANITE, TerraRockLook.SNOWY_GREY.dress(Blocks.GRANITE.defaultBlockState()).getBlock());
@@ -258,8 +258,8 @@ class TerraRockHillsTest {
     /** every rock comes in four cold stones, each of them bare, under snow and frozen; the snow lies on something, and nothing of the warm rock is left */
     @Test
     void everyRockHasItsColdVariants() {
-        java.util.Set<net.minecraft.world.level.block.Block> warm = java.util.Set.of(Blocks.MOSS_BLOCK, Blocks.MOSS_CARPET, Blocks.GRASS, Blocks.TALL_GRASS, Blocks.FERN, Blocks.SAND, Blocks.GRASS_BLOCK,
-                Blocks.TERRACOTTA, Blocks.LIGHT_GRAY_TERRACOTTA, Blocks.BROWN_TERRACOTTA, Blocks.GRANITE, Blocks.GRANITE_SLAB, Blocks.PACKED_MUD, Blocks.DEAD_BUSH,
+        java.util.Set<net.minecraft.world.level.block.Block> warm = java.util.Set.of(Blocks.MOSS_BLOCK, Blocks.MOSS_CARPET, Blocks.SHORT_GRASS, Blocks.TALL_GRASS, Blocks.FERN, Blocks.SAND, Blocks.GRASS_BLOCK,
+                Blocks.TERRACOTTA, Blocks.DYED_TERRACOTTA.lightGray(), Blocks.DYED_TERRACOTTA.brown(), Blocks.GRANITE, Blocks.GRANITE_SLAB, Blocks.PACKED_MUD, Blocks.DEAD_BUSH,
                 Blocks.CACTUS, Blocks.DEAD_BUBBLE_CORAL_BLOCK, Blocks.DEAD_FIRE_CORAL);
         BlockState[] column = new BlockState[TerraSandSweptRocks.MAX_HEIGHT];
         double least = 1.0;
@@ -325,8 +325,8 @@ class TerraRockHillsTest {
             }
             String id = value.getAsString();
             assertTrue(!id.contains("snowy") && !id.contains("desert") && !id.contains("savanna"), id);
-            assertTrue(net.minecraft.data.registries.VanillaRegistries.createLookup().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
-                    .get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, new net.minecraft.resources.ResourceLocation(id))).isPresent(), id);
+            assertTrue(net.minecraft.data.registries.VanillaRegistries.createWorldLookup().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                    .get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.Identifier.parse(id))).isPresent(), id);
         }
     }
 

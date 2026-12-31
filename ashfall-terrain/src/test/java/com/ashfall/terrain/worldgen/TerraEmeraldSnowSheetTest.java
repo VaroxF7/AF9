@@ -27,7 +27,7 @@ class TerraEmeraldSnowSheetTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
-        source = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes().asLookup(), true);
+        source = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes(), true);
     }
 
     @Test
@@ -43,7 +43,7 @@ class TerraEmeraldSnowSheetTest {
                 int ground = source.heightAt(x, z, SEA);
                 if (ground < SEA + 3 || ground > TerraColumns.emeraldSnowLine(source, x, z, SEA) - 1) continue; // under the line
                 // only the Emerald Mountains' own snow rule is under test: other biomes that now lie on the site have their own (the generic snow edge)
-                if (!TerraColumns.biomeId(source.getNoiseBiome(x >> 2, ground >> 2, z >> 2, null)).equals("ashfall_terrain:emerald_mountains")) continue;
+                if (!TerraColumns.biomeId(source.getNoiseBiome(x >> 2, ground >> 2, z >> 2)).equals("ashfall_terrain:emerald_mountains")) continue;
                 TerraColumns.buildColumn(source, null, x, z, MIN_Y, HEIGHT, SEA, built, null);
                 snow[j * w + i] = built[ground - MIN_Y].is(Blocks.SNOW_BLOCK);
             }

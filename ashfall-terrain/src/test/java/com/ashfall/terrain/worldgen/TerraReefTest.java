@@ -30,7 +30,7 @@ class TerraReefTest {
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
         Registry<Biome> registry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
     }
 
     @Test
@@ -81,7 +81,7 @@ class TerraReefTest {
                     for (ReefFormation f : plan.formations) {
                         for (long p : f.body) {
                             assertTrue(BlockPos.getY(p) + 1 + TerraReef.MIN_WATER_ABOVE <= SEA, "depth " + depth + ": coral block at y " + BlockPos.getY(p));
-                            under.add(ChunkPos.asLong(BlockPos.getX(p), BlockPos.getZ(p)));
+                            under.add(ChunkPos.pack(BlockPos.getX(p), BlockPos.getZ(p)));
                         }
                         for (long p : f.dress.keySet()) {
                             assertTrue(BlockPos.getY(p) + TerraReef.MIN_WATER_ABOVE <= SEA, "depth " + depth + ": fan at y " + BlockPos.getY(p));
@@ -94,7 +94,7 @@ class TerraReefTest {
                         columns++;
                         boolean strong = TerraReef.reefStrength(source.getTerrainNoise(), x, z) > 0.8f;
                         if (strong) reef++;
-                        if (under.contains(ChunkPos.asLong(x, z))) {
+                        if (under.contains(ChunkPos.pack(x, z))) {
                             formed++;
                             if (strong) onReef++;
                         }

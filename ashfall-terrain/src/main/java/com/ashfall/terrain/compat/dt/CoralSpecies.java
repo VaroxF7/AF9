@@ -1,21 +1,20 @@
 package com.ashfall.terrain.compat.dt;
 
-import com.ferreusveritas.dynamictrees.api.TreeHelper;
-import com.ferreusveritas.dynamictrees.api.network.MapSignal;
-import com.ferreusveritas.dynamictrees.api.registry.TypedRegistry;
-import com.ferreusveritas.dynamictrees.api.treedata.TreePart;
-import com.ferreusveritas.dynamictrees.block.branch.BranchBlock;
-import com.ferreusveritas.dynamictrees.block.leaves.LeavesProperties;
-import com.ferreusveritas.dynamictrees.block.rooty.RootyBlock;
-import com.ferreusveritas.dynamictrees.init.DTConfigs;
-import com.ferreusveritas.dynamictrees.tree.family.Family;
-import com.ferreusveritas.dynamictrees.tree.species.Species;
-import com.ferreusveritas.dynamictrees.util.SafeChunkBounds;
-import com.ferreusveritas.dynamictrees.worldgen.GenerationContext;
+import com.dtteam.dynamictrees.tree.TreeHelper;
+import com.dtteam.dynamictrees.api.network.MapSignal;
+import com.dtteam.dynamictrees.api.registry.TypedRegistry;
+import com.dtteam.dynamictrees.api.treedata.TreePart;
+import com.dtteam.dynamictrees.block.branch.BranchBlock;
+import com.dtteam.dynamictrees.block.leaves.LeavesProperties;
+import com.dtteam.dynamictrees.block.soil.SoilBlock;
+import com.dtteam.dynamictrees.config.DTConfigs;
+import com.dtteam.dynamictrees.tree.family.Family;
+import com.dtteam.dynamictrees.tree.species.Species;
+import com.dtteam.dynamictrees.worldgen.DynamicTreeGenerationContext;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
@@ -41,7 +40,7 @@ final class CoralSpecies extends Species {
     private final CoralShape.Kind kind;
     private final String coral;
 
-    CoralSpecies(ResourceLocation name, Family family, LeavesProperties leaves) {
+    CoralSpecies(Identifier name, Family family, LeavesProperties leaves) {
         super(name, family, leaves);
         this.coral = name.getPath().replace("_coral", "");
         this.kind = CoralShape.Kind.of(this.coral);
@@ -58,7 +57,7 @@ final class CoralSpecies extends Species {
 
     /** Dynamic Trees' own way to place a tree (its staff, for one); the reefs call {@link #plant}. */
     @Override
-    public boolean generate(GenerationContext context) {
+    public boolean generate(DynamicTreeGenerationContext context) {
         BlockPos foot = context.rootPos().above();
         return context.level() instanceof ServerLevelAccessor level && plant(level, level.getLevel().getSeed(), foot, true);
     }
@@ -114,9 +113,9 @@ final class CoralSpecies extends Species {
 
     /** Grows the next block of the coral's shape (Dynamic Trees asks at random ticks of the root block, and for bone meal). */
     @Override
-    public boolean grow(Level level, RootyBlock rooty, BlockPos rootPos, int fertility, TreePart treeBase, BlockPos foot, RandomSource random, boolean natural) {
+    public boolean grow(Level level, SoilBlock rooty, BlockPos rootPos, int fertility, TreePart treeBase, BlockPos foot, RandomSource random, boolean natural) {
         if (fertility <= 0 || !(level instanceof ServerLevel server)) return true;
-        if (natural && random.nextDouble() >= 0.35 * DTConfigs.TREE_GROWTH_MULTIPLIER.get()) return true;
+        if (natural && random.nextDouble() >= 0.35 * DTConfigs.SERVER.treeGrowthMultiplier.get()) return true;
         CoralShape shape = shape(level, server.getSeed(), foot);
         if (shape == null) return true;
         boolean[] there = new boolean[shape.nodes.size()];
@@ -139,7 +138,7 @@ final class CoralSpecies extends Species {
 
     /** Corals have no leaves to live on: a bare branch is a healthy one. */
     @Override
-    public boolean handleRot(LevelAccessor level, List<BlockPos> ends, BlockPos rootPos, BlockPos treePos, int fertility, SafeChunkBounds safeBounds) {
+    public boolean handleRot(LevelAccessor level, List<BlockPos> ends, BlockPos rootPos, BlockPos treePos, int fertility, boolean worldGen) {
         return !TreeHelper.isBranch(level.getBlockState(treePos));
     }
 

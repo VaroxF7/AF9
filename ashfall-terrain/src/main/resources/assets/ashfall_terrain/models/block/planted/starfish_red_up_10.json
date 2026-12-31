@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "star": "ashfall_terrain:block/sea/starfish_red",
     "particle": "ashfall_terrain:block/sea/starfish_red"

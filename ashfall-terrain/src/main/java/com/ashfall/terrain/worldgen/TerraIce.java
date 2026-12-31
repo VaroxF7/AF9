@@ -193,15 +193,15 @@ public final class TerraIce {
     }
 
     /** @return the frozen-ocean water line of the chunk, or null when the chunk has no frozen ocean */
-    static Surface rememberSurface(ChunkAccess chunk, int sea) {
-        if (sea < chunk.getMinBuildHeight() || sea + KEPT > chunk.getMaxBuildHeight()) return null;
+    static Surface rememberSurface(ChunkAccess chunk, TerraBiomeSource biomes, int sea) {
+        if (sea < chunk.getMinY() || sea + KEPT > (chunk.getMaxY() + 1)) return null;
         int minX = chunk.getPos().getMinBlockX();
         int minZ = chunk.getPos().getMinBlockZ();
         BlockState[] states = null;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int qx = 0; qx < 4; qx++) {
             for (int qz = 0; qz < 4; qz++) {
-                Holder<Biome> b = chunk.getNoiseBiome(QuartPos.fromBlock(minX) + qx, QuartPos.fromBlock(sea), QuartPos.fromBlock(minZ) + qz);
+                Holder<Biome> b = biomes.cellBiomeAt(minX + (qx << 2), sea, minZ + (qz << 2));
                 if (!icy(b)) continue;
                 if (states == null) states = new BlockState[256 * KEPT];
                 for (int lx = qx * 4; lx < qx * 4 + 4; lx++) {
@@ -230,7 +230,7 @@ public final class TerraIce {
                     if (now == was) continue;
                     boolean frozenLead = now.is(Blocks.ICE) && was.is(Blocks.WATER);
                     boolean newSnow = now.is(Blocks.SNOW) && (was.isAir() || was.is(Blocks.SNOW));
-                    if (frozenLead || newSnow) chunk.setBlockState(at, was, false);
+                    if (frozenLead || newSnow) chunk.setBlockState(at, was, 0);
                 }
             }
         }

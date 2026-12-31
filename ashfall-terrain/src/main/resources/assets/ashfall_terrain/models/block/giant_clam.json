@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "shell": "ashfall_terrain:block/sea/giant_clam",
     "mantle": "ashfall_terrain:block/sea/giant_clam_mantle",

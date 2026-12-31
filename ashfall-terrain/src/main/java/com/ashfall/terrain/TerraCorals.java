@@ -1,5 +1,6 @@
 package com.ashfall.terrain;
 
+import com.ashfall.terrain.registry.Props;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,10 +10,10 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 
 import com.ashfall.terrain.block.CoralPlateBlock;
 import com.ashfall.terrain.block.CoralPolypsBlock;
@@ -46,12 +47,12 @@ public final class TerraCorals {
     public static RegistryObject<Block> REEF_FERN;
 
     private static BlockBehaviour.Properties coralProps() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).strength(1.0F, 3.0F).sound(SoundType.CORAL_BLOCK);
+        return Props.of().mapColor(MapColor.COLOR_PINK).strength(1.0F, 3.0F).sound(BlockSoundSets.CORAL_BLOCK);
     }
 
     private static RegistryObject<Block> reg(String id, java.util.function.Supplier<Block> sup) {
         RegistryObject<Block> b = TerraBlocks.BLOCKS.register(id, sup);
-        ITEMS.add(TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), new Item.Properties())));
+        ITEMS.add(TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), Props.blockItem())));
         return b;
     }
 
@@ -59,17 +60,17 @@ public final class TerraCorals {
         for (String n : NAMES) {
             RegistryObject<Block> block = reg(n + "_coral_block", () -> new Block(coralProps()));
             RegistryObject<Block> stem = reg(n + "_coral_stem", () -> new CoralStemBlock(coralProps().noOcclusion()));
-            RegistryObject<Block> sprout = reg(n + "_coral_sprout", () -> new CoralSproutBlock(BlockBehaviour.Properties.copy(Blocks.SEAGRASS), n));
+            RegistryObject<Block> sprout = reg(n + "_coral_sprout", () -> new CoralSproutBlock(Props.copy(Blocks.SEAGRASS), n));
             RegistryObject<Block> polyps = n.equals("plate") ? null
-                    : reg(n + "_coral", () -> new CoralPolypsBlock(coralProps().instabreak().noCollission().noOcclusion()));
+                    : reg(n + "_coral", () -> new CoralPolypsBlock(coralProps().instabreak().noCollision().noOcclusion()));
             Species s = new Species(n, block, stem, sprout, polyps);
             ALL.add(s);
             BY_NAME.put(n, s);
         }
         TABLE = reg("table_coral", () -> new CoralPlateBlock(coralProps().strength(0.4F).noOcclusion()));
-        ANEMONE_MAGENTA = reg("sea_anemone_magenta", () -> new SeaPlantBlock(BlockBehaviour.Properties.copy(Blocks.SEAGRASS).lightLevel(s -> 6), 9.0D));
-        ANEMONE_TEAL = reg("sea_anemone_teal", () -> new SeaPlantBlock(BlockBehaviour.Properties.copy(Blocks.SEAGRASS).lightLevel(s -> 6), 9.0D));
-        REEF_FERN = reg("reef_fern", () -> new SeaPlantBlock(BlockBehaviour.Properties.copy(Blocks.SEAGRASS), 14.0D));
+        ANEMONE_MAGENTA = reg("sea_anemone_magenta", () -> new SeaPlantBlock(Props.copy(Blocks.SEAGRASS).lightLevel(s -> 6), 9.0D));
+        ANEMONE_TEAL = reg("sea_anemone_teal", () -> new SeaPlantBlock(Props.copy(Blocks.SEAGRASS).lightLevel(s -> 6), 9.0D));
+        REEF_FERN = reg("reef_fern", () -> new SeaPlantBlock(Props.copy(Blocks.SEAGRASS), 14.0D));
     }
 
     public static Species byName(String name) {

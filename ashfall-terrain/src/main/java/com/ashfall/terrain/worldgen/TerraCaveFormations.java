@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -9,7 +10,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DripstoneThickness;
+import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
 import net.minecraft.world.level.levelgen.Heightmap;
 import com.ashfall.terrain.TerraFormations;
 import com.ashfall.terrain.block.CaveFormationBlock;
@@ -36,10 +37,10 @@ public final class TerraCaveFormations {
     static final int MAX_LARGE_PER_CHUNK = 2;
 
     /** Thickness of the piece {@code k} blocks from the tip of a formation {@code length} long (k = 0 is the tip). */
-    static DripstoneThickness thickness(int k, int length, boolean merged) {
-        if (k == 0) return merged ? DripstoneThickness.TIP_MERGE : DripstoneThickness.TIP;
-        if (k == 1) return DripstoneThickness.FRUSTUM;
-        return k == length - 1 ? DripstoneThickness.BASE : DripstoneThickness.MIDDLE;
+    static SpeleothemThickness thickness(int k, int length, boolean merged) {
+        if (k == 0) return merged ? SpeleothemThickness.TIP_MERGE : SpeleothemThickness.TIP;
+        if (k == 1) return SpeleothemThickness.FRUSTUM;
+        return k == length - 1 ? SpeleothemThickness.BASE : SpeleothemThickness.MIDDLE;
     }
 
     /** Number of blocks of a small spike for a size roll (TFC: under 0.2 two, under 0.7 three, else the wall block plus three). */
@@ -52,8 +53,8 @@ public final class TerraCaveFormations {
     }
 
     public static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, StructureManager structures, RandomSource rand) {
-        int minY = level.getMinBuildHeight() + 2;
-        int bottom = level.getMinBuildHeight();
+        int minY = level.getMinY() + 2;
+        int bottom = level.getMinY();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         TerraSections air = new TerraSections(level, TerraCaveFormations::carved);
         int[] started = new int[2];
@@ -83,7 +84,7 @@ public final class TerraCaveFormations {
     /** TFC's choice of direction: a random one, the opposite one when the wall behind is no rock. */
     private static boolean start(WorldGenLevel level, BlockPos origin, RandomSource rand, StructureManager structures, boolean large) {
         if (crowded(level, origin)) return false;
-        if (structures != null && structures.hasAnyStructureAt(origin)) return false;
+        if (structures != null && GameStructures.anyAt(structures, origin)) return false;
         BlockPos pos = origin.immutable();
         Direction dir = rand.nextBoolean() ? Direction.UP : Direction.DOWN;
         return tryPlace(level, pos, dir, rand, large) || tryPlace(level, pos, dir.getOpposite(), rand, large);
@@ -154,7 +155,7 @@ public final class TerraCaveFormations {
     }
 
     /** Puts a formation piece into a carved air block (or a water block, waterlogged); returns false when the cell is taken. */
-    private static boolean replace(WorldGenLevel level, BlockPos pos, Block formation, Direction tip, DripstoneThickness thickness) {
+    private static boolean replace(WorldGenLevel level, BlockPos pos, Block formation, Direction tip, SpeleothemThickness thickness) {
         BlockState now = level.getBlockState(pos);
         boolean water = false; // no spikes standing in water (the river caves stay open)
         if (!carved(now)) return false;

@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
     "flame": "ashfall_terrain:block/sulfur_cave/blue_flame",

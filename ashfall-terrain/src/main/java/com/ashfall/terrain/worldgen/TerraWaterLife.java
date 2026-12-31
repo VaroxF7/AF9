@@ -113,7 +113,7 @@ public final class TerraWaterLife {
     }
 
     private static boolean freshOk(Holder<Biome> biome, double temp) {
-        String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
         // rocky_ridges: its water is the sea along a skerry coast, not a pond (no mud beds, lily pads or softened banks on its granite)
         return temp > -0.1 && !has(path, "ocean", "beach", "rocky_ridges", "basalt_coast", "frozen", "ice", "snow", "glacier", "desert", "badlands", "mesa", "peak", "volcan", "wasteland", "cave");
     }
@@ -201,7 +201,7 @@ public final class TerraWaterLife {
         double[] climate = biomes.climateAt(x, z);
         Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
         if (!freshOk(biome, climate[0])) return;
-        String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
         float wet = has(path, "swamp", "marsh", "bog", "fen", "mangrove", "wetland") ? 0.35f : 0.0f;
 
         // the bed: bare gravel and stone becomes mud, clay and sand patches in the shallows (shared rule, also in SeedGen)
@@ -279,9 +279,9 @@ public final class TerraWaterLife {
     private static synchronized Block hugePad() {
         if (!hugePadChecked) {
             try {
-                net.minecraft.resources.ResourceLocation id = new net.minecraft.resources.ResourceLocation("biomesoplenty", "huge_lily_pad");
-                if (net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(id)) {
-                    hugePadBlock = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(id);
+                net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath("biomesoplenty", "huge_lily_pad");
+                if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id)) {
+                    hugePadBlock = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(id);
                 }
                 hugePadChecked = true;
             } catch (RuntimeException | LinkageError e) {
@@ -381,8 +381,8 @@ public final class TerraWaterLife {
         p.set(x, groundY, z);
         BlockState g = level.getBlockState(p);
         if (!(bareEdge(g) || soil(g) || g.is(Blocks.SAND))) return;
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight() - 1;
+        int minY = level.getMinY();
+        int maxY = level.getMaxY();
         int r = bankRadius(biomes, x, z, groundY, seaLevel, minY, maxY);
         if (r == 0) return;
         p.set(x, groundY + 1, z);
@@ -392,7 +392,7 @@ public final class TerraWaterLife {
         if (!freshOk(biome, climate[0])) return;
         float temp = (float) climate[0];
         float rain = (float) climate[1];
-        String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
 
         // soften the bare edge: mud at the water, grass and moss further out (shared rule, also in SeedGen)
         BlockState soft = softenBank(biomes, biome, x, z, groundY, r, g);
@@ -426,14 +426,14 @@ public final class TerraWaterLife {
             else if (k < 0.55f) single(level, above, Blocks.FERN);
             else if (k < 0.7f && rain > 0.45f) tall(level, above, Blocks.LARGE_FERN);
             else if (k < 0.82f) single(level, above, TerraBlocks.SEDGE.get());
-            else if (k < 0.92f) single(level, above, Blocks.GRASS);
+            else if (k < 0.92f) single(level, above, Blocks.SHORT_GRASS);
             else single(level, above, k < 0.96f ? Blocks.BLUE_ORCHID : Blocks.AZURE_BLUET);
         } else {
             if (k < 0.3f) bush(level, above, temp, rain, rand, minX, minZ, biome, g);
             else if (k < 0.5f) tall(level, above, Blocks.TALL_GRASS);
             else if (k < 0.68f) single(level, above, Blocks.FERN);
             else if (k < 0.8f) single(level, above, Blocks.MOSS_CARPET);
-            else single(level, above, Blocks.GRASS);
+            else single(level, above, Blocks.SHORT_GRASS);
         }
     }
 

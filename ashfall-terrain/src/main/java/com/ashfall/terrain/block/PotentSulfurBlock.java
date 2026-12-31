@@ -61,6 +61,6 @@ public class PotentSulfurBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return createTickerHelper(type, TerraSulfurBlocks.POTENT_SULFUR_ENTITY.get(),
-                level.isClientSide ? PotentSulfurBlockEntity::clientTick : PotentSulfurBlockEntity::serverTick);
+                level.isClientSide() ? PotentSulfurBlockEntity::clientTick : PotentSulfurBlockEntity::serverTick);
     }
 }

@@ -30,7 +30,7 @@ class TerraSmoothSnowTest {
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
         Registry<Biome> registry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
     }
 
     /** One column: {@code [bare ground height, snow surface in eighths of a block, 1 when the ground is snow]}. */

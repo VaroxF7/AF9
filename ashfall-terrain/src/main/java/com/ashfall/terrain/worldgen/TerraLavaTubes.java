@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameBlocks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
@@ -214,7 +215,7 @@ public final class TerraLavaTubes {
         int cell = s == null ? NONE : s.cell(y, true);
         if (cell == LAVA) return true; // lava or its crust: both hold
         if (cell == AIR) return false;
-        if (chunk != null && (x >> 4) == chunk.getPos().x && (z >> 4) == chunk.getPos().z) {
+        if (chunk != null && (x >> 4) == chunk.getPos().x() && (z >> 4) == chunk.getPos().z()) {
             // inside this chunk the noise caves and the vanilla carvers are already in the blocks
             BlockState st = chunk.getBlockState(pos.set(x, y, z));
             return !st.isAir() && st.getFluidState().isEmpty();
@@ -266,6 +267,6 @@ public final class TerraLavaTubes {
         FluidState fluid = st.getFluidState();
         if (!fluid.isEmpty()) return fluid.is(FluidTags.LAVA);
         if (st.isAir() || st.canBeReplaced()) return false;
-        return st.blocksMotion() || st.isCollisionShapeFullBlock(level, pos);
+        return GameBlocks.blocksMotion(st) || st.isCollisionShapeFullBlock(level, pos);
     }
 }

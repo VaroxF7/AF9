@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "minecraft:brown_terracotta"
+  },
+  "result": {
+    "count": 6,
+    "id": "ashfall_terrain:brown_terracotta_slab"
+  }
+}

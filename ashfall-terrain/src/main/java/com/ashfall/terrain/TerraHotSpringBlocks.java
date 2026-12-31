@@ -1,5 +1,6 @@
 package com.ashfall.terrain;
 
+import com.ashfall.terrain.registry.Props;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -10,14 +11,14 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.IEventBus;
+import com.ashfall.terrain.registry.Register;
+import com.ashfall.terrain.registry.RegistryObject;
 
 import com.ashfall.terrain.api.TerraApi;
 import com.ashfall.terrain.block.GeyserVentBlock;
@@ -43,11 +44,11 @@ public final class TerraHotSpringBlocks {
     public static final RegistryObject<Block> GEYSERITE = block("geyserite", () -> new Block(rock()));
     public static final RegistryObject<Block> GEYSER_VENT = block("geyser_vent", () -> new GeyserVentBlock(rock()));
 
-    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TerraApi.MOD_ID);
-    private static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, TerraApi.MOD_ID);
+    private static final Register<BlockEntityType<?>> BLOCK_ENTITIES = Register.create(Registries.BLOCK_ENTITY_TYPE, TerraApi.MOD_ID);
+    private static final Register<net.minecraft.core.particles.ParticleType<?>> PARTICLES = Register.create(Registries.PARTICLE_TYPE, TerraApi.MOD_ID);
 
     public static final RegistryObject<BlockEntityType<GeyserVentBlockEntity>> GEYSER_VENT_ENTITY = BLOCK_ENTITIES.register("geyser_vent",
-            () -> BlockEntityType.Builder.of(GeyserVentBlockEntity::new, GEYSER_VENT.get()).build(null));
+            () -> new BlockEntityType<>(GeyserVentBlockEntity::new, java.util.Set.of(GEYSER_VENT.get())));
     /** a puff of steam that grows, thins out and drifts up */
     public static final RegistryObject<SimpleParticleType> STEAM = PARTICLES.register("steam", () -> new SimpleParticleType(false));
 
@@ -58,16 +59,16 @@ public final class TerraHotSpringBlocks {
     }
 
     private static BlockBehaviour.Properties rock() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).requiresCorrectToolForDrops().strength(1.0F, 3.0F).sound(SoundType.CALCITE);
+        return Props.of().mapColor(MapColor.QUARTZ).requiresCorrectToolForDrops().strength(1.0F, 3.0F).sound(BlockSoundSets.CALCITE);
     }
 
     private static RegistryObject<Block> mat(String name, MapColor color) {
-        return block(name, () -> new Block(BlockBehaviour.Properties.of().mapColor(color).strength(0.6F).sound(SoundType.MUD)));
+        return block(name, () -> new Block(Props.of().mapColor(color).strength(0.6F).sound(BlockSoundSets.MUD)));
     }
 
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {
         RegistryObject<Block> block = TerraBlocks.BLOCKS.register(name, make);
-        ITEMS.add(TerraBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())));
+        ITEMS.add(TerraBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), Props.blockItem())));
         return block;
     }
 
@@ -81,8 +82,8 @@ public final class TerraHotSpringBlocks {
         if (p == null) {
             BlockState yellow = TerraBlocks.state(YELLOW_MAT);
             p = yellow == null
-                    ? new Palette(Blocks.YELLOW_CONCRETE.defaultBlockState(), Blocks.HONEYCOMB_BLOCK.defaultBlockState(), Blocks.ORANGE_CONCRETE.defaultBlockState(),
-                            Blocks.RED_TERRACOTTA.defaultBlockState(), Blocks.TERRACOTTA.defaultBlockState(), Blocks.CALCITE.defaultBlockState())
+                    ? new Palette(Blocks.CONCRETE.yellow().defaultBlockState(), Blocks.HONEYCOMB_BLOCK.defaultBlockState(), Blocks.CONCRETE.orange().defaultBlockState(),
+                            Blocks.DYED_TERRACOTTA.red().defaultBlockState(), Blocks.TERRACOTTA.defaultBlockState(), Blocks.CALCITE.defaultBlockState())
                     : new Palette(yellow, AMBER_MAT.get().defaultBlockState(), ORANGE_MAT.get().defaultBlockState(), RUST_MAT.get().defaultBlockState(),
                             OCHRE_MAT.get().defaultBlockState(), GEYSERITE.get().defaultBlockState());
             palette = p;

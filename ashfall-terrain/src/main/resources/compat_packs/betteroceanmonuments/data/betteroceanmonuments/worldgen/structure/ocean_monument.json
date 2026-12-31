@@ -19,9 +19,12 @@
       "spawns": [
         {
           "type": "minecraft:guardian",
-          "weight": 1,
-          "maxCount": 4,
-          "minCount": 2
+          "count": {
+            "type": "minecraft:uniform",
+            "min_inclusive": 2,
+            "max_inclusive": 4
+          },
+          "weight": 1
         }
       ]
     }

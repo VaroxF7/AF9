@@ -1,5 +1,7 @@
 package com.ashfall.terrain;
 
+import net.minecraft.resources.ResourceKey;
+import com.ashfall.terrain.registry.Props;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -11,14 +13,15 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.GravelBlock;
+import net.minecraft.world.level.block.ColoredFallingBlock;
 import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.block.FrostPlumeBlock;
 import com.ashfall.terrain.block.GlowCrystalBlock;
 import com.ashfall.terrain.block.HangingIceBlock;
@@ -50,9 +53,9 @@ public final class TerraRockCaveBlocks {
     static {
         for (String[] group : new String[][] {TerraRocks.IGNEOUS_INTRUSIVE, TerraRocks.IGNEOUS_EXTRUSIVE, TerraRocks.SEDIMENTARY, TerraRocks.METAMORPHIC}) {
             for (String rock : group) {
-                GRAVEL.put(rock, block(rock + "_gravel", () -> new GravelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(0.6F).sound(SoundType.GRAVEL))));
-                MOSSY_COBBLE.put(rock, block(rock + "_mossy_cobble", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops()
-                        .strength(1.5F, 6.0F).sound(SoundType.STONE))));
+                GRAVEL.put(rock, block(rock + "_gravel", () -> new ColoredFallingBlock(new net.minecraft.util.ColorRGBA(-8356741), Props.of().mapColor(MapColor.STONE).strength(0.6F).sound(BlockSoundSets.GRAVEL))));
+                MOSSY_COBBLE.put(rock, block(rock + "_mossy_cobble", () -> new Block(Props.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops()
+                        .strength(1.5F, 6.0F).sound(BlockSoundSets.STONE))));
                 LOOSE.put(rock, loose(rock));
             }
         }
@@ -71,46 +74,46 @@ public final class TerraRockCaveBlocks {
     // ---- growths
 
     /** Mushrooms that glow, one block high or (tall) nearly two. */
-    public static final RegistryObject<Block> GLOWCAP = block("glowcap", () -> new FrostPlumeBlock(plant(MapColor.WARPED_WART_BLOCK, SoundType.FUNGUS, GLOWCAP_LIGHT)));
-    public static final RegistryObject<Block> GLOWCAP_BUTTONS = block("glowcap_buttons", () -> new IcePlantBlock(plant(MapColor.WARPED_WART_BLOCK, SoundType.FUNGUS,
+    public static final RegistryObject<Block> GLOWCAP = block("glowcap", () -> new FrostPlumeBlock(plant(MapColor.WARPED_WART_BLOCK, BlockSoundSets.FUNGUS, GLOWCAP_LIGHT)));
+    public static final RegistryObject<Block> GLOWCAP_BUTTONS = block("glowcap_buttons", () -> new IcePlantBlock(plant(MapColor.WARPED_WART_BLOCK, BlockSoundSets.FUNGUS,
             BUTTONS_LIGHT), 8.0D));
     /** The snares of glowworms, under limestone, marble and flowstone. */
-    public static final RegistryObject<Block> GLOWWORM_THREADS = block("glowworm_threads", () -> new HangingIceBlock(plant(MapColor.WARPED_WART_BLOCK, SoundType.WEEPING_VINES,
+    public static final RegistryObject<Block> GLOWWORM_THREADS = block("glowworm_threads", () -> new HangingIceBlock(plant(MapColor.WARPED_WART_BLOCK, BlockSoundSets.WEEPING_VINES,
             THREADS_LIGHT)));
-    public static final RegistryObject<Block> CAVE_FERN = block("cave_fern", () -> new IcePlantBlock(plant(MapColor.PLANT, SoundType.GRASS, 0), 12.0D));
-    public static final RegistryObject<Block> BEARD_MOSS = block("beard_moss", () -> new HangingIceBlock(plant(MapColor.PLANT, SoundType.HANGING_ROOTS, 0)));
-    public static final RegistryObject<Block> SHELF_FUNGUS = block("shelf_fungus", () -> new ShelfFungusBlock(plant(MapColor.COLOR_ORANGE, SoundType.FUNGUS, 0)));
+    public static final RegistryObject<Block> CAVE_FERN = block("cave_fern", () -> new IcePlantBlock(plant(MapColor.PLANT, BlockSoundSets.GRASS, 0), 12.0D));
+    public static final RegistryObject<Block> BEARD_MOSS = block("beard_moss", () -> new HangingIceBlock(plant(MapColor.PLANT, BlockSoundSets.HANGING_ROOTS, 0)));
+    public static final RegistryObject<Block> SHELF_FUNGUS = block("shelf_fungus", () -> new ShelfFungusBlock(plant(MapColor.COLOR_ORANGE, BlockSoundSets.FUNGUS, 0)));
     /** No item: it comes and goes with the moss beside it. */
-    public static final RegistryObject<Block> MOSS_FRINGE = TerraBlocks.BLOCKS.register("moss_fringe", () -> new MossFringeBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.PLANT).replaceable().noCollission().instabreak().noLootTable().sound(SoundType.MOSS).pushReaction(PushReaction.DESTROY),
+    public static final RegistryObject<Block> MOSS_FRINGE = TerraBlocks.BLOCKS.register("moss_fringe", () -> new MossFringeBlock(Props.of()
+            .mapColor(MapColor.PLANT).replaceable().noCollision().instabreak().noLootTable().sound(BlockSoundSets.MOSS).pushReaction(PushReaction.POPPED),
             s -> s.is(Blocks.MOSS_BLOCK)));
 
     /** Yellow quartz of the deep, dark rock, in three sizes; it grows on any sturdy face. */
-    public static final RegistryObject<Block> CITRINE = block("citrine_crystal", () -> new GlowCrystalBlock(15, 2, 0, crystal(9, SoundType.AMETHYST_CLUSTER)));
-    public static final RegistryObject<Block> SMALL_CITRINE = block("small_citrine_crystal", () -> new GlowCrystalBlock(10, 3, 0, crystal(7, SoundType.MEDIUM_AMETHYST_BUD)));
-    public static final RegistryObject<Block> CITRINE_SHARDS = block("citrine_shards", () -> new GlowCrystalBlock(5, 4, 0, crystal(5, SoundType.SMALL_AMETHYST_BUD)));
+    public static final RegistryObject<Block> CITRINE = block("citrine_crystal", () -> new GlowCrystalBlock(15, 2, 0, crystal(9, BlockSoundSets.AMETHYST_CLUSTER)));
+    public static final RegistryObject<Block> SMALL_CITRINE = block("small_citrine_crystal", () -> new GlowCrystalBlock(10, 3, 0, crystal(7, BlockSoundSets.MEDIUM_AMETHYST_BUD)));
+    public static final RegistryObject<Block> CITRINE_SHARDS = block("citrine_shards", () -> new GlowCrystalBlock(5, 4, 0, crystal(5, BlockSoundSets.SMALL_AMETHYST_BUD)));
 
     private static BlockBehaviour.Properties flowstone(MapColor colour) {
-        return BlockBehaviour.Properties.of().mapColor(colour).strength(1.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.CALCITE);
+        return Props.of().mapColor(colour).strength(1.5F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.CALCITE);
     }
 
-    private static BlockBehaviour.Properties crystal(int light, SoundType sound) {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).forceSolidOn().noOcclusion().sound(sound).strength(1.0F).lightLevel(s -> light)
-                .pushReaction(PushReaction.DESTROY);
+    private static BlockBehaviour.Properties crystal(int light, ResourceKey<BlockSoundSet> sound) {
+        return Props.of().mapColor(MapColor.COLOR_YELLOW).forceSolidOn().noOcclusion().sound(sound).strength(1.0F).lightLevel(s -> light)
+                .pushReaction(PushReaction.POPPED);
     }
 
-    private static BlockBehaviour.Properties plant(MapColor colour, SoundType sound, int light) {
-        return BlockBehaviour.Properties.of().mapColor(colour).noCollission().instabreak().sound(sound).lightLevel(s -> light).pushReaction(PushReaction.DESTROY);
+    private static BlockBehaviour.Properties plant(MapColor colour, ResourceKey<BlockSoundSet> sound, int light) {
+        return Props.of().mapColor(colour).noCollision().instabreak().sound(sound).lightLevel(s -> light).pushReaction(PushReaction.POPPED);
     }
 
     private static RegistryObject<Block> loose(String rock) {
-        return block(rock + "_loose", () -> new LooseRockBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).noCollission().strength(0.05F).sound(SoundType.STONE)
-                .pushReaction(PushReaction.DESTROY)));
+        return block(rock + "_loose", () -> new LooseRockBlock(Props.of().mapColor(MapColor.STONE).noCollision().strength(0.05F).sound(BlockSoundSets.STONE)
+                .pushReaction(PushReaction.POPPED)));
     }
 
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {
         RegistryObject<Block> block = TerraBlocks.BLOCKS.register(name, make);
-        ITEMS.add(TerraBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())));
+        ITEMS.add(TerraBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), Props.blockItem())));
         return block;
     }
 

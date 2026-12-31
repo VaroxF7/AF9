@@ -38,7 +38,7 @@ class TerraBiomeTemperatureTest {
                 Biomes.DESERT, Biomes.SAVANNA, Biomes.SAVANNA_PLATEAU, Biomes.WINDSWEPT_SAVANNA,
                 Biomes.JUNGLE, Biomes.SPARSE_JUNGLE, Biomes.BAMBOO_JUNGLE
         );
-        source = new TerraBiomeSource(VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME), true);
+        source = new TerraBiomeSource(VanillaRegistries.createWorldLookup().lookupOrThrow(Registries.BIOME), true);
     }
 
     private static int tempTier(double temp) {

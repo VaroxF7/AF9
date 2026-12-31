@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
     "plume": "ashfall_terrain:block/ice_cave/frost_plume",

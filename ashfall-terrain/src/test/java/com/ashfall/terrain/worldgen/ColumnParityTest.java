@@ -5,16 +5,15 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
@@ -23,9 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import com.ashfall.terrain.config.TerraConfig;
@@ -34,7 +30,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.TreeMap;
-import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -59,8 +54,8 @@ class ColumnParityTest {
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
         biomeRegistry = moddedBiomes();
-        source = new TerraBiomeSource(biomeRegistry.asLookup(), true);
-        generator = new TerraChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()), true);
+        source = new TerraBiomeSource(biomeRegistry, true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings(), true);
     }
 
     /** vanilla's biomes plus stand-ins for Terralith and BOP (their ids, so the surface rules by id are exercised) and some unknown modded ones */
@@ -69,9 +64,9 @@ class ColumnParityTest {
     }
 
     static Registry<Biome> moddedBiomes(boolean extras) {
-        HolderLookup.RegistryLookup<Biome> vanilla = VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME);
+        HolderLookup.RegistryLookup<Biome> vanilla = VanillaRegistries.createWorldLookup().lookupOrThrow(Registries.BIOME);
         MappedRegistry<Biome> registry = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
-        vanilla.listElements().forEach(h -> registry.register(h.key(), h.value(), Lifecycle.stable()));
+        vanilla.listElements().forEach(h -> registry.register(h.key(), h.value(), RegistrationInfo.BUILT_IN));
         String[] terralith = {"glacial_chasm", "ice_marsh", "frozen_cliffs", "wintry_forest", "wintry_lowlands", "siberian_grove", "siberian_taiga",
                 "snowy_maple_forest", "snowy_shield", "snowy_cherry_grove", "birch_taiga", "alpine_grove", "alpine_highlands", "shield", "shield_clearing",
                 "valley_clearing", "highlands", "forested_highlands", "temperate_highlands", "steppe", "emerald_peaks", "painted_mountains", "scarlet_mountains",
@@ -127,36 +122,22 @@ class ColumnParityTest {
         return registry;
     }
 
-    private static void add(MappedRegistry<Biome> registry, String ns, String path, float temperature, float downfall) {
+    static void add(MappedRegistry<Biome> registry, String ns, String path, float temperature, float downfall) {
         Biome biome = new Biome.BiomeBuilder()
                 .hasPrecipitation(true)
                 .temperature(temperature)
                 .downfall(downfall)
-                .specialEffects(new BiomeSpecialEffects.Builder().waterColor(4159204).waterFogColor(329011).fogColor(12638463).skyColor(7907327).build())
+                .specialEffects(new BiomeSpecialEffects.Builder().waterColor(4159204).build())
                 .mobSpawnSettings(MobSpawnSettings.EMPTY)
                 .generationSettings(BiomeGenerationSettings.EMPTY)
                 .build();
-        registry.register(ResourceKey.create(Registries.BIOME, new ResourceLocation(ns, path)), biome, Lifecycle.stable());
+        registry.register(ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(ns, path)), biome, RegistrationInfo.BUILT_IN);
     }
 
     /** a structure manager that knows no structures: no foundations to raise the ground */
-    static StructureManager noStructures() {
-        return new StructureManager(null, null, null) {
-            @Override
-            public List<StructureStart> startsForStructure(ChunkPos pos, Predicate<Structure> filter) {
-                return List.of();
-            }
-
-            @Override
-            public List<StructureStart> startsForStructure(SectionPos pos, Structure structure) {
-                return List.of();
-            }
-        };
-    }
-
     private static ProtoChunk realChunk(long seed, int cx, int cz) {
-        ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
-        generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
+        ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, biomeRegistry);
+        generator.fillTerrainChunk(chunk, List.of());
         generator.buildSurface(seed, chunk);
         // the cave entrances and mountain river tunnels/portals are part of what SeedGen shows
         if (com.ashfall.terrain.config.TerraConfig.generateCaves) carve(chunk, seed, true);
@@ -276,8 +257,8 @@ class ColumnParityTest {
                 for (int n = 0; n < 60; n++) {
                     int cx = pick.nextInt(5000) - 2500;
                     int cz = pick.nextInt(5000) - 2500;
-                    ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
-                    generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
+                    ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, biomeRegistry);
+                    generator.fillTerrainChunk(chunk, List.of());
                     generator.buildSurface(seed, chunk);
                     carve(chunk, seed, false);
                     generator.carveMountainRivers(chunk);
@@ -322,8 +303,8 @@ class ColumnParityTest {
             net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
             for (int cx = 38; cx <= 58; cx += 2) {
                 for (int cz = 194; cz <= 212; cz += 2) {
-                    ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
-                    generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
+                    ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, biomeRegistry);
+                    generator.fillTerrainChunk(chunk, List.of());
                     generator.buildSurface(seed, chunk);
                     carve(chunk, seed, false);
                     generator.carveMountainRivers(chunk);

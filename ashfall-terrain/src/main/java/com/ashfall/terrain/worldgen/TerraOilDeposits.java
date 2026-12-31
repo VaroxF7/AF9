@@ -1,7 +1,7 @@
 package com.ashfall.terrain.worldgen;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -9,7 +9,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +24,7 @@ import java.util.List;
  * Without GregTech (no {@code gtceu:oil} block) nothing is placed.
  */
 final class TerraOilDeposits {
-    private static final ResourceLocation OIL_ID = new ResourceLocation("gtceu", "oil");
+    private static final Identifier OIL_ID = Identifier.fromNamespaceAndPath("gtceu", "oil");
     private static final int MIN_Y = -52;
     private static final int MAX_Y = 28;
 
@@ -33,11 +33,11 @@ final class TerraOilDeposits {
     /** One deposit per about {@code 1 / chance} chunks. */
     static void populateChunk(WorldGenLevel level, ChunkPos chunkPos, RandomSource rand, int chance, boolean structureHere) {
         if (structureHere || rand.nextInt(chance) != 0) return;
-        Block oil = ForgeRegistries.BLOCKS.getValue(OIL_ID);
+        Block oil = BuiltInRegistries.BLOCK.getValue(OIL_ID);
         if (oil == null || oil == Blocks.AIR) return;
         BlockState oilState = oil.defaultBlockState();
 
-        int minY = Math.max(MIN_Y, level.getMinBuildHeight() + 6);
+        int minY = Math.max(MIN_Y, level.getMinY() + 6);
         int cx = chunkPos.getMinBlockX() + 5 + rand.nextInt(6);
         int cz = chunkPos.getMinBlockZ() + 5 + rand.nextInt(6);
         int cy = minY + rand.nextInt(MAX_Y - minY + 1);

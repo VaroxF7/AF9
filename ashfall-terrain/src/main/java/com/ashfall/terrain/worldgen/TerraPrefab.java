@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.level.block.BaseCoralPlantTypeBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -97,15 +98,15 @@ final class TerraPrefab implements TerraRockSource {
     }
 
     private static TerraPrefab read(String name, CompoundTag tag) {
-        int width = tag.getShort("Width") & 0xFFFF, height = tag.getShort("Height") & 0xFFFF, length = tag.getShort("Length") & 0xFFFF;
-        int[] offset = tag.getIntArray("Offset");
+        int width = tag.getShortOr("Width", (short) 0) & 0xFFFF, height = tag.getShortOr("Height", (short) 0) & 0xFFFF, length = tag.getShortOr("Length", (short) 0) & 0xFFFF;
+        int[] offset = tag.getIntArray("Offset").orElseGet(() -> new int[0]);
         int ground = offset.length == 3 ? Math.max(0, Math.min(height, -offset[1])) : 0;
-        CompoundTag palette = tag.getCompound("Palette");
-        BlockState[] plain = new BlockState[palette.getAllKeys().stream().mapToInt(palette::getInt).max().orElse(0) + 1];
-        for (String key : palette.getAllKeys()) plain[palette.getInt(key)] = state(key);
+        CompoundTag palette = tag.getCompoundOrEmpty("Palette");
+        BlockState[] plain = new BlockState[palette.keySet().stream().mapToInt(key -> palette.getIntOr(key, 0)).max().orElse(0) + 1];
+        for (String key : palette.keySet()) plain[palette.getIntOr(key, 0)] = state(key);
         if (plain[0] != null && !plain[0].isAir()) throw new IllegalStateException("Prefab " + name + ": the first entry of the palette must be air");
         short[] cells = new short[width * length * height];
-        byte[] data = tag.getByteArray("BlockData");
+        byte[] data = tag.getByteArray("BlockData").orElseThrow();
         int at = 0;
         for (int y = 0; y < height; y++) {
             for (int z = 0; z < length; z++) {
@@ -187,15 +188,16 @@ final class TerraPrefab implements TerraRockSource {
 
     /** The state a schematic names. Where Terra's blocks are not registered (unit tests) the game's nearest stone stands in for them. */
     static BlockState state(String text) {
+        if (text.equals("minecraft:grass")) text = "minecraft:short_grass"; // its name since 1.20.3; the pictures keep the old one
         try {
-            return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text, false).blockState();
+            return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, false).blockState();
         } catch (CommandSyntaxException e) {
             if (!text.startsWith("ashfall_terrain:")) throw new IllegalStateException("A prefab names a block that does not exist: " + text, e);
             if (text.contains("tuft")) return Blocks.DEAD_BUSH.defaultBlockState();
             if (!text.contains("rock")) return Blocks.STONE.defaultBlockState();
             try {
                 String stone = text.startsWith("ashfall_terrain:pale") ? "minecraft:sandstone" : "minecraft:red_sandstone";
-                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), text.replaceFirst("ashfall_terrain:\\w*?rock(?=_|\\[|$)", stone), false).blockState();
+                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text.replaceFirst("ashfall_terrain:\\w*?rock(?=_|\\[|$)", stone), false).blockState();
             } catch (CommandSyntaxException again) {
                 throw new IllegalStateException("A prefab names a block that does not exist: " + text, again);
             }
@@ -206,7 +208,7 @@ final class TerraPrefab implements TerraRockSource {
     static TerraPrefab load(String name) {
         try (InputStream in = TerraPrefab.class.getResourceAsStream("/data/ashfall_terrain/prefabs/" + name + ".schem")) {
             if (in == null) throw new IllegalStateException("Prefab " + name + " is missing");
-            return read(name, NbtIo.readCompressed(in));
+            return read(name, NbtIo.readCompressed(in, NbtAccounter.unlimitedHeap()));
         } catch (IOException e) {
             throw new UncheckedIOException("Prefab " + name + " cannot be read", e);
         }

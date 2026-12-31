@@ -8,6 +8,7 @@ import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
@@ -51,18 +52,13 @@ class SubterraneanBeardifierTest {
                 .temperature(0.8f)
                 .downfall(0.4f)
                 .specialEffects(new BiomeSpecialEffects.Builder()
-                        .fogColor(0).waterColor(0).waterFogColor(0).skyColor(0).build())
+                        .waterColor(0).build())
                 .mobSpawnSettings(MobSpawnSettings.EMPTY)
                 .generationSettings(BiomeGenerationSettings.EMPTY)
                 .build();
-        biomeRegistry.register(Biomes.PLAINS, plains, Lifecycle.stable());
+        biomeRegistry.register(Biomes.PLAINS, plains, RegistrationInfo.BUILT_IN);
         biomeRegistry.freeze();
-        return new ProtoChunk(
-                new ChunkPos(0, 0),
-                UpgradeData.EMPTY,
-                LevelHeightAccessor.create(MIN_Y, HEIGHT),
-                biomeRegistry,
-                null);
+        return TestBootstrap.chunk(new ChunkPos(0, 0), MIN_Y, HEIGHT, biomeRegistry);
     }
 
     @Test
@@ -71,17 +67,17 @@ class SubterraneanBeardifierTest {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
-                chunk.setBlockState(p.set(lx, -64, lz), Blocks.BEDROCK.defaultBlockState(), false);
+                chunk.setBlockState(p.set(lx, -64, lz), Blocks.BEDROCK.defaultBlockState(), 0);
                 for (int y = -63; y <= 72; y++) {
                     if (y >= -56 && y <= -52) {
-                        chunk.setBlockState(p.set(lx, y, lz), Blocks.LAVA.defaultBlockState(), false);
+                        chunk.setBlockState(p.set(lx, y, lz), Blocks.LAVA.defaultBlockState(), 0);
                     } else if (y == -48) {
-                        chunk.setBlockState(p.set(lx, y, lz), Blocks.WATER.defaultBlockState(), false);
+                        chunk.setBlockState(p.set(lx, y, lz), Blocks.WATER.defaultBlockState(), 0);
                     } else {
                         chunk.setBlockState(
                                 p.set(lx, y, lz),
                                 (y < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState(),
-                                false);
+                                0);
                     }
                 }
             }
@@ -92,7 +88,7 @@ class SubterraneanBeardifierTest {
         rigids.add(new Beardifier.Rigid(cityRoom, TerrainAdjustment.BEARD_BOX, 0));
 
         SubterraneanBeardifier.Context ctx = new SubterraneanBeardifier.Context(
-                new Beardifier(rigids.iterator(), new ObjectArrayList<JigsawJunction>().iterator()),
+                new SubterraneanBeardifier.Beard(rigids, List.of()),
                 List.of(new SubterraneanBeardifier.ClearBox(
                         cityRoom.minX(), cityRoom.maxX(), cityRoom.minY(), cityRoom.maxY(),
                         cityRoom.minZ(), cityRoom.maxZ())),
@@ -122,7 +118,7 @@ class SubterraneanBeardifierTest {
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 for (int y = -63; y <= 70; y++) {
-                    chunk.setBlockState(p.set(lx, y, lz), Blocks.DEEPSLATE.defaultBlockState(), false);
+                    chunk.setBlockState(p.set(lx, y, lz), Blocks.DEEPSLATE.defaultBlockState(), 0);
                 }
             }
         }
@@ -134,7 +130,7 @@ class SubterraneanBeardifierTest {
         rigids.add(new Beardifier.Rigid(upperBridge, TerrainAdjustment.BEARD_BOX, 0));
 
         SubterraneanBeardifier.Context ctx = new SubterraneanBeardifier.Context(
-                new Beardifier(rigids.iterator(), new ObjectArrayList<JigsawJunction>().iterator()),
+                new SubterraneanBeardifier.Beard(rigids, List.of()),
                 List.of(
                         new SubterraneanBeardifier.ClearBox(
                                 street.minX(), street.maxX(), street.minY(), street.maxY(),

@@ -1,5 +1,7 @@
 package com.ashfall.terrain;
 
+import net.minecraft.resources.ResourceKey;
+import com.ashfall.terrain.registry.Props;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -9,12 +11,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.block.FrostPlumeBlock;
 import com.ashfall.terrain.block.GlowCrystalBlock;
 import com.ashfall.terrain.block.HangingIceBlock;
@@ -48,67 +51,67 @@ public final class TerraIceCaveBlocks {
     public static final RegistryObject<Block> LAKE_ICE = block("lake_ice", () -> new HalfTransparentBlock(ice(MapColor.COLOR_BLUE).friction(0.98F).noOcclusion()
             .isRedstoneConductor((s, l, p) -> false)));
     /** Hoar frost and packed snow. */
-    public static final RegistryObject<Block> RIME = block("rime", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.4F)
-            .sound(SoundType.SNOW)));
+    public static final RegistryObject<Block> RIME = block("rime", () -> new Block(Props.of().mapColor(MapColor.SNOW).strength(0.4F)
+            .sound(BlockSoundSets.SNOW)));
     public static final RegistryObject<Block> FROSTROCK = block("frostrock", () -> new IceEdgedBlock(rock(), TerraIceCaveBlocks::edgeOf));
     /** Frostrock with frost in its cracks, for the last blocks before the ice. */
     public static final RegistryObject<Block> RIMED_FROSTROCK = block("rimed_frostrock", () -> new IceEdgedBlock(rock(), TerraIceCaveBlocks::edgeOf));
     /** Pebbles frozen into grit: the ground a glacier slides over. */
-    public static final RegistryObject<Block> GLACIAL_TILL = block("glacial_till", () -> new IceEdgedBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.COLOR_GRAY).strength(0.7F).sound(SoundType.GRAVEL), TerraIceCaveBlocks::edgeOf));
+    public static final RegistryObject<Block> GLACIAL_TILL = block("glacial_till", () -> new IceEdgedBlock(Props.of()
+            .mapColor(MapColor.COLOR_GRAY).strength(0.7F).sound(BlockSoundSets.GRAVEL), TerraIceCaveBlocks::edgeOf));
     /** Light {@value #BIG_GLOW}: sits behind thin ice and shines through the gaps. */
     public static final RegistryObject<Block> GLOW_ICE = block("glow_ice", () -> new Block(ice(MapColor.DIAMOND).lightLevel(s -> BIG_GLOW)));
 
     public static final RegistryObject<Block> GLACIER_ICE_SLAB = block("glacier_ice_slab", () -> new SlabBlock(ice(MapColor.ICE)));
     public static final RegistryObject<Block> DEEP_ICE_SLAB = block("deep_ice_slab", () -> new SlabBlock(ice(MapColor.COLOR_CYAN)));
-    public static final RegistryObject<Block> RIME_SLAB = block("rime_slab", () -> new SlabBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW)
-            .strength(0.4F).sound(SoundType.SNOW)));
+    public static final RegistryObject<Block> RIME_SLAB = block("rime_slab", () -> new SlabBlock(Props.of().mapColor(MapColor.SNOW)
+            .strength(0.4F).sound(BlockSoundSets.SNOW)));
     public static final RegistryObject<Block> FROSTROCK_SLAB = block("frostrock_slab", () -> new SlabBlock(rock()));
 
     // ---- growths
 
     /** Glowing crystals in three sizes; they grow on any sturdy face. */
     public static final RegistryObject<Block> GLOW_CRYSTAL = block("glow_ice_crystal", () -> new GlowCrystalBlock(15, 2, 14,
-            crystal(BIG_GLOW, SoundType.AMETHYST_CLUSTER)));
+            crystal(BIG_GLOW, BlockSoundSets.AMETHYST_CLUSTER)));
     public static final RegistryObject<Block> SMALL_CRYSTAL = block("small_glow_ice_crystal", () -> new GlowCrystalBlock(10, 3, 28,
-            crystal(MIDDLE_GLOW, SoundType.MEDIUM_AMETHYST_BUD)));
+            crystal(MIDDLE_GLOW, BlockSoundSets.MEDIUM_AMETHYST_BUD)));
     public static final RegistryObject<Block> CRYSTAL_SHARDS = block("glow_ice_shards", () -> new GlowCrystalBlock(5, 4, 60,
-            crystal(FAINT_GLOW, SoundType.SMALL_AMETHYST_BUD)));
+            crystal(FAINT_GLOW, BlockSoundSets.SMALL_AMETHYST_BUD)));
     /** Bent stalks with glowing bulbs, light 7 (the id is from its first look, small bells). */
     public static final RegistryObject<Block> GLOW_SPROUT = block("glimmerbell", () -> new IcePlantBlock(plant(7), 13.0D));
     public static final RegistryObject<Block> FROST_PLUME = block("frost_plume", () -> new FrostPlumeBlock(plant(0)));
     public static final RegistryObject<Block> ROSE_PLUME = block("rose_plume", () -> new FrostPlumeBlock(plant(0)));
     /** A low fan of hoar frost. */
     public static final RegistryObject<Block> FROST_FEATHER = block("frost_fern", () -> new IcePlantBlock(plant(0), 8.0D));
-    public static final RegistryObject<Block> FROZEN_SHRUB = block("frozen_shrub", () -> new IcePlantBlock(plant(0).sound(SoundType.AZALEA), 15.0D));
+    public static final RegistryObject<Block> FROZEN_SHRUB = block("frozen_shrub", () -> new IcePlantBlock(plant(0).sound(BlockSoundSets.AZALEA), 15.0D));
     /** An ice stalagmite, stacked by dripping water. */
-    public static final RegistryObject<Block> ICE_STUMP = block("ice_stump", () -> new IcePlantBlock(BlockBehaviour.Properties.of().mapColor(MapColor.ICE)
-            .strength(0.5F).sound(SoundType.GLASS).noOcclusion().pushReaction(PushReaction.DESTROY), 16.0D));
+    public static final RegistryObject<Block> ICE_STUMP = block("ice_stump", () -> new IcePlantBlock(Props.of().mapColor(MapColor.ICE)
+            .strength(0.5F).sound(BlockSoundSets.GLASS).noOcclusion().pushReaction(PushReaction.POPPED), 16.0D));
     public static final RegistryObject<Block> ICICLE_CURTAIN = block("icicle_curtain", () -> new HangingIceBlock(plant(0)));
     /** Long violet strands of frost under bare rock. */
     public static final RegistryObject<Block> FROSTBEARD = block("frostbeard", () -> new HangingIceBlock(plant(0)));
 
     private static BlockBehaviour.Properties ice(MapColor colour) {
-        return BlockBehaviour.Properties.of().mapColor(colour).strength(0.6F).sound(SoundType.GLASS);
+        return Props.of().mapColor(colour).strength(0.6F).sound(BlockSoundSets.GLASS);
     }
 
     private static BlockBehaviour.Properties rock() {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(1.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE);
+        return Props.of().mapColor(MapColor.COLOR_BLACK).strength(1.5F, 6.0F).requiresCorrectToolForDrops().sound(BlockSoundSets.DEEPSLATE);
     }
 
-    private static BlockBehaviour.Properties crystal(int light, SoundType sound) {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.DIAMOND).forceSolidOn().noOcclusion().sound(sound).strength(1.0F).lightLevel(s -> light)
-                .pushReaction(PushReaction.DESTROY);
+    private static BlockBehaviour.Properties crystal(int light, ResourceKey<BlockSoundSet> sound) {
+        return Props.of().mapColor(MapColor.DIAMOND).forceSolidOn().noOcclusion().sound(sound).strength(1.0F).lightLevel(s -> light)
+                .pushReaction(PushReaction.POPPED);
     }
 
     private static BlockBehaviour.Properties plant(int light) {
-        return BlockBehaviour.Properties.of().mapColor(MapColor.ICE).noCollission().instabreak().sound(SoundType.GLASS).lightLevel(s -> light)
-                .pushReaction(PushReaction.DESTROY);
+        return Props.of().mapColor(MapColor.ICE).noCollision().instabreak().sound(BlockSoundSets.GLASS).lightLevel(s -> light)
+                .pushReaction(PushReaction.POPPED);
     }
 
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {
         RegistryObject<Block> block = TerraBlocks.BLOCKS.register(name, make);
-        ITEMS.add(TerraBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())));
+        ITEMS.add(TerraBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), Props.blockItem())));
         return block;
     }
 

@@ -34,7 +34,7 @@ class GpuHeightPrefetchTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
-        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
     }
 
     @Test

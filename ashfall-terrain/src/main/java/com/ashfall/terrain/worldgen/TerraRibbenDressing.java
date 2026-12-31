@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraRibbenBlocks;
 import com.ashfall.terrain.block.FrostPlumeBlock;
 import com.ashfall.terrain.block.HangingIceBlock;
@@ -33,7 +33,7 @@ final class TerraRibbenDressing {
 
     private final WorldGenLevel level;
     private final ChunkPos chunk;
-    private final ChunkAccess access;
+    private final TerraBiomeSource biomes;
     private final List<BoundingBox> built;
     private final NoiseGenerator n;
     private final Holder<Biome> biome;
@@ -42,10 +42,10 @@ final class TerraRibbenDressing {
     private float patch, field;
     private long hash;
 
-    private TerraRibbenDressing(WorldGenLevel level, ChunkPos chunk, ChunkAccess access, TerraBiomeSource biomes, Holder<Biome> biome) {
+    private TerraRibbenDressing(WorldGenLevel level, ChunkPos chunk, TerraBiomeSource biomes, Holder<Biome> biome) {
         this.level = level;
         this.chunk = chunk;
-        this.access = access;
+        this.biomes = biomes;
         this.built = TerraRibbenCaverns.pieces(level, chunk);
         this.n = biomes.getTerrainNoise();
         this.seed = biomes.seedValue();
@@ -68,9 +68,9 @@ final class TerraRibbenDressing {
 
     static void populateChunk(WorldGenLevel level, ChunkPos chunk, TerraBiomeSource biomes) {
         Holder<Biome> biome = biomes.ribbenCaves().orElse(null);
-        ChunkAccess access = biome == null || !TerraRibbenBlocks.GRASS.isPresent() ? null : TerraSections.chunkAt(level, chunk.x, chunk.z);
+        ChunkAccess access = biome == null || !TerraRibbenBlocks.GRASS.isPresent() ? null : TerraSections.chunkAt(level, chunk.x(), chunk.z());
         if (access == null) return;
-        TerraRibbenDressing d = new TerraRibbenDressing(level, chunk, access, biomes, biome);
+        TerraRibbenDressing d = new TerraRibbenDressing(level, chunk, biomes, biome);
         LevelChunkSection[] sections = access.getSections();
         boolean[] here = new boolean[sections.length];
         boolean any = false;
@@ -80,8 +80,8 @@ final class TerraRibbenDressing {
         for (int pass = 0; pass < 3; pass++) {
             for (int i = 0; i < sections.length; i++) {
                 if (!here[i]) continue;
-                int from = Math.max(access.getMinBuildHeight() + 5, access.getMinBuildHeight() + (i << 4));
-                for (int y = from; y < access.getMinBuildHeight() + (i << 4) + 16; y++) {
+                int from = Math.max(access.getMinY() + 5, access.getMinY() + (i << 4));
+                for (int y = from; y < access.getMinY() + (i << 4) + 16; y++) {
                     for (int k = 0; k < 256; k++) d.cell(pass, chunk.getMinBlockX() + (k & 15), y, chunk.getMinBlockZ() + (k >> 4));
                 }
             }
@@ -93,7 +93,7 @@ final class TerraRibbenDressing {
     }
 
     private boolean mine(int x, int z) {
-        return x >> 4 == this.chunk.x && z >> 4 == this.chunk.z;
+        return x >> 4 == this.chunk.x() && z >> 4 == this.chunk.z();
     }
 
     private boolean free(int x, int y, int z) {
@@ -116,7 +116,7 @@ final class TerraRibbenDressing {
         if (!get(x, y, z).isAir()) return;
         BlockState below = get(x, y - 1, z), above = get(x, y + 1, z);
         boolean floor = rock(below), roof = rock(above);
-        if (this.access.getNoiseBiome(x >> 2, y >> 2, z >> 2) != this.biome) return;
+        if (this.biomes.cellBiomeAt(x, y, z) != this.biome) return;
         this.hash = TerraIceSystem.hash(this.seed ^ 0x5249424245L, x, y, z);
         if (pass == 0) {
             if (roll(1) < 0.0045f) shard(x, y, z);

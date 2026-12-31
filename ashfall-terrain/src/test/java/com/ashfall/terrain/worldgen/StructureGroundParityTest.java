@@ -45,8 +45,8 @@ class StructureGroundParityTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         biomeRegistry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(biomeRegistry.asLookup(), true);
-        generator = new TerraChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()), true);
+        source = new TerraBiomeSource(biomeRegistry, true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings(), true);
     }
 
     /** a village of padded plateau boxes around (cx, cz) at a floor above or below the natural ground, a mansion-like beard box and a junction next to it */
@@ -66,7 +66,7 @@ class StructureGroundParityTest {
     }
 
     private static ProtoChunk realChunk(long seed, int cx, int cz, List<FootprintRegion> regions, boolean caves) {
-        ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
+        ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, biomeRegistry);
         generator.fillTerrainChunk(chunk, regions);
         generator.buildSurface(seed, regions, chunk);
         TerraChunkGenerator.StructureGround ground = generator.structureGround(chunk.getPos(), regions);

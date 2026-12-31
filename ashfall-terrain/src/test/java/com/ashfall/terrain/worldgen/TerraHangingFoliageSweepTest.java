@@ -43,7 +43,7 @@ class TerraHangingFoliageSweepTest {
 
     @SuppressWarnings("deprecation")
     private static void bindTag(Block block, TagKey<Block> tag) {
-        block.builtInRegistryHolder().bindTags(List.of(tag));
+        TestBootstrap.bindTag(block, tag);
     }
 
     private static final class MapWorld {
@@ -60,8 +60,8 @@ class TerraHangingFoliageSweepTest {
                             blocks.put(((BlockPos) args[0]).asLong(), (BlockState) args[1]);
                             yield true;
                         }
-                        case "getMinBuildHeight", "m_141937_" -> -64;
-                        case "getMaxBuildHeight", "m_151558_" -> 320;
+                        case "getMinY" -> -64;
+                        case "getMaxY" -> 320 - 1;
                         default -> throw new UnsupportedOperationException(method.getName());
                     }
             );

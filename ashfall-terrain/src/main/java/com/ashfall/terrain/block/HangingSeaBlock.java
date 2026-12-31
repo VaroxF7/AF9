@@ -1,5 +1,8 @@
 package com.ashfall.terrain.block;
 
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -38,20 +41,20 @@ public class HangingSeaBlock extends HangingIceBlock implements LiquidBlockConta
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction from, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
-        BlockState next = super.updateShape(state, from, neighbour, level, pos, neighbourPos);
-        level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction from, BlockPos neighbourPos, BlockState neighbour, RandomSource random) {
+        BlockState next = super.updateShape(state, level, ticks, pos, from, neighbourPos, neighbour, random);
+        ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         return next.isAir() ? Blocks.WATER.defaultBlockState() : next;
     }
 
     @Override
     @SuppressWarnings("deprecation")
     public FluidState getFluidState(BlockState state) {
-        return Fluids.WATER.getSource(false);
+        return Fluids.WATER.getSource();
     }
 
     @Override
-    public boolean canPlaceLiquid(BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+    public boolean canPlaceLiquid(LivingEntity user, BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
         return false;
     }
 

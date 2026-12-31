@@ -37,7 +37,7 @@ class GpuConcurrentSourcesTest {
         int sources = 9, threads = 4, rounds = 12;
         List<TerraBiomeSource> list = new ArrayList<>();
         for (int i = 0; i < sources; i++) {
-            TerraBiomeSource s = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+            TerraBiomeSource s = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
             s.initForSeed(5807981371709050635L);
             list.add(s);
         }

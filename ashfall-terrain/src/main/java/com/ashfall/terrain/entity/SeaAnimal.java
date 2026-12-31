@@ -1,5 +1,6 @@
 package com.ashfall.terrain.entity;
 
+import com.ashfall.terrain.util.GameMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -16,9 +17,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -66,8 +67,7 @@ public class SeaAnimal extends WaterAnimal {
         super(type, level);
         this.traits = traits;
         this.sinceAir = traits.airEvery > 0 ? this.random.nextInt(traits.airEvery) : 0;
-        if (traits.way == Way.CRAWL) setMaxUpStep(1.25F);
-        this.lookControl = new LookControl(this) { // it looks where it swims; the usual one levels the head again every tick
+        this.lookControl = new StandardLookControl(this) { // it looks where it swims; the usual one levels the head again every tick
             @Override
             public void tick() {}
         };
@@ -80,14 +80,14 @@ public class SeaAnimal extends WaterAnimal {
 
     public static AttributeSupplier.Builder attributes(Traits t) {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, t.health).add(Attributes.MOVEMENT_SPEED, t.speed).add(Attributes.ATTACK_DAMAGE, t.bite)
-                .add(Attributes.FOLLOW_RANGE, 24.0D).add(Attributes.KNOCKBACK_RESISTANCE, t.length > 6.0F ? 1.0D : t.length > 2.5F ? 0.6D : 0.0D);
+                .add(Attributes.FOLLOW_RANGE, 24.0D).add(Attributes.STEP_HEIGHT, t.way == Way.CRAWL ? 1.25D : 0.6D).add(Attributes.KNOCKBACK_RESISTANCE, t.length > 6.0F ? 1.0D : t.length > 2.5F ? 0.6D : 0.0D);
     }
 
     // ------------------------------------------------------------------ moving
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
         if (this.traits.airEvery > 0) this.sinceAir++;
         if (this.sinceBite > 0) this.sinceBite--;
         if (!isInWater() || this.leaping) return;
@@ -105,7 +105,7 @@ public class SeaAnimal extends WaterAnimal {
             this.patience = 20;
             if (this.sinceBite == 0 && getBoundingBox().inflate(0.9D).intersects(foe.getBoundingBox())) {
                 this.sinceBite = 25;
-                doHurtTarget(foe);
+                doHurtTarget(level, foe);
             }
         } else if (breathe()) {
             // on the way up
@@ -146,7 +146,7 @@ public class SeaAnimal extends WaterAnimal {
             this.heading = null;
             this.leaping = true;
             setDeltaMovement(look.x * 0.42D, 1.02D, look.z * 0.42D);
-            this.hasImpulse = true;
+            this.needsSync = true;
         }
         return this.rising;
     }
@@ -199,9 +199,9 @@ public class SeaAnimal extends WaterAnimal {
         if (top - bottom < room + 1) return Integer.MIN_VALUE;
         if (this.traits.floor) return Math.min(bottom + 1 + this.random.nextInt(3), top - room);
         int sea = level().getSeaLevel(), high = Math.min(top - room, sea - this.traits.shallow - room), low = Math.max(bottom + 2 + room / 2, sea - this.traits.deep);
-        if (high < low) return Mth.clamp((high + low) / 2, bottom + 1, Math.max(bottom + 1, top - room));
+        if (high < low) return GameMath.clamp((high + low) / 2, bottom + 1, Math.max(bottom + 1, top - room));
         // most swim within reach of where they are, so that they do not saw up and down
-        return Mth.clamp(y + Mth.floor(this.random.nextGaussian() * 5.0D), low, high);
+        return GameMath.clamp(y + Mth.floor(this.random.nextGaussian() * 5.0D), low, high);
     }
 
     private boolean water(int x, int y, int z) {
@@ -235,7 +235,7 @@ public class SeaAnimal extends WaterAnimal {
         double dx = this.heading.x - getX(), dy = this.heading.y - getY(), dz = this.heading.z - getZ(), flat = Math.sqrt(dx * dx + dz * dz);
         boolean crawl = this.traits.way == Way.CRAWL;
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F + (crawl ? 90.0F : 0.0F); // crabs walk sideways
-        float pitch = crawl ? 0.0F : Mth.clamp((float) (-Mth.atan2(dy, flat) * Mth.RAD_TO_DEG), -38.0F, 38.0F);
+        float pitch = crawl ? 0.0F : GameMath.clamp((float) (-Mth.atan2(dy, flat) * Mth.RAD_TO_DEG), -38.0F, 38.0F);
         float turn = this.traits.turn * hurry;
         setYRot(Mth.approachDegrees(getYRot(), yaw, turn));
         setXRot(Mth.approachDegrees(getXRot(), pitch, turn * 0.6F));
@@ -307,13 +307,13 @@ public class SeaAnimal extends WaterAnimal {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide) return;
+        if (!level().isClientSide()) return;
         this.beatBefore = this.beat;
         this.bendBefore = this.bend;
         float pace = (float) position().subtract(this.xo, this.yo, this.zo).length();
-        this.effort = Mth.lerp(0.1F, this.effort, Mth.clamp(pace / this.traits.speed, 0.0F, 2.2F));
+        this.effort = Mth.lerp(0.1F, this.effort, GameMath.clamp(pace / this.traits.speed, 0.0F, 2.2F));
         this.beat += (0.35F + 0.65F * this.effort) / (2.2F + this.traits.length * 1.1F);
-        this.bend = Mth.lerp(0.08F, this.bend, Mth.clamp(Mth.wrapDegrees(getYRot() - this.yRotO) / Math.max(0.5F, this.traits.turn), -1.0F, 1.0F));
+        this.bend = Mth.lerp(0.08F, this.bend, GameMath.clamp(Mth.wrapDegrees(getYRot() - this.yRotO) / Math.max(0.5F, this.traits.turn), -1.0F, 1.0F));
     }
 
     // ------------------------------------------------------------------ everything else
@@ -325,28 +325,27 @@ public class SeaAnimal extends WaterAnimal {
     }
 
     private void sting(LivingEntity victim) {
-        if (!level().isClientSide && isAlive() && victim.hurt(damageSources().mobAttack(this), this.traits.sting)) {
+        if (level() instanceof ServerLevel server && isAlive() && victim.hurtServer(server, damageSources().mobAttack(this), this.traits.sting)) {
             victim.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0), this);
         }
     }
 
     /** A ray keeps its sting for whoever hits it from close by. */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        boolean hurt = super.hurt(source, amount);
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && this.traits.way == Way.GLIDE && this.traits.sting > 0.0F && source.getDirectEntity() instanceof LivingEntity attacker && distanceToSqr(attacker) < 9.0D) sting(attacker);
-        if (hurt && !level().isClientSide) this.heading = null;
+        if (hurt) this.heading = null;
         return hurt;
     }
 
     @Override
-    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+    public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
         return false;
     }
 
-    /** The big ones are far longer than their hit box. */
-    @Override
-    public AABB getBoundingBoxForCulling() {
+    /** For the renderer: the big ones are far longer than their hit box. */
+    public AABB sightBox() {
         return getBoundingBox().inflate(this.traits.length * 0.6D);
     }
 

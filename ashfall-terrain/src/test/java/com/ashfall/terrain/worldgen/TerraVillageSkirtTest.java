@@ -43,8 +43,8 @@ class TerraVillageSkirtTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         biomeRegistry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(biomeRegistry.asLookup(), true);
-        generator = new TerraChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()), true);
+        source = new TerraBiomeSource(biomeRegistry, true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings(), true);
     }
 
     /** Surface height in eighths of a block: a full block counts 8, each sand layer one more. */
@@ -70,7 +70,7 @@ class TerraVillageSkirtTest {
             ChunkPos centre = new ChunkPos(pick.nextInt(8000) - 4000, pick.nextInt(8000) - 4000);
             int cx = centre.getMiddleBlockX();
             int cz = centre.getMiddleBlockZ();
-            String biome = source.getBiomeAtBlock(cx, cz).unwrapKey().map(k -> k.location().getPath()).orElse("");
+            String biome = source.getBiomeAtBlock(cx, cz).unwrapKey().map(k -> k.identifier().getPath()).orElse("");
             if (!biome.equals("snowy_plains")) continue;
             int natural = source.heightAt(cx, cz, SEA);
             if (natural < SEA + 6 || natural > 120) continue;
@@ -81,8 +81,8 @@ class TerraVillageSkirtTest {
             ProtoChunk[][] grid = new ProtoChunk[3][3];
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
-                    ChunkPos pos = new ChunkPos(centre.x + dx, centre.z + dz);
-                    ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
+                    ChunkPos pos = new ChunkPos(centre.x() + dx, centre.z() + dz);
+                    ProtoChunk chunk = TestBootstrap.chunk(pos, MIN_Y, HEIGHT, biomeRegistry);
                     generator.fillTerrainChunk(chunk, regions);
                     generator.buildSurface(seed, regions, chunk);
                     grid[dx + 1][dz + 1] = chunk;

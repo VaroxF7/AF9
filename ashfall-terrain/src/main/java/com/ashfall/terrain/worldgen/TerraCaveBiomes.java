@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -102,9 +103,9 @@ public final class TerraCaveBiomes {
     private static final BlockState[] YELLOW_BANDS = {SANDSTONE, SANDSTONE, SMOOTH_SANDSTONE, SANDSTONE, SANDSTONE, SMOOTH_SANDSTONE, SANDSTONE,
             SMOOTH_SANDSTONE, SANDSTONE, RED_SANDSTONE, SANDSTONE, SMOOTH_RED_SANDSTONE};
     private static final BlockState[] RED_BANDS = {RED_SANDSTONE, RED_SANDSTONE, SMOOTH_RED_SANDSTONE, Blocks.TERRACOTTA.defaultBlockState(),
-            RED_SANDSTONE, Blocks.ORANGE_TERRACOTTA.defaultBlockState(), SMOOTH_RED_SANDSTONE, Blocks.RED_TERRACOTTA.defaultBlockState(), RED_SANDSTONE,
-            Blocks.YELLOW_TERRACOTTA.defaultBlockState(), Blocks.TERRACOTTA.defaultBlockState(), Blocks.BROWN_TERRACOTTA.defaultBlockState(),
-            Blocks.ORANGE_TERRACOTTA.defaultBlockState(), Blocks.WHITE_TERRACOTTA.defaultBlockState()};
+            RED_SANDSTONE, Blocks.DYED_TERRACOTTA.orange().defaultBlockState(), SMOOTH_RED_SANDSTONE, Blocks.DYED_TERRACOTTA.red().defaultBlockState(), RED_SANDSTONE,
+            Blocks.DYED_TERRACOTTA.yellow().defaultBlockState(), Blocks.TERRACOTTA.defaultBlockState(), Blocks.DYED_TERRACOTTA.brown().defaultBlockState(),
+            Blocks.DYED_TERRACOTTA.orange().defaultBlockState(), Blocks.DYED_TERRACOTTA.white().defaultBlockState()};
 
     private static final Direction[] DIRECTIONS = Direction.values();
 
@@ -145,8 +146,8 @@ public final class TerraCaveBiomes {
 
         /** @param rock null when the ordinary caves are left as they are */
         RegionKinds(WorldGenRegion region, ChunkPos center, TerraBiomeSource source, Holder<Biome> ice, Holder<Biome> sand, Holder<Biome> volcanic, TerraRockCaves rock) {
-            this.centerX = center.x;
-            this.centerZ = center.z;
+            this.centerX = center.x();
+            this.centerZ = center.z();
             this.source = source;
             this.ice = ice;
             this.sand = sand;
@@ -155,14 +156,14 @@ public final class TerraCaveBiomes {
             this.ribben = source.ribbenCaves().orElse(null);
             Holder<Biome> sulfur = this.sulfur = source.sulfurCaves().orElse(null);
             this.rock = rock;
-            ChunkAccess c = region.getChunk(center.x, center.z);
-            this.minSection = c.getMinSection();
+            ChunkAccess c = region.getChunk(center.x(), center.z());
+            this.minSection = c.getMinSectionY();
             this.sections = new boolean[c.getSectionsCount()];
             boolean found = false;
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
-                    if (!region.hasChunk(center.x + dx, center.z + dz)) continue;
-                    ChunkAccess chunk = region.getChunk(center.x + dx, center.z + dz);
+                    if (!region.hasChunk(center.x() + dx, center.z() + dz)) continue;
+                    ChunkAccess chunk = region.getChunk(center.x() + dx, center.z() + dz);
                     this.chunks[(dx + 1) * 3 + dz + 1] = chunk;
                     LevelChunkSection[] list = chunk.getSections();
                     for (int i = 0; i < list.length && i < this.sections.length; i++) {
@@ -199,7 +200,7 @@ public final class TerraCaveBiomes {
             if (dx < -1 || dx > 1 || dz < -1 || dz > 1) return NONE;
             ChunkAccess chunk = this.chunks[(dx + 1) * 3 + dz + 1];
             if (chunk == null) return NONE;
-            Holder<Biome> h = chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2);
+            Holder<Biome> h = this.source.cellBiomeAt(x, y, z);
             if (h == this.ice) return ICE;
             if (h == this.volcanic) return VOLCANIC;
             if (h == this.ribben) return h == null ? NONE : RIBBEN;
@@ -285,9 +286,9 @@ public final class TerraCaveBiomes {
 
         /** The dressing of every face (no decorations): what the chunk-order test compares. */
         void dress() {
-            int bottom = this.level.getMinBuildHeight() + TerraCaveField.FLOOR_MARGIN - 1;
+            int bottom = this.level.getMinY() + TerraCaveField.FLOOR_MARGIN - 1;
             int highest = 50 + MARGIN; // the ice, sand, volcanic and sulfur caves end at y=50 (the ice caverns bring their own skin); vibrant caverns and ordinary caves do not
-            int top = Math.min(this.rock == null ? highest : Math.max(highest, this.rock.highest()), this.level.getMaxBuildHeight() - 1);
+            int top = Math.min(this.rock == null ? highest : Math.max(highest, this.rock.highest()), this.level.getMaxY());
             for (int y = top; y >= bottom; y--) {
                 if (!this.kinds.sectionMayHold(y >> 4) && !this.kinds.sectionMayHold((y - 8) >> 4) && !this.kinds.sectionMayHold((y + 8) >> 4)) {
                     continue;
@@ -544,14 +545,14 @@ public final class TerraCaveBiomes {
                 if (f.face() == FLOOR && n3(x / 6.0f, y / 6.0f, z / 6.0f, 137) > 0.50f) {
                     if (h % 5 < 2) TerraSulfurCaverns.flame().ifPresent(s -> set(x, y, z, s));
                 } else if (group > 0.30f && h % 100 < (group - 0.30f) * 160) {
-                    Direction out = Direction.getNearest(x - f.x(), y - f.y(), z - f.z());
+                    Direction out = com.ashfall.terrain.util.GameMath.nearest(x - f.x(), y - f.y(), z - f.z());
                     TerraSulfurCaverns.crystal((group - 0.30f) * 1.3f + (h >>> 8 & 255) / 400f, out).ifPresent(s -> set(x, y, z, s));
                 }
             }
         }
 
         private boolean structureAt(int x, int y, int z) {
-            return this.structures != null && this.structures.hasAnyStructureAt(this.pos.set(x, y, z));
+            return this.structures != null && GameStructures.anyAt(this.structures, this.pos.set(x, y, z));
         }
 
         /** Water in the place of a floor block that everything around it keeps in; its bed is gravel. */

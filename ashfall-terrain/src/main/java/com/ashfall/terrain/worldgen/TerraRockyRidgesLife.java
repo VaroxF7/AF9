@@ -73,7 +73,7 @@ public final class TerraRockyRidgesLife {
                 BlockState fern = Blocks.FERN.defaultBlockState();
                 if (fern.canSurvive(level, p)) level.setBlock(p, fern, 2);
             } else {
-                BlockState grass = Blocks.GRASS.defaultBlockState();
+                BlockState grass = Blocks.SHORT_GRASS.defaultBlockState();
                 if (grass.canSurvive(level, p)) level.setBlock(p, grass, 2);
             }
         }

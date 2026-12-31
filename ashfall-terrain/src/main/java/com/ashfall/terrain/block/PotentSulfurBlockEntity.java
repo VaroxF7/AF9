@@ -1,9 +1,12 @@
 package com.ashfall.terrain.block;
 
+import com.ashfall.terrain.util.GameBlocks;
+import net.minecraft.core.particles.BubbleColumnUpParticleOptions;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -22,7 +25,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.ashfall.terrain.TerraSulfurBlocks;
 import com.ashfall.terrain.block.PotentSulfurBlock.Activity;
-import org.joml.Vector3f;
 
 /**
  * The gas and the geyser of {@link PotentSulfurBlock}, with the times and reach of Minecraft 26.2: a deeper pool rests longer and then throws its water higher and for longer.
@@ -36,7 +38,7 @@ public class PotentSulfurBlockEntity extends BlockEntity {
     private static final int[] REST = {15, 25, 35, 45}, REST_MORE = {15, 15, 15, 15}, ERUPTION = {1, 2, 3, 4};
     private static final int CHECK = 20;
     private static final int GAS_REACH = 3, NAUSEA = 80;
-    private static final DustParticleOptions GAS = new DustParticleOptions(new Vector3f(0.80F, 0.84F, 0.36F), 1.3F);
+    private static final DustParticleOptions GAS = new DustParticleOptions(0xCCD65C, 1.3F);
 
     /** ticks until the geyser changes from rest to eruption or back; 0 when no time has been set */
     private int ticksLeft;
@@ -88,7 +90,7 @@ public class PotentSulfurBlockEntity extends BlockEntity {
         if (this.ticksLeft > 1) return now == Activity.DRY ? Activity.BUBBLING : now;
         boolean erupt = this.ticksLeft == 1 && now == Activity.BUBBLING;
         int i = water - 1;
-        this.ticksLeft = 20 * (erupt ? ERUPTION[i] : REST[i]) + level.random.nextInt(20 * (erupt ? 1 : REST_MORE[i]) + 1) + 1;
+        this.ticksLeft = 20 * (erupt ? ERUPTION[i] : REST[i]) + level.getRandom().nextInt(20 * (erupt ? 1 : REST_MORE[i]) + 1) + 1;
         setChanged();
         return erupt ? Activity.ERUPTING : Activity.BUBBLING;
     }
@@ -96,7 +98,7 @@ public class PotentSulfurBlockEntity extends BlockEntity {
     /** The gas makes whoever swims near the vent dizzy. */
     private static void gas(Level level, BlockPos surface) {
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(surface).inflate(GAS_REACH), EntitySelector.NO_CREATIVE_OR_SPECTATOR)) {
-            if (p.isInWater()) p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, NAUSEA, 0, false, false, true));
+            if (p.isInWater()) p.addEffect(new MobEffectInstance(MobEffects.NAUSEA, NAUSEA, 0, false, false, true));
         }
     }
 
@@ -108,7 +110,7 @@ public class PotentSulfurBlockEntity extends BlockEntity {
         for (Entity e : level.getEntities((Entity) null, jet, EntitySelector.NO_SPECTATORS)) {
             if (e instanceof Player p && p.getAbilities().flying) continue;
             e.resetFallDistance();
-            if (!e.isControlledByLocalInstance() || e.isPassenger()) continue;
+            if (!e.isLocalInstanceAuthoritative() || e.isPassenger()) continue;
             Vec3 v = e.getDeltaMovement();
             e.setDeltaMovement(v.x * 0.9, Math.min(Math.max(v.y, 0.0) + 0.16, 0.9), v.z * 0.9);
         }
@@ -117,19 +119,19 @@ public class PotentSulfurBlockEntity extends BlockEntity {
     private static int jet(Level level, BlockPos pos, int water) {
         BlockPos.MutableBlockPos at = pos.mutable();
         int height = 0;
-        while (height < water + water * HEIGHT && !level.getBlockState(at.move(0, 1, 0)).blocksMotion()) height++;
+        while (height < water + water * HEIGHT && !GameBlocks.blocksMotion(level.getBlockState(at.move(0, 1, 0)))) height++;
         return water == 0 ? 0 : height;
     }
 
     static void clientTick(Level level, BlockPos pos, BlockState state, PotentSulfurBlockEntity self) {
         Activity now = state.getValue(PotentSulfurBlock.ACTIVITY);
         if (now == Activity.DRY) return;
-        RandomSource random = level.random;
+        RandomSource random = level.getRandom();
         int water = water(level, pos);
         if (water == 0) return;
         double x = pos.getX() + 0.5, y = pos.getY() + 1, z = pos.getZ() + 0.5, top = y + water;
         if (random.nextInt(3) == 0) {
-            level.addAlwaysVisibleParticle(ParticleTypes.BUBBLE_COLUMN_UP, x + spread(random, 0.7), y + random.nextDouble() * 0.5, z + spread(random, 0.7), 0.0, 0.04, 0.0);
+            level.addAlwaysVisibleParticle(new BubbleColumnUpParticleOptions(0.0F), x + spread(random, 0.7), y + random.nextDouble() * 0.5, z + spread(random, 0.7), 0.0, 0.04, 0.0);
         }
         if (random.nextInt(4) == 0) {
             level.addParticle(GAS, x + spread(random, 2.4), top + 0.1 + random.nextDouble() * 0.9, z + spread(random, 2.4), 0.0, 0.02, 0.0);
@@ -158,14 +160,14 @@ public class PotentSulfurBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
+    protected void saveAdditional(ValueOutput tag) {
         super.saveAdditional(tag);
         tag.putInt("TicksLeft", this.ticksLeft);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
-        this.ticksLeft = tag.getInt("TicksLeft");
+    protected void loadAdditional(ValueInput tag) {
+        super.loadAdditional(tag);
+        this.ticksLeft = tag.getIntOr("TicksLeft", 0);
     }
 }

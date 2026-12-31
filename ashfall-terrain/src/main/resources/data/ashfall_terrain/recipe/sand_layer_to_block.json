@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "ashfall_terrain:sand_layer",
+    "ashfall_terrain:sand_layer",
+    "ashfall_terrain:sand_layer",
+    "ashfall_terrain:sand_layer",
+    "ashfall_terrain:sand_layer",
+    "ashfall_terrain:sand_layer",
+    "ashfall_terrain:sand_layer",
+    "ashfall_terrain:sand_layer"
+  ],
+  "result": {
+    "id": "minecraft:sand"
+  }
+}

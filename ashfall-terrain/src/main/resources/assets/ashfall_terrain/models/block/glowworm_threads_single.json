@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
     "thread": "ashfall_terrain:block/rock_cave/glowworm_threads_1_0",

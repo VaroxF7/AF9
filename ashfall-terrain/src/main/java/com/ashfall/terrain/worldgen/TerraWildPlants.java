@@ -152,7 +152,7 @@ public final class TerraWildPlants {
             }
             if (plant == Plant.CATTAIL && !waterEdge) continue;
 
-            String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+            String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
             double[] climate = biomes.climateAt(x, z);
             if (!suits(plant, path, (float) climate[0], (float) climate[1], ground, waterEdge, forest)) continue;
 
@@ -202,7 +202,7 @@ public final class TerraWildPlants {
             }
             if (!bank) continue;
             Holder<Biome> biome = biomes.getBiomeAtBlock(x, z);
-            String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+            String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
             if (has(path, "ocean", "frozen", "ice", "snow", "glacier", "badlands", "mesa", "desert", "sand_swept", "highland_savanna")) continue;
             double[] climate = biomes.climateAt(x, z);
             if (climate[0] < -0.05) continue;

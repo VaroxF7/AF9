@@ -40,8 +40,8 @@ final class TerraTreeGuard {
     }
 
     static void sweep(WorldGenLevel level, ChunkPos chunkPos, int seaLevel, TerraDynamicRoots.Kinds roots) {
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
         int bottom = Math.max(minY + 1, seaLevel - DEPTH_BELOW_SEA);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         TerraSections wood = new TerraSections(level, TerraLeafSweep::isWood);
@@ -62,8 +62,8 @@ final class TerraTreeGuard {
     private static void judge(
             WorldGenLevel level, ChunkPos chunkPos, long start, int seaLevel, TerraDynamicRoots.Kinds roots, LongOpenHashSet seen
     ) {
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos n = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos scratch = new BlockPos.MutableBlockPos();
@@ -179,7 +179,7 @@ final class TerraTreeGuard {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int i = 0; i < members.size(); i++) {
             p.set(members.getLong(i));
-            net.minecraft.resources.ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(level.getBlockState(p).getBlock());
+            net.minecraft.resources.Identifier id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock());
             if (id == null) continue;
             String path = id.getPath();
             if (path.contains("cactus") || path.contains("mushroom") || path.contains("fungus") || path.contains("crimson") || path.contains("warped")
@@ -211,8 +211,8 @@ final class TerraTreeGuard {
             WorldGenLevel level, ChunkPos chunkPos, LongArrayList members, TerraDynamicRoots.Kinds roots, boolean floating
     ) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
         LongArrayList trunk = new LongArrayList();
         LongArrayList soil = new LongArrayList();
         LongOpenHashSet own = new LongOpenHashSet();
@@ -340,6 +340,6 @@ final class TerraTreeGuard {
     }
 
     private static boolean inRegion(ChunkPos center, int x, int z) {
-        return Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1;
+        return Math.abs((x >> 4) - center.x()) <= 1 && Math.abs((z >> 4) - center.z()) <= 1;
     }
 }

@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameMath;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -9,7 +10,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraRockCaveBlocks;
 import com.ashfall.terrain.TerraRockCaveBlocks.Rock;
 import com.ashfall.terrain.util.NoiseGenerator;
@@ -76,7 +77,7 @@ final class TerraRockCaves {
     }
 
     private float between(float[] values, int x, int z) {
-        float fx = Mth.clamp((x - this.x0) / (float) STEP, 0f, POINTS - 1.001f), fz = Mth.clamp((z - this.z0) / (float) STEP, 0f, POINTS - 1.001f);
+        float fx = GameMath.clamp((x - this.x0) / (float) STEP, 0f, POINTS - 1.001f), fz = GameMath.clamp((z - this.z0) / (float) STEP, 0f, POINTS - 1.001f);
         int i = (int) fx, k = (int) fz;
         float tx = fx - i, tz = fz - k;
         return Mth.lerp(tx, Mth.lerp(tz, values[i * POINTS + k], values[i * POINTS + k + 1]), Mth.lerp(tz, values[(i + 1) * POINTS + k], values[(i + 1) * POINTS + k + 1]));

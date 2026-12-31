@@ -10,7 +10,7 @@ import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -25,7 +25,7 @@ import com.ashfall.terrain.config.SettingEntry;
 
 /**
  * Embeddable, scrollable GT:NH 2.9 Terra settings panel.
- * Can be hosted inside {@link TerraSettingsScreen} or embedded directly as a page inside the Noviux mod.
+ * Can be hosted inside {@link TerraSettingsScreen} or embedded directly as a page inside the LOD mod.
  */
 public class TerraSettingsPanel {
 
@@ -359,7 +359,7 @@ public class TerraSettingsPanel {
         return true;
     }
 
-    public void render(GuiGraphics g, int mouseX, int mouseY) {
+    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         Font font = Minecraft.getInstance().font;
         int listTop = getListTop();
         int listBottom = getListBottom();
@@ -386,7 +386,7 @@ public class TerraSettingsPanel {
             }
             int color = isPendingDefault(row.entry) ? 0xFFE0E0E0 : 0xFFFFD866;
             String trimmed = font.plainSubstrByWidth(title, Math.max(40, labelMaxX - (x + 8)));
-            g.drawString(font, trimmed, x + 8, ry + 8, color, false);
+            g.text(font, trimmed, x + 8, ry + 8, color, false);
         }
 
         // Scrollbar
@@ -410,7 +410,7 @@ public class TerraSettingsPanel {
             if (hoveredEntry.isRequiresRestart()) {
                 lines.add(Component.literal("* Requires world/game restart to take effect").withStyle(ChatFormatting.GOLD));
             }
-            g.renderComponentTooltip(font, lines, mouseX, mouseY);
+            g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
         }
     }
 

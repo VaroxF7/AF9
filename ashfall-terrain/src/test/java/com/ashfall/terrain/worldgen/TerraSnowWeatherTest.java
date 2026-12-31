@@ -21,7 +21,7 @@ class TerraSnowWeatherTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
-        source = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes().asLookup(), true);
+        source = new TerraBiomeSource(TerraLandmarkShareTest.packBiomes(), true);
     }
 
     @Test
@@ -30,7 +30,7 @@ class TerraSnowWeatherTest {
         int low = 0, lowSnowed = 0, high = 0, highSnowed = 0;
         for (int x = -20000; x < 20000; x += 96) {
             for (int z = -20000; z < 20000; z += 96) {
-                String id = source.getBiomeAtBlock(x, z).unwrapKey().get().location().toString();
+                String id = source.getBiomeAtBlock(x, z).unwrapKey().get().identifier().toString();
                 if (!id.equals("ashfall_terrain:ruby_ranges")) continue;
                 int g = source.heightAt(x, z, SEA);
                 int line = TerraColumns.emeraldSnowLine(source, x, z, SEA);

@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 import com.ashfall.terrain.TerraCorals;
 import com.ashfall.terrain.TerraReefCorals;
 import com.ashfall.terrain.TerraSeaBlocks;
@@ -183,7 +183,7 @@ public final class TerraReef {
 
     /** The colony of one grid cell, or null; {@code depth} gives the water blocks at a column, or 0 where no reef can be. */
     static Colony colony(NoiseGenerator noise, long worldSeed, int cellX, int cellZ, IntBinaryOperator depth, int seaLevel) {
-        long seed = RandomSupport.mixStafford13(worldSeed ^ ChunkPos.asLong(cellX, cellZ) * 0x9E3779B97F4A7C15L ^ 0x5EEFL);
+        long seed = RandomSupport.mixStafford13(worldSeed ^ ChunkPos.pack(cellX, cellZ) * 0x9E3779B97F4A7C15L ^ 0x5EEFL);
         RandomSource rand = new XoroshiroRandomSource(seed);
         int x = cellX * CELL + rand.nextInt(CELL), z = cellZ * CELL + rand.nextInt(CELL);
         float there = rand.nextFloat(), strength = reefStrength(noise, x, z) * 1.15f;
@@ -228,7 +228,7 @@ public final class TerraReef {
 
     /** The formation that may grow in one grid cell ({@code go} counts the tries), or null. They stand on the mounds of reef rock and, thinning out, on the sand round them. */
     static ReefFormation formation(NoiseGenerator noise, long worldSeed, int cellX, int cellZ, int go, IntBinaryOperator depth, IntBinaryOperator ground, int seaLevel) {
-        long seed = RandomSupport.mixStafford13(worldSeed ^ ChunkPos.asLong(cellX, cellZ) * 0x9E3779B97F4A7C15L ^ 0xC0A1L + go);
+        long seed = RandomSupport.mixStafford13(worldSeed ^ ChunkPos.pack(cellX, cellZ) * 0x9E3779B97F4A7C15L ^ 0xC0A1L + go);
         RandomSource rand = new XoroshiroRandomSource(seed);
         // close, but not so close that they often meet: near the middles of the cells, every other row moved by half a cell
         int x = cellX * FORMATION_CELL + rand.nextInt(3) + (cellZ & 1) * 2, z = cellZ * FORMATION_CELL + rand.nextInt(3);
@@ -294,7 +294,7 @@ public final class TerraReef {
                     this.corals.add(g.big);
                     for (long p : g.blocks) {
                         this.taken.add(p);
-                        this.shaded.add(ChunkPos.asLong(BlockPos.getX(p), BlockPos.getZ(p)));
+                        this.shaded.add(ChunkPos.pack(BlockPos.getX(p), BlockPos.getZ(p)));
                     }
                 }
             }
@@ -332,7 +332,7 @@ public final class TerraReef {
         /** Nothing grows on the ground right under a coral; under a high arm there is room for grass. */
         private void shade(long p) {
             int x = BlockPos.getX(p), z = BlockPos.getZ(p);
-            if (BlockPos.getY(p) < this.ground.applyAsInt(x, z) + 3) this.shaded.add(ChunkPos.asLong(x, z));
+            if (BlockPos.getY(p) < this.ground.applyAsInt(x, z) + 3) this.shaded.add(ChunkPos.pack(x, z));
         }
 
         /** Whether a formation has room between the colonies; what would grow on it against them is left out. */
@@ -418,7 +418,7 @@ public final class TerraReef {
 
         /** Whether a column belongs to the reef and not to the plants between the colonies. */
         boolean covers(int x, int z) {
-            return this.shaded.contains(ChunkPos.asLong(x, z)) || colonyAt(x, z) != null;
+            return this.shaded.contains(ChunkPos.pack(x, z)) || colonyAt(x, z) != null;
         }
 
         /** The first block over the ground and the coral rock on it. */
@@ -438,7 +438,7 @@ public final class TerraReef {
         Plan plan = new Plan(noise, level.getSeed(), chunk, depth, (x, z) -> biomes.heightAt(x, z, seaLevel) + 1, seaLevel);
         shelves(level, chunk, biomes, noise, seaLevel);
         for (ReefFormation f : plan.formations) {
-            if (new ChunkPos(f.foot).equals(chunk)) build(level, f);
+            if (ChunkPos.containing(f.foot).equals(chunk)) build(level, f);
         }
         if (plan.colonies.isEmpty()) return plan;
         int[] tops = new int[18 * 18];
@@ -453,7 +453,7 @@ public final class TerraReef {
         }
         for (Big big : plan.corals) {
             BlockPos bed = big.foot.below(); // a sea cave may have opened there
-            if (new ChunkPos(big.foot).equals(chunk) && level.getBlockState(bed).isFaceSturdy(level, bed, Direction.UP)) plant(level, level.getSeed(), big.foot, big.coral, true);
+            if (ChunkPos.containing(big.foot).equals(chunk) && level.getBlockState(bed).isFaceSturdy(level, bed, Direction.UP)) plant(level, level.getSeed(), big.foot, big.coral, true);
         }
         return plan;
     }
@@ -605,7 +605,7 @@ public final class TerraReef {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int cx = Math.floorDiv(minX - SHELF_REACH, SHELF_CELL); cx <= Math.floorDiv(minX + 15 + SHELF_REACH, SHELF_CELL); cx++) {
             for (int cz = Math.floorDiv(minZ - SHELF_REACH, SHELF_CELL); cz <= Math.floorDiv(minZ + 15 + SHELF_REACH, SHELF_CELL); cz++) {
-                long seed = RandomSupport.mixStafford13(level.getSeed() ^ ChunkPos.asLong(cx, cz) * 0x9E3779B97F4A7C15L ^ 0x5E1FL);
+                long seed = RandomSupport.mixStafford13(level.getSeed() ^ ChunkPos.pack(cx, cz) * 0x9E3779B97F4A7C15L ^ 0x5E1FL);
                 RandomSource rand = new XoroshiroRandomSource(seed);
                 int x = cx * SHELF_CELL + rand.nextInt(SHELF_CELL), z = cz * SHELF_CELL + rand.nextInt(SHELF_CELL);
                 if (noise.noise2(x / 120.0f + 401.0f, z / 120.0f - 87.0f) < -0.05f) continue;

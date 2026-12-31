@@ -18,20 +18,23 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.GenerationStep.Decoration;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
-import net.minecraftforge.common.world.BiomeModifier;
-import net.minecraftforge.common.world.ModifiableBiomeInfo.BiomeInfo;
+import net.neoforged.neoforge.common.world.BiomeModifier;
+import net.neoforged.neoforge.common.world.ModifiableBiomeInfo.BiomeInfo;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -57,19 +60,17 @@ class RemoveOptionalFeaturesBiomeModifierTest {
         emptyPlacedFeatures.freeze();
 
         HolderLookup.Provider lookup = HolderLookup.Provider.create(
-                Stream.of(biomes.asLookup(), emptyPlacedFeatures.asLookup()));
+                Stream.of(biomes, emptyPlacedFeatures));
         RegistryOps<JsonElement> ops = RegistryOps.create(JsonOps.INSTANCE, lookup);
 
         try (InputStream stream = getClass().getResourceAsStream(
-                "/data/ashfall_terrain/forge/biome_modifier/no_terrain_slabs_mod_feature.json")) {
+                "/data/ashfall_terrain/neoforge/biome_modifier/no_terrain_slabs_mod_feature.json")) {
             assertNotNull(stream, "no_terrain_slabs_mod_feature.json resource must exist");
             JsonElement json = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
             RemoveOptionalFeaturesBiomeModifier modifier =
-                    RemoveOptionalFeaturesBiomeModifier.CODEC.parse(ops, json).getOrThrow(false, msg -> {
-                        throw new AssertionError(msg);
-                    });
+                    RemoveOptionalFeaturesBiomeModifier.CODEC.codec().parse(ops, json).getOrThrow(AssertionError::new);
             assertEquals(
-                    Set.of(new ResourceLocation("terrainslabs", "slab_feature_placed")),
+                    Set.of(Identifier.fromNamespaceAndPath("terrainslabs", "slab_feature_placed")),
                     modifier.features());
             assertEquals(Set.of(Decoration.TOP_LAYER_MODIFICATION), modifier.steps());
         }
@@ -78,23 +79,23 @@ class RemoveOptionalFeaturesBiomeModifierTest {
     @Test
     void removesMatchingFeatureKeyOnlyDuringRemovePhase() {
         ResourceKey<PlacedFeature> targetKey = ResourceKey.create(
-                Registries.PLACED_FEATURE, new ResourceLocation("terrainslabs", "slab_feature_placed"));
+                Registries.PLACED_FEATURE, Identifier.fromNamespaceAndPath("terrainslabs", "slab_feature_placed"));
         ResourceKey<PlacedFeature> keepKey = ResourceKey.create(
-                Registries.PLACED_FEATURE, new ResourceLocation("minecraft", "freeze_top_layer"));
+                Registries.PLACED_FEATURE, Identifier.fromNamespaceAndPath("minecraft", "freeze_top_layer"));
 
         MappedRegistry<PlacedFeature> features =
                 new MappedRegistry<>(Registries.PLACED_FEATURE, Lifecycle.stable(), false);
         Holder.Reference<PlacedFeature> targetHolder = features.register(
-                targetKey, new PlacedFeature(Holder.direct(null), List.of()), Lifecycle.stable());
+                targetKey, new PlacedFeature(Holder.direct(null), List.of()), RegistrationInfo.BUILT_IN);
         Holder.Reference<PlacedFeature> keepHolder = features.register(
-                keepKey, new PlacedFeature(Holder.direct(null), List.of()), Lifecycle.stable());
+                keepKey, new PlacedFeature(Holder.direct(null), List.of()), RegistrationInfo.BUILT_IN);
 
         Biome biome = new Biome.BiomeBuilder()
                 .hasPrecipitation(true)
                 .temperature(0.5f)
                 .downfall(0.5f)
                 .specialEffects(new BiomeSpecialEffects.Builder()
-                        .fogColor(0).waterColor(0).waterFogColor(0).skyColor(0).build())
+                        .waterColor(0).build())
                 .mobSpawnSettings(MobSpawnSettings.EMPTY)
                 .generationSettings(new BiomeGenerationSettings.PlainBuilder()
                         .addFeature(Decoration.TOP_LAYER_MODIFICATION, targetHolder)
@@ -105,15 +106,15 @@ class RemoveOptionalFeaturesBiomeModifierTest {
 
         RemoveOptionalFeaturesBiomeModifier modifier = new RemoveOptionalFeaturesBiomeModifier(
                 HolderSet.direct(biomeHolder),
-                Set.of(targetKey.location()),
+                Set.of(targetKey.identifier()),
                 Set.of(Decoration.TOP_LAYER_MODIFICATION));
 
-        BiomeInfo.Builder builder = BiomeInfo.Builder.copyOf(biome.modifiableBiomeInfo().getOriginalBiomeInfo());
+        BiomeInfo.Builder builder = BiomeInfo.Builder.copyOf(Biomes.PLAINS, biome.modifiableBiomeInfo().getOriginalBiomeInfo());
 
-        modifier.modify(biomeHolder, BiomeModifier.Phase.ADD, builder);
+        modifier.modify(RegistryAccess.EMPTY, biomeHolder, BiomeModifier.Phase.ADD, builder);
         assertEquals(2, builder.getGenerationSettings().getFeatures(Decoration.TOP_LAYER_MODIFICATION).size());
 
-        modifier.modify(biomeHolder, BiomeModifier.Phase.REMOVE, builder);
+        modifier.modify(RegistryAccess.EMPTY, biomeHolder, BiomeModifier.Phase.REMOVE, builder);
         List<Holder<PlacedFeature>> remaining =
                 builder.getGenerationSettings().getFeatures(Decoration.TOP_LAYER_MODIFICATION);
         assertEquals(1, remaining.size());

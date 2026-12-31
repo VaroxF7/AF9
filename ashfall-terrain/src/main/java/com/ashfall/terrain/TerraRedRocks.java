@@ -1,5 +1,6 @@
 package com.ashfall.terrain;
 
+import com.ashfall.terrain.registry.Props;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -7,19 +8,19 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 
 import com.ashfall.terrain.block.IcePlantBlock;
 
@@ -54,27 +55,27 @@ public final class TerraRedRocks {
 
     static {
         for (String stone : WITHOUT_SLAB) {
-            block(stone + "_slab", () -> new SlabBlock(BlockBehaviour.Properties.copy(BuiltInRegistries.BLOCK.get(new ResourceLocation(stone)))));
+            block(stone + "_slab", () -> new SlabBlock(Props.copy(BuiltInRegistries.BLOCK.getValue(Identifier.parse(stone)))));
         }
     }
 
     private static RegistryObject<Block> stone(String name, MapColor colour) {
-        RegistryObject<Block> rock = block(name, () -> new Block(BlockBehaviour.Properties.of().mapColor(colour).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(SoundType.STONE)));
-        block(name + "_stairs", () -> new StairBlock(() -> rock.get().defaultBlockState(), BlockBehaviour.Properties.copy(rock.get())));
-        block(name + "_slab", () -> new SlabBlock(BlockBehaviour.Properties.copy(rock.get())));
-        block(name + "_wall", () -> new WallBlock(BlockBehaviour.Properties.copy(rock.get())));
+        RegistryObject<Block> rock = block(name, () -> new Block(Props.of().mapColor(colour).requiresCorrectToolForDrops().strength(1.5F, 6.0F).sound(BlockSoundSets.STONE)));
+        block(name + "_stairs", () -> new StairBlock(rock.get().defaultBlockState(), Props.copy(rock.get())));
+        block(name + "_slab", () -> new SlabBlock(Props.copy(rock.get())));
+        block(name + "_wall", () -> new WallBlock(Props.copy(rock.get())));
         return rock;
     }
 
     private static BlockBehaviour.Properties tuft(MapColor colour) {
-        return BlockBehaviour.Properties.of().mapColor(colour).replaceable().noCollission().instabreak().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ)
-                .ignitedByLava().pushReaction(PushReaction.DESTROY);
+        return Props.of().mapColor(colour).replaceable().noCollision().instabreak().sound(BlockSoundSets.GRASS).offsetType(BlockBehaviour.OffsetType.XZ)
+                .ignitedByLava().pushReaction(PushReaction.POPPED);
     }
 
     private static RegistryObject<Block> block(String name, Supplier<Block> make) {
         RegistryObject<Block> block = TerraBlocks.BLOCKS.register(name, make);
         BLOCKS.put(name, block);
-        ITEMS.add(TerraBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties())));
+        ITEMS.add(TerraBlocks.ITEMS.register(name, () -> new BlockItem(block.get(), Props.blockItem())));
         return block;
     }
 

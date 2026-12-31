@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "ashfall_terrain:sulfur"
-  },
-  "result": "ashfall_terrain:polished_sulfur",
-  "count": 1
-}

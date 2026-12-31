@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
@@ -12,8 +13,8 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.ChunkStatus;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraRockCaveBlocks;
 import com.ashfall.terrain.TerraRockCaveBlocks.Rock;
 import com.ashfall.terrain.TerraRocks;
@@ -70,7 +71,7 @@ final class TerraCaveLife {
         if (kinds == null) return;
         TerraSections air = new TerraSections(level, s -> s.is(Blocks.CAVE_AIR));
         TerraCaveLife life = new TerraCaveLife(level, structures, biomes, rock, air);
-        int bottom = level.getMinBuildHeight() + TerraCaveField.FLOOR_MARGIN;
+        int bottom = level.getMinY() + TerraCaveField.FLOOR_MARGIN;
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
                 int limit = rock.limit(x, z);
@@ -152,7 +153,7 @@ final class TerraCaveLife {
         if (rock != null) return rock.name();
         if (s.is(Blocks.GRAVEL) || s.is(Blocks.COBBLESTONE) || s.is(Blocks.MOSSY_COBBLESTONE)) return "stone";
         if (s.is(Blocks.COBBLED_DEEPSLATE)) return "deepslate";
-        String path = s.getBlock().builtInRegistryHolder().key().location().getPath();
+        String path = s.getBlock().builtInRegistryHolder().key().identifier().getPath();
         for (String end : new String[] {"_gravel", "_mossy_cobble", "_cobble"}) {
             if (path.endsWith(end)) {
                 String name = path.substring(0, path.length() - end.length());
@@ -229,7 +230,7 @@ final class TerraCaveLife {
     }
 
     private boolean structureAt(int x, int y, int z) {
-        return this.structures != null && this.structures.hasAnyStructureAt(this.pos.set(x, y, z));
+        return this.structures != null && GameStructures.anyAt(this.structures, this.pos.set(x, y, z));
     }
 
     /**
@@ -244,15 +245,15 @@ final class TerraCaveLife {
     static void fringes(WorldGenLevel level, ChunkPos chunk, java.util.function.Predicate<BlockState> moss, MossFringeBlock fringe) {
         TerraSections mossy = new TerraSections(level, moss);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int bottom = level.getMinBuildHeight() + TerraCaveField.FLOOR_MARGIN;
+        int bottom = level.getMinY() + TerraCaveField.FLOOR_MARGIN;
         for (int x = chunk.getMinBlockX() - 1; x <= chunk.getMaxBlockX() + 1; x++) {
             for (int z = chunk.getMinBlockZ() - 1; z <= chunk.getMaxBlockZ() + 1; z++) {
-                for (int y = mossy.up(x, bottom, z); y != TerraSections.NONE_ABOVE && y < level.getMaxBuildHeight() - 1; y = mossy.up(x, y + 1, z)) {
+                for (int y = mossy.up(x, bottom, z); y != TerraSections.NONE_ABOVE && y < level.getMaxY(); y = mossy.up(x, y + 1, z)) {
                     if (!moss.test(mossy.get(pos.set(x, y, z)))) continue;
                     for (Direction d : Direction.Plane.HORIZONTAL) {
                         int fx = x + d.getStepX(), fz = z + d.getStepZ();
-                        boolean mine = fx >> 4 == chunk.x && fz >> 4 == chunk.z;
-                        if (!mine && (x >> 4 != chunk.x || z >> 4 != chunk.z || !hasFloors(level, fx >> 4, fz >> 4))) continue;
+                        boolean mine = fx >> 4 == chunk.x() && fz >> 4 == chunk.z();
+                        if (!mine && (x >> 4 != chunk.x() || z >> 4 != chunk.z() || !hasFloors(level, fx >> 4, fz >> 4))) continue;
                         BlockState there = level.getBlockState(pos.set(fx, y + 1, fz));
                         if (!there.is(Blocks.CAVE_AIR) && !there.is(fringe) || !isWall(level.getBlockState(pos.set(fx, y, fz)))) continue;
                         BlockPos cell = new BlockPos(fx, y + 1, fz);
@@ -266,6 +267,6 @@ final class TerraCaveLife {
 
     private static boolean hasFloors(WorldGenLevel level, int chunkX, int chunkZ) {
         ChunkAccess access = TerraSections.chunkAt(level, chunkX, chunkZ);
-        return access != null && access.getStatus().isOrAfter(ChunkStatus.FEATURES);
+        return access != null && access.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES);
     }
 }

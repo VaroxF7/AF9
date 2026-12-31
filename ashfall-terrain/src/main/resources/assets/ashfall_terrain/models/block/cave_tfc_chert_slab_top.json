@@ -1,1 +1,8 @@
-{"parent": "minecraft:block/slab_top", "textures": {"bottom": "ashfall_terrain:block/chert", "top": "ashfall_terrain:block/chert", "side": "ashfall_terrain:block/chert"}}
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "ashfall_terrain:block/chert",
+    "top": "ashfall_terrain:block/chert",
+    "side": "ashfall_terrain:block/chert"
+  }
+}

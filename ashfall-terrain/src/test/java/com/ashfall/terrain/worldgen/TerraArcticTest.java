@@ -26,12 +26,12 @@ class TerraArcticTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
-        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         source.initForSeed(SEED);
     }
 
     private static String id(Holder<Biome> b) {
-        return b.unwrapKey().map(k -> k.location().toString()).orElse("?");
+        return b.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
     }
 
     private static int[] site() {

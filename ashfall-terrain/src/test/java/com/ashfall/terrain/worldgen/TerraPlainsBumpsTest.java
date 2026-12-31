@@ -19,7 +19,7 @@ class TerraPlainsBumpsTest {
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
         Registry<Biome> registry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
     }
 
     @Test

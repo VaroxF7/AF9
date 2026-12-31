@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -123,7 +123,7 @@ final class TerraRockCover {
     private void icicles(boolean[] solid, int c, int x, int y, int z) {
         BlockState from = palette.get(cells[c + y]);
         if (from.getBlock() instanceof SlabBlock && from.getValue(SlabBlock.TYPE) == SlabType.TOP || noise(x, y, z, 2.6f, 4) < 0.45f) return;
-        Block curtain = BuiltInRegistries.BLOCK.get(new ResourceLocation("ashfall_terrain", "icicle_curtain"));
+        Block curtain = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("ashfall_terrain", "icicle_curtain"));
         if (!(curtain instanceof HangingIceBlock)) return; // not registered (unit tests)
         int free = 0;
         while (free < HangingIceBlock.MAX_LENGTH && y - 1 - free > ground && !solid[c + y - 1 - free]) free++;
@@ -150,7 +150,7 @@ final class TerraRockCover {
 
     /** A block of Terra's, or the game's nearest one where Terra's are not registered (unit tests). */
     private static BlockState stone(String id, Block other) {
-        Block block = BuiltInRegistries.BLOCK.get(new ResourceLocation(id));
+        Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(id));
         return (block == Blocks.AIR ? other : block).defaultBlockState();
     }
 

@@ -36,7 +36,7 @@ public final class TerraFlowerFields {
     }
 
     private static boolean flowery(Holder<Biome> biome) {
-        String path = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        String path = biome.unwrapKey().map(k -> k.identifier().getPath()).orElse("");
         if (path.contains("desert") || path.contains("badlands") || path.contains("mesa") || path.contains("snow")
                 || path.contains("ice") || path.contains("frozen") || path.contains("ocean") || path.contains("beach")
                 || path.contains("river") || path.contains("peak") || path.contains("swamp") || path.contains("jungle")

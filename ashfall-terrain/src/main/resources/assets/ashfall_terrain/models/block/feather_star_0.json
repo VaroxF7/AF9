@@ -1,6 +1,5 @@
 {
   "parent": "minecraft:block/cross",
-  "render_type": "minecraft:cutout",
   "textures": {
     "cross": "ashfall_terrain:block/sea/feather_star_gold",
     "particle": "ashfall_terrain:block/sea/feather_star_gold"

@@ -15,10 +15,8 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
@@ -26,9 +24,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -55,8 +50,8 @@ class TerraRockyRidgesTest {
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
         biomeRegistry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(biomeRegistry.asLookup(), true);
-        generator = new TerraChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()), true);
+        source = new TerraBiomeSource(biomeRegistry, true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings(), true);
     }
 
     // ------------------------------------------------------------------ the pure terrain functions
@@ -294,27 +289,13 @@ class TerraRockyRidgesTest {
 
     // ------------------------------------------------------------------ SeedGen parity on rocky coasts
 
-    private static StructureManager noStructures() {
-        return new StructureManager(null, null, null) {
-            @Override
-            public List<StructureStart> startsForStructure(ChunkPos pos, java.util.function.Predicate<Structure> filter) {
-                return List.of();
-            }
-
-            @Override
-            public List<StructureStart> startsForStructure(SectionPos pos, Structure structure) {
-                return List.of();
-            }
-        };
-    }
-
     /** The chunks of the first rocky columns found (one per chunk, up to {@code max}), so the comparison runs where this biome is. */
     private static List<ChunkPos> rockyChunks(long seed, int max) {
         Set<Long> seen = new LinkedHashSet<>();
         List<ChunkPos> out = new ArrayList<>();
         for (int[] c : rockyColumns(seed, 20000)) {
             ChunkPos cp = new ChunkPos(c[0] >> 4, c[1] >> 4);
-            if (seen.add(cp.toLong()) && seen.size() % 3 == 1) out.add(cp);
+            if (seen.add(cp.pack()) && seen.size() % 3 == 1) out.add(cp);
             if (out.size() >= max) break;
         }
         return out;
@@ -328,8 +309,8 @@ class TerraRockyRidgesTest {
         for (long seed : SEEDS) {
             for (ChunkPos cp : rockyChunks(seed, 30)) {
                 source.initForSeed(seed);
-                ProtoChunk chunk = new ProtoChunk(cp, UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
-                generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
+                ProtoChunk chunk = TestBootstrap.chunk(cp, MIN_Y, HEIGHT, biomeRegistry);
+                generator.fillTerrainChunk(chunk, List.of());
                 generator.buildSurface(seed, chunk);
                 generator.carveMountainRivers(chunk);
                 for (int lx = 0; lx < 16; lx++) {
@@ -366,8 +347,8 @@ class TerraRockyRidgesTest {
             for (long seed : SEEDS) {
                 for (ChunkPos cp : rockyChunks(seed, 12)) {
                     source.initForSeed(seed);
-                    ProtoChunk chunk = new ProtoChunk(cp, UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), biomeRegistry, null);
-                    generator.fillFromNoise(Runnable::run, Blender.empty(), null, noStructures(), chunk).join();
+                    ProtoChunk chunk = TestBootstrap.chunk(cp, MIN_Y, HEIGHT, biomeRegistry);
+                    generator.fillTerrainChunk(chunk, List.of());
                     generator.buildSurface(seed, chunk);
                     generator.carveNoiseCaves(chunk, seed, false);
                     generator.carveMountainRivers(chunk);

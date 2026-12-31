@@ -6,7 +6,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraIceCaveBlocks;
 import com.ashfall.terrain.config.TerraConfig;
 
@@ -138,7 +138,7 @@ public final class TerraIceCaverns {
             for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
                 TerraIceSystem.Column c = columnAt(biomes, x, z, surfaceOnly);
                 if (c == null || surfaceOnly && !c.openShaft) continue;
-                for (int y = Math.max(c.minY, level.getMinBuildHeight() + TerraCaveField.FLOOR_MARGIN); y <= c.maxY(); y++) {
+                for (int y = Math.max(c.minY, level.getMinY() + TerraCaveField.FLOOR_MARGIN); y <= c.maxY(); y++) {
                     byte cell = c.at(y);
                     if (cell != TerraIceSystem.ROCK && cell != TerraIceSystem.RIMED) continue;
                     if (TerraCaveBiomes.isRock(level.getBlockState(pos.set(x, y, z)))) level.setBlock(pos, block(cell), 2);

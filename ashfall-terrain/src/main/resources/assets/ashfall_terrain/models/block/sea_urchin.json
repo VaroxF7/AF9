@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "body": "ashfall_terrain:block/sea/sea_urchin",
     "spikes": "ashfall_terrain:block/sea/sea_urchin_spikes",

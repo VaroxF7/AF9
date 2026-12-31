@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "ashfall_terrain:sulfur_bricks"
+  },
+  "result": {
+    "count": 6,
+    "id": "ashfall_terrain:sulfur_brick_slab"
+  }
+}

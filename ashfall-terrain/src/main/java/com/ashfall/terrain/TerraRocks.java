@@ -1,5 +1,6 @@
 package com.ashfall.terrain;
 
+import com.ashfall.terrain.registry.Props;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -9,10 +10,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 
 /**
  * The 20 rock types of TerraFirmaCraft (EUPL-1.2, textures copied from TFC, see LICENSE-TFC-EUPL.txt) as blocks:
@@ -35,7 +36,7 @@ public final class TerraRocks {
     private static void add(String id, java.util.function.Supplier<Block> factory) {
         RegistryObject<Block> b = TerraBlocks.BLOCKS.register(id, factory);
         BLOCKS.put(id, b);
-        ITEMS.put(id, TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), new Item.Properties())));
+        ITEMS.put(id, TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), Props.blockItem())));
     }
 
     static {
@@ -44,14 +45,14 @@ public final class TerraRocks {
                 for (String form : FORMS) {
                     String id = rock + form;
                     float hardness = form.isEmpty() ? 1.8F : 1.5F;
-                    RegistryObject<Block> b = TerraBlocks.BLOCKS.register(id, () -> new Block(BlockBehaviour.Properties.of()
-                            .mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(hardness, 6.0F).sound(SoundType.STONE)));
+                    RegistryObject<Block> b = TerraBlocks.BLOCKS.register(id, () -> new Block(Props.of()
+                            .mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(hardness, 6.0F).sound(BlockSoundSets.STONE)));
                     BLOCKS.put(id, b);
-                    ITEMS.put(id, TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), new Item.Properties())));
+                    ITEMS.put(id, TerraBlocks.ITEMS.register(id, () -> new BlockItem(b.get(), Props.blockItem())));
                     if (form.isEmpty()) continue; // stairs, slabs and walls for cobble, smooth and bricks
-                    add(id + "_stairs", () -> new StairBlock(b.get().defaultBlockState(), BlockBehaviour.Properties.copy(b.get())));
-                    add(id + "_slab", () -> new SlabBlock(BlockBehaviour.Properties.copy(b.get())));
-                    add(id + "_wall", () -> new WallBlock(BlockBehaviour.Properties.copy(b.get())));
+                    add(id + "_stairs", () -> new StairBlock(b.get().defaultBlockState(), Props.copy(b.get())));
+                    add(id + "_slab", () -> new SlabBlock(Props.copy(b.get())));
+                    add(id + "_wall", () -> new WallBlock(Props.copy(b.get())));
                 }
             }
         }

@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "mat": "ashfall_terrain:block/sea/sargassum_mat_0",
     "ring": "ashfall_terrain:block/sea/sargassum_whorl_0",

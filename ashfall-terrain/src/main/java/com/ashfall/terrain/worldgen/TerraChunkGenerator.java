@@ -1,42 +1,37 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ForkJoinPool;
-import java.util.concurrent.ForkJoinTask;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
-import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -54,13 +49,13 @@ import com.ashfall.terrain.util.ContinentalNoise;
 import com.ashfall.terrain.util.NoiseGenerator;
 
 /**
- * 1.20.1 ChunkGenerator implementing Terra's realistic continental, island,
+ * ChunkGenerator implementing Terra's realistic continental, island,
  * mountain, river, and volcano terrain heightfield and surface generation.
  */
 public class TerraChunkGenerator extends ChunkGenerator {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
-    public static final Codec<TerraChunkGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    public static final MapCodec<TerraChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             TerraBiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.terraBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(g -> g.configuredSettings),
             Codec.BOOL.optionalFieldOf("deeper", false).forGetter(g -> g.deeperWorld)
@@ -85,15 +80,14 @@ public class TerraChunkGenerator extends ChunkGenerator {
 
     /**
      * Vanilla's overworld settings with the world deeper and taller (min y -96, height {@link #WORLD_HEIGHT}, top y 512), everything else (router,
-     * surface rule, sea level) unchanged. Settings that do not start at -64 are left alone.
+     * material rule, sea level) unchanged. Settings that do not start at -64 are left alone.
      */
     static Holder<NoiseGeneratorSettings> deeper(Holder<NoiseGeneratorSettings> in) {
         NoiseGeneratorSettings s = in.value();
         if (s.noiseSettings().minY() != -64) return in;
-        var ns = s.noiseSettings();
-        var deep = net.minecraft.world.level.levelgen.NoiseSettings.create(WORLD_MIN_Y, WORLD_HEIGHT, ns.noiseSizeHorizontal(), ns.noiseSizeVertical());
-        return Holder.direct(new NoiseGeneratorSettings(deep, s.defaultBlock(), s.defaultFluid(), s.noiseRouter(), s.surfaceRule(),
-                s.spawnTarget(), s.seaLevel(), s.disableMobGeneration(), s.isAquifersEnabled(), s.oreVeinsEnabled(), s.useLegacyRandomSource()));
+        var deep = net.minecraft.world.level.levelgen.NoiseSettings.create(WORLD_MIN_Y, WORLD_HEIGHT);
+        return Holder.direct(new NoiseGeneratorSettings(deep, s.defaultFluid(), s.noiseRouter(), s.materialRule(),
+                s.spawnTarget(), s.seaLevel(), s.disableMobGeneration(), s.aquifers(), s.useLegacyRandomSource(), s.debugFunctions()));
     }
 
     /** True for worlds made with dimension type ashfall_terrain:overworld (min y -96); older worlds keep their -64. */
@@ -113,7 +107,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    protected Codec<? extends ChunkGenerator> codec() {
+    protected MapCodec<? extends ChunkGenerator> codec() {
         return CODEC;
     }
 
@@ -121,20 +115,33 @@ public class TerraChunkGenerator extends ChunkGenerator {
         return terraBiomeSource;
     }
 
+    /**
+     * The whole ground of a chunk. 1.20.1 asked for it in three steps (fill, surface, carvers) with nothing of the chunk's neighbours in between, 26.4 asks once; the
+     * three steps run here one after the other, in their old order.
+     */
     @Override
-    public void applyCarvers(
-            WorldGenRegion level,
-            long seed,
-            RandomState randomState,
-            BiomeManager biomeManager,
-            StructureManager structureManager,
+    public CompletableFuture<ChunkAccess> buildTerrain(
             ChunkAccess chunk,
-            GenerationStep.Carving carving) {
+            Blender blender,
+            RandomState randomState,
+            StructureManager structureManager,
+            @org.jspecify.annotations.Nullable WorldGenRegion carverBiomeRegion,
+            java.util.Set<Holder<Biome>> possibleBiomes) {
+        return CompletableFuture.supplyAsync(() -> {
+            buildTerrainNow(randomState.seed(), chunk, structureManager);
+            return chunk;
+        }, Util.backgroundExecutor().forName("buildTerrain"));
+    }
+
+    /** {@link #buildTerrain} on the calling thread; {@code structureManager} may be null (no structures). */
+    void buildTerrainNow(long seed, ChunkAccess chunk, StructureManager structureManager) {
         terraBiomeSource.initForSeed(seed);
+        List<StructureTerrainBlender.FootprintRegion> regions = structureManager == null ? List.of() : StructureTerrainBlender.collectRegions(structureManager, chunk.getPos());
+        fillTerrainChunk(chunk, regions);
+        buildSurface(seed, regions, chunk);
         // the real ground of the chunk: a village plateau lifts or cuts the natural height, and every cave rule below must measure from it
-        StructureGround ground = structureGround(chunk.getPos(), structureManager);
-        carve(seed, chunk, ground, carving, false,
-                () -> vanillaDelegate.applyCarvers(level, seed, randomState, biomeManager, structureManager, chunk, carving));
+        StructureGround ground = structureManager == null ? null : structureGround(chunk.getPos(), regions);
+        carve(seed, chunk, ground, false, getMinY());
         applySubterraneanBeardifier(chunk, structureManager);
         clearFloatingLayers(chunk, ground);
     }
@@ -145,18 +152,14 @@ public class TerraChunkGenerator extends ChunkGenerator {
     private static final int SURFACE_CARVE_DEPTH = 64;
 
     /**
-     * The carver step of a chunk of far terrain: what {@link #applyCarvers} does to everything that can be seen from outside (ravines, cave mouths, mountain river
+     * The carver step of a chunk of far terrain: what {@link #buildTerrain} does to everything that can be seen from outside (ravines, cave mouths, mountain river
      * tunnels), without the caves that are closed in rock deeper down.
      *
      * @param chunk   the filled and painted ground ({@link TerraColumns#buildColumn}, not finished)
      * @param regions the structure foundations that reach the chunk
      */
-    public void carveSurface(long seed, RandomState randomState, RegistryAccess access, BiomeManager biomeManager, List<StructureTerrainBlender.FootprintRegion> regions, ProtoChunk chunk) {
+    public void carveSurface(long seed, List<StructureTerrainBlender.FootprintRegion> regions, ChunkAccess chunk) {
         terraBiomeSource.initForSeed(seed);
-        TerraSurfaceCarvers carvers = surfaceCarvers;
-        if (carvers == null || !carvers.isFor(seed, randomState)) {
-            surfaceCarvers = carvers = new TerraSurfaceCarvers(this, vanillaDelegate, terraBiomeSource, seed, randomState, access);
-        }
         StructureGround ground = structureGround(chunk.getPos(), regions);
         int lowest = Integer.MAX_VALUE;
         for (int lx = 0; lx < 16; lx++) {
@@ -164,21 +167,24 @@ public class TerraChunkGenerator extends ChunkGenerator {
                 lowest = Math.min(lowest, groundAt(ground, lx, lz, chunk.getPos().getMinBlockX() + lx, chunk.getPos().getMinBlockZ() + lz, getSeaLevel()));
             }
         }
-        TerraSurfaceCarvers used = carvers;
-        int from = lowest - SURFACE_CARVE_DEPTH;
-        carve(seed, chunk, ground, GenerationStep.Carving.AIR, true, () -> used.carve(chunk, biomeManager, from));
+        carve(seed, chunk, ground, true, lowest - SURFACE_CARVE_DEPTH);
         clearFloatingLayers(chunk, ground);
     }
 
-    /** The carver step both share; {@code surfaceOnly} keeps Terra's own caves to the zone under the surface. */
-    private void carve(long seed, ChunkAccess chunk, StructureGround ground, GenerationStep.Carving carving, boolean surfaceOnly, Runnable vanillaCarvers) {
+    private TerraSurfaceCarvers gameCarvers(long seed) {
+        TerraSurfaceCarvers carvers = surfaceCarvers;
+        if (carvers == null || !carvers.isFor(seed)) {
+            surfaceCarvers = carvers = new TerraSurfaceCarvers(this, terraBiomeSource, settings.value().defaultFluid(), seed);
+        }
+        return carvers;
+    }
+
+    /** The carver step both share; {@code surfaceOnly} keeps Terra's own caves to the zone under the surface, {@code gameCarversFrom} the game's above a height. */
+    private void carve(long seed, ChunkAccess chunk, StructureGround ground, boolean surfaceOnly, int gameCarversFrom) {
         if (TerraConfig.generateCaves) {
             BlockState[][] roof = snapshotStructureRoof(chunk, ground);
-            vanillaCarvers.run();
-            drainInlandCaves(chunk, carving, seed, ground);
-            if (carving == GenerationStep.Carving.AIR) {
-                carveNoiseCaves(chunk, seed, surfaceOnly, ground);
-            }
+            drainInlandCaves(chunk, gameCarvers(seed).carve(chunk, gameCarversFrom), ground);
+            carveNoiseCaves(chunk, seed, surfaceOnly, ground);
             restoreStructureRoof(chunk, ground, roof);
             refillSprings(chunk, ground);
 
@@ -199,13 +205,13 @@ public class TerraChunkGenerator extends ChunkGenerator {
                         for (int y = surfaceY + 1; y <= seaLevel; y++) {
                             pos.set(lx, y, lz);
                             if (chunk.getBlockState(pos).isAir()) {
-                                chunk.setBlockState(pos, WATER, false);
+                                chunk.setBlockState(pos, WATER, 0);
                             }
                         }
                         for (int y = Math.max(getMinY() + 5, surfaceY - 1); y <= surfaceY; y++) {
                             pos.set(lx, y, lz);
                             if (chunk.getBlockState(pos).isAir()) {
-                                chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
+                                chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, 0);
                                 refilled = true;
                             }
                         }
@@ -216,9 +222,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
                 }
             }
         }
-        if (carving == GenerationStep.Carving.AIR) {
-            carveMountainRivers(chunk, ground);
-        }
+        carveMountainRivers(chunk, ground);
         sealWaterLeaks(chunk);
     }
 
@@ -254,7 +258,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         if (y < getMinY() + 5) return;
         pos.set(lx, y, lz);
         if (chunk.getBlockState(pos).isAir()) {
-            chunk.setBlockState(pos, water ? WATER : y < 0 ? DEEPSLATE : STONE, false);
+            chunk.setBlockState(pos, water ? WATER : y < 0 ? DEEPSLATE : STONE, 0);
         }
     }
 
@@ -281,7 +285,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         return structureGround(chunkPos, regions);
     }
 
-    /** As above, from already collected structure regions (the same blend {@link #fillFromNoise} applies, so the heights match the filled terrain). */
+    /** As above, from already collected structure regions (the same blend {@link #buildTerrain} applies, so the heights match the filled terrain). */
     StructureGround structureGround(ChunkPos chunkPos, List<StructureTerrainBlender.FootprintRegion> regions) {
         if (terraBiomeSource.springsReach(chunkPos.getMinBlockX(), chunkPos.getMinBlockZ(), 16, 16, getSeaLevel())) return groundAndRoof(chunkPos, regions);
         int minX = chunkPos.getMinBlockX();
@@ -359,7 +363,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
             for (int lz = 0; lz < 16; lz++) {
                 int water = terraBiomeSource.springWaterAt(minX + lx, minZ + lz, seaLevel);
                 for (int y = groundAt(ground, lx, lz, minX + lx, minZ + lz, seaLevel) + 1; y <= water; y++) {
-                    if (isAirOrFluid(chunk.getBlockState(pos.set(lx, y, lz)))) chunk.setBlockState(pos, WATER, false);
+                    if (isAirOrFluid(chunk.getBlockState(pos.set(lx, y, lz)))) chunk.setBlockState(pos, WATER, 0);
                 }
             }
         }
@@ -390,7 +394,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
                     if (was == null || isAirOrFluid(was)) continue;
                     pos.set(lx, top - k, lz);
                     if (isAirOrFluid(chunk.getBlockState(pos))) {
-                        chunk.setBlockState(pos, was, false);
+                        chunk.setBlockState(pos, was, 0);
                     }
                 }
             }
@@ -427,7 +431,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
                     }
                     below.set(lx, y - 1, lz);
                     if (chunk.getBlockState(below).isAir()) {
-                        chunk.setBlockState(pos, Blocks.AIR.defaultBlockState(), false);
+                        chunk.setBlockState(pos, Blocks.AIR.defaultBlockState(), 0);
                     }
                 }
             }
@@ -440,7 +444,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
     }
 
     private static boolean isLayerOrCoverPlant(BlockState s) {
-        return s.is(Blocks.SNOW) || s.getBlock() instanceof com.ashfall.terrain.block.SandLayerBlock || s.is(Blocks.GRASS) || s.is(Blocks.FERN)
+        return s.is(Blocks.SNOW) || s.getBlock() instanceof com.ashfall.terrain.block.SandLayerBlock || s.is(Blocks.SHORT_GRASS) || s.is(Blocks.FERN)
                 || s.is(Blocks.DANDELION) || s.is(Blocks.AZURE_BLUET);
     }
 
@@ -517,10 +521,10 @@ public class TerraChunkGenerator extends ChunkGenerator {
             BlockState state = chunk.getBlockState(pos);
             if (state.isAir() || !state.getFluidState().isEmpty()) {
                 if (TerraSeabed.isCave(terraBiomeSource, wx, y, wz, surfaceY, getSeaLevel(), getMinY())) {
-                    chunk.setBlockState(pos, WATER, false); // a flooded cave of the sea floor, not a carver's hole
+                    chunk.setBlockState(pos, WATER, 0); // a flooded cave of the sea floor, not a carver's hole
                     continue;
                 }
-                chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
+                chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, 0);
                 refilled = true;
             }
         }
@@ -551,7 +555,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         for (int y = Math.max(minY + 5, surfaceY - 16); y <= top; y++) {
             pos.set(lx, y, lz);
             if (chunk.getBlockState(pos).isAir()) {
-                chunk.setBlockState(pos, WATER, false);
+                chunk.setBlockState(pos, WATER, 0);
             }
         }
     }
@@ -563,14 +567,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
      * with no exceptions: a leftover cell of water is a floating block-shaped lake in a ravine. Underground lakes come from {@link TerraCaveField#fluidAt} (floor-up, never floating). Water that other
      * code placed (mountain river channels, ocean floors) is not in the carving mask and stays.
      */
-    private void drainInlandCaves(ChunkAccess chunk, GenerationStep.Carving carving, long seed, StructureGround ground) {
-        if (!(chunk instanceof ProtoChunk proto)) {
-            return;
-        }
-        CarvingMask mask = proto.getCarvingMask(carving);
-        if (mask == null) {
-            return;
-        }
+    private void drainInlandCaves(ChunkAccess chunk, TerraSurfaceCarvers.Carved carved, StructureGround ground) {
         ChunkPos chunkPos = chunk.getPos();
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
@@ -579,17 +576,16 @@ public class TerraChunkGenerator extends ChunkGenerator {
         int maxY = minY + getGenDepth() - 1;
         int[] tops = new int[256];
         java.util.Arrays.fill(tops, Integer.MIN_VALUE);
-        mask.stream(chunkPos).forEach(pos -> { // only what was carved: most chunks have little or nothing of it
-            int lx = pos.getX() & 15;
-            int lz = pos.getZ() & 15;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        carved.forEach((lx, y, lz) -> { // only what was carved: most chunks have little or nothing of it
             int top = tops[lx * 16 + lz];
             if (top == Integer.MIN_VALUE) {
                 int surfaceY = groundAt(ground, lx, lz, minX + lx, minZ + lz, seaLevel);
                 // Preserve shallow seabed/riverbed water near the surface, but drain deep aquifer water underneath (e.g. y=-51).
                 tops[lx * 16 + lz] = top = Math.min(surfaceY <= seaLevel + 1 ? surfaceY - 3 : surfaceY, maxY);
             }
-            if (pos.getY() <= top && chunk.getBlockState(pos).is(Blocks.WATER)) {
-                chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), false);
+            if (y <= top && chunk.getBlockState(pos.set(lx, y, lz)).is(Blocks.WATER)) {
+                chunk.setBlockState(pos, Blocks.CAVE_AIR.defaultBlockState(), 0);
             }
         });
     }
@@ -693,7 +689,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         @Override
         public void set(int y, BlockState state) {
             this.pos.set(this.lx, y, this.lz);
-            this.chunk.setBlockState(this.pos, state, false);
+            this.chunk.setBlockState(this.pos, state, 0);
         }
     }
 
@@ -727,22 +723,9 @@ public class TerraChunkGenerator extends ChunkGenerator {
         }
     }
 
-    @Override
-    public void buildSurface(
-            WorldGenRegion level,
-            StructureManager structureManager,
-            RandomState randomState,
-            ChunkAccess chunk) {
-        buildSurface(level.getSeed(), structureManager, chunk);
-    }
-
     /** The surface step without a level, so a chunk can be built from just the seed (the rules are in {@link TerraColumns#paintSurface}). */
     public void buildSurface(long seed, ChunkAccess chunk) {
-        buildSurface(seed, (StructureManager) null, chunk);
-    }
-
-    private void buildSurface(long seed, StructureManager structureManager, ChunkAccess chunk) {
-        buildSurface(seed, structureManager == null ? List.of() : StructureTerrainBlender.collectRegions(structureManager, chunk.getPos()), chunk);
+        buildSurface(seed, List.of(), chunk);
     }
 
     /** The surface rules of one chunk with the structure foundations {@code structureRegions} applied (split out of the above for tests). */
@@ -821,15 +804,15 @@ public class TerraChunkGenerator extends ChunkGenerator {
         ChunkPos center = level.getCenter();
         terraBiomeSource.initForSeed(level.getSeed());
         TerraIslandWildlife.populateChunk(level, center, terraBiomeSource, getSeaLevel(),
-                RandomSource.create(level.getSeed() ^ (center.x * 6364136223846793005L + center.z * 1442695040888963407L)));
+                RandomSource.create(level.getSeed() ^ (center.x() * 6364136223846793005L + center.z() * 1442695040888963407L)));
     }
 
     @Override
-    public net.minecraft.util.random.WeightedRandomList<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> getMobsAt(
-            Holder<Biome> biome, StructureManager structureManager, net.minecraft.world.entity.MobCategory category, BlockPos pos) {
-        var base = super.getMobsAt(biome, structureManager, category, pos);
+    public net.minecraft.util.random.WeightedList<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> getMobsAt(
+            net.minecraft.world.level.Level level, StructureManager structureManager, net.minecraft.world.entity.MobCategory category, BlockPos pos) {
+        var base = super.getMobsAt(level, structureManager, category, pos);
         if (category == net.minecraft.world.entity.MobCategory.CREATURE && base.isEmpty()) {
-            var island = TerraIslandWildlife.spawnersAt(terraBiomeSource, biome, pos);
+            var island = TerraIslandWildlife.spawnersAt(terraBiomeSource, level.getBiome(pos), pos);
             if (island != null) return island;
         }
         return base;
@@ -840,20 +823,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         return settings.value().noiseSettings().height();
     }
 
-    @Override
-    public CompletableFuture<ChunkAccess> fillFromNoise(
-            Executor executor,
-            Blender blender,
-            RandomState randomState,
-            StructureManager structureManager,
-            ChunkAccess chunk) {
-        return CompletableFuture.supplyAsync(() -> {
-            fillTerrainChunk(chunk, StructureTerrainBlender.collectRegions(structureManager, chunk.getPos()));
-            return chunk;
-        }, fillExecutor(executor));
-    }
-
-    /** The terrain fill of one chunk with the structure foundations {@code structureRegions} applied (split out of {@link #fillFromNoise} for tests). */
+    /** The terrain fill of one chunk with the structure foundations {@code structureRegions} applied (split out of {@link #buildTerrain} for tests). */
     void fillTerrainChunk(ChunkAccess chunk, List<StructureTerrainBlender.FootprintRegion> structureRegions) {
         {
             ChunkPos chunkPos = chunk.getPos();
@@ -886,17 +856,6 @@ public class TerraChunkGenerator extends ChunkGenerator {
                 }
             }
         }
-    }
-
-    /**
-     * Where the terrain fill runs. The executor vanilla passes in leads to the one worldgen mailbox, which builds one chunk after the other
-     * (while it also runs surface, carvers and features), so like vanilla's own noise generator the fill goes to the background pool instead
-     * and chunks are filled side by side. Only when the call comes from that pool: a caller on its own thread (SeedGen's workers, a chunk
-     * system with its own threads, tests) keeps the executor it chose.
-     */
-    static Executor fillExecutor(Executor requested) {
-        ExecutorService background = Util.backgroundExecutor();
-        return background instanceof ForkJoinPool && ForkJoinTask.getPool() == background ? background : requested;
     }
 
     @Override
@@ -938,7 +897,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
      */
     private void applyVanillaSurfaceFeatures(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager, int lowestSeen) {
         ChunkPos chunkPos = chunk.getPos();
-        net.minecraft.core.SectionPos sectionPos = net.minecraft.core.SectionPos.of(chunkPos, level.getMinSection());
+        net.minecraft.core.SectionPos sectionPos = net.minecraft.core.SectionPos.of(chunkPos, level.getMinSectionY());
         BlockPos origin = sectionPos.origin();
         List<net.minecraft.world.level.biome.FeatureSorter.StepFeatureData> steps = featureSteps.get();
         net.minecraft.world.level.levelgen.WorldgenRandom random = new net.minecraft.world.level.levelgen.WorldgenRandom(
@@ -948,7 +907,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 net.minecraft.world.level.chunk.PalettedContainerRO<Holder<Biome>> last = null;
-                for (net.minecraft.world.level.chunk.LevelChunkSection section : level.getChunk(chunkPos.x + dx, chunkPos.z + dz).getSections()) {
+                for (net.minecraft.world.level.chunk.LevelChunkSection section : level.getChunk(chunkPos.x() + dx, chunkPos.z() + dz).getSections()) {
                     if (section.getBiomes() == last) continue; // sections of far terrain share one biome container per chunk
                     last = section.getBiomes();
                     last.getAll(present::add);
@@ -956,7 +915,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
             }
         }
         present.retainAll(getBiomeSource().possibleBiomes());
-        boolean anyStructure = structureManager.shouldGenerateStructures() && chunk.hasAnyStructureReferences();
+        boolean anyStructure = structureManager.shouldGenerateStructures() && GameStructures.anyIn(chunk);
         Map<Integer, List<Structure>> structures = anyStructure ? structureSteps(level) : Map.of();
         int stepCount = Math.max(GenerationStep.Decoration.values().length, steps.size());
         for (int k = 0; k < stepCount; k++) {
@@ -966,7 +925,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
                     Structure structure = ofStep.get(index);
                     if (chunk.getReferencesForStructure(structure).isEmpty()) continue; // nothing to place, and the random is seeded anew for the next one
                     random.setFeatureSeed(decorationSeed, index, k);
-                    guarded(true, "structure " + level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(structure), () -> structureManager.startsForStructure(sectionPos, structure)
+                    guarded(true, "structure " + level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getKey(structure), () -> structureManager.startsForStructure(chunkPos.x(), chunkPos.z(), structure)
                             .forEach(start -> {
                                 synchronized (start) { // a template piece keeps the box it is placed into: the game places one chunk at a time, far terrain does not
                                     start.placeInChunk(level, structureManager, this, random, writableArea(chunk), chunkPos);
@@ -993,10 +952,10 @@ public class TerraChunkGenerator extends ChunkGenerator {
                 try {
                     buriedFeatures.place(feature, level, random, origin);
                 } catch (RuntimeException | StackOverflowError | LinkageError e) {
-                    tellFailure("feature " + level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature), e);
+                    tellFailure("feature " + level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature), e);
                 }
                 if (FEATURE_TIMES != null) {
-                    String id = k + " " + level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature);
+                    String id = k + " " + level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).getKey(feature);
                     FEATURE_TIMES.computeIfAbsent(id, i -> new java.util.concurrent.atomic.LongAdder()).add(System.nanoTime() - started);
                 }
             }
@@ -1010,7 +969,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
     private Map<Integer, List<Structure>> structureSteps(WorldGenLevel level) {
         Map<Integer, List<Structure>> known = structureSteps;
         if (known == null) {
-            known = level.registryAccess().registryOrThrow(Registries.STRUCTURE).stream().collect(java.util.stream.Collectors.groupingBy(s -> s.step().ordinal()));
+            known = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).stream().collect(java.util.stream.Collectors.groupingBy(s -> s.step().ordinal()));
             structureSteps = known;
         }
         return known;
@@ -1019,7 +978,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
     /** the part of the world a chunk's structures may write to: the chunk itself, like vanilla's {@code getWritableArea} */
     private static BoundingBox writableArea(ChunkAccess chunk) {
         ChunkPos pos = chunk.getPos();
-        return new BoundingBox(pos.getMinBlockX(), chunk.getMinBuildHeight() + 1, pos.getMinBlockZ(), pos.getMaxBlockX(), chunk.getMaxBuildHeight() - 1, pos.getMaxBlockZ());
+        return new BoundingBox(pos.getMinBlockX(), chunk.getMinY() + 1, pos.getMinBlockZ(), pos.getMaxBlockX(), chunk.getMaxY(), pos.getMaxBlockZ());
     }
 
     private static final java.util.Set<String> GUARD_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -1075,7 +1034,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         TerraSnowCleanup.Layers snowLayers = TerraSnowCleanup.remember(chunk,
                 i -> ground0 != null ? ground0.surface()[i] : TerraColumns.clampSurface(computeHeight(minX0 + (i >> 4), minZ0 + (i & 15), sea0), minY0, maxY0));
         // the freeze feature of a neighbouring cold biome would freeze the leads between the pack ice and snow on the floes: undone below
-        TerraIce.Surface seaIce = TerraIce.rememberSurface(chunk, sea0);
+        TerraIce.Surface seaIce = TerraIce.rememberSurface(chunk, terraBiomeSource, sea0);
         // The Arctic has rules of its own: none of the land passes below know its ground, and its snow lies where the surface rules put it
         boolean arctic = terraBiomeSource.inArctic(minX0 + 8, minZ0 + 8);
         boolean acidic = !arctic && terraBiomeSource.inAcidicPlain(minX0 + 8, minZ0 + 8); // so has the Acidic Plain
@@ -1107,7 +1066,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
 
         ChunkPos chunkPos = chunk.getPos();
         TerraTreeDiagnostics.check(level, chunkPos, "biome features");
-        RandomSource rand = RandomSource.create(level.getSeed() ^ (chunkPos.x * 341873128712L + chunkPos.z * 132897987541L));
+        RandomSource rand = RandomSource.create(level.getSeed() ^ (chunkPos.x() * 341873128712L + chunkPos.z() * 132897987541L));
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         int seaLevel = getSeaLevel();
@@ -1175,7 +1134,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         }
 
         // a random of its own: far terrain, which leaves out the caves below, gets the same geysers
-        RandomSource geysers = RandomSource.create(level.getSeed() ^ (chunkPos.x * 341873128712L + chunkPos.z * 132897987541L) ^ 0x6765797365724CL);
+        RandomSource geysers = RandomSource.create(level.getSeed() ^ (chunkPos.x() * 341873128712L + chunkPos.z() * 132897987541L) ^ 0x6765797365724CL);
         if (surfaceOnly) {
             if (TerraConfig.enableVillageSmeltery) guarded(true, "TerraVillageSmeltery.populateChunk", () -> TerraVillageSmeltery.populateChunk(level, chunkPos, structureManager));
             if (TerraConfig.generateCaveBiomes) {
@@ -1227,7 +1186,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
             // Underground water lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLakes)
             if (TerraConfig.generateUndergroundLakes && TerraConfig.generateCaveFluids && rand.nextInt(12) == 0) {
                 BlockPos pocketPos = new BlockPos(minX + 4 + rand.nextInt(8), 12 + rand.nextInt(36), minZ + 4 + rand.nextInt(8));
-                if (!structureManager.hasAnyStructureAt(pocketPos)) {
+                if (!GameStructures.anyAt(structureManager, pocketPos)) {
                     placeSmallPocket(level, pocketPos, WATER, rand);
                 }
             }
@@ -1235,7 +1194,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
             // Underground lava lakes (GT:NH 2.9 SettingsConfig.generateUndergroundLavaLakes)
             if (TerraConfig.generateUndergroundLavaLakes && TerraConfig.generateCaveFluids && rand.nextInt(18) == 0) {
                 BlockPos pocketPos = new BlockPos(minX + 4 + rand.nextInt(8), -48 + rand.nextInt(44), minZ + 4 + rand.nextInt(8));
-                if (!structureManager.hasAnyStructureAt(pocketPos)) {
+                if (!GameStructures.anyAt(structureManager, pocketPos)) {
                     placeSmallPocket(level, pocketPos, LAVA, rand);
                 }
             }
@@ -1244,13 +1203,13 @@ public class TerraChunkGenerator extends ChunkGenerator {
             if (TerraConfig.generateUndergroundOil) {
                 BlockPos oilProbe = new BlockPos(minX + 8, 0, minZ + 8);
                 TerraOilDeposits.populateChunk(level, chunkPos, rand, TerraConfig.undergroundOilChance,
-                        structureManager.hasAnyStructureAt(oilProbe));
+                        GameStructures.anyAt(structureManager, oilProbe));
             }
 
             // Extra emeralds in mountain biomes (GT:NH 2.9 SettingsConfig.generateEmeralds)
             if (TerraConfig.generateEmeralds) {
                 Holder<Biome> centerBiome = terraBiomeSource.getBiomeAtBlock(minX + 8, minZ + 8);
-                boolean emeraldRange = centerBiome.unwrapKey().map(k -> k.location().toString().equals("ashfall_terrain:emerald_mountains")).orElse(false);
+                boolean emeraldRange = centerBiome.unwrapKey().map(k -> k.identifier().toString().equals("ashfall_terrain:emerald_mountains")).orElse(false);
                 if (emeraldRange || centerBiome.is(Biomes.JAGGED_PEAKS) || centerBiome.is(Biomes.STONY_PEAKS) || centerBiome.is(Biomes.WINDSWEPT_HILLS)) {
                     int count = (emeraldRange ? 6 : 3) + rand.nextInt(5); // Emerald Mountains are rich in emerald ore
                     for (int i = 0; i < count; i++) {
@@ -1284,7 +1243,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
         // And the snow layers that were lying on removed trees or crowns (or anything else that is gone): no snow floating in the air
         TerraSnowCleanup.dropUnsupported(level, chunkPos);
         // Then the snow on the crowns, over this chunk and its ring, so a tree that crosses a chunk border is covered whole
-        TerraSnowCleanup.coverCanopies(level, chunkPos, level.getMinBuildHeight(), level.getMaxBuildHeight(), terraBiomeSource, getSeaLevel());
+        TerraSnowCleanup.coverCanopies(level, chunkPos, level.getMinY(), (level.getMaxY() + 1), terraBiomeSource, getSeaLevel());
     }
 
     /**
@@ -1340,17 +1299,24 @@ public class TerraChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public void createStructures(
-            RegistryAccess registries,
+    public CompletableFuture<ChunkAccess> createStructures(
+            net.minecraft.core.HolderGetter.Provider registries,
             ChunkGeneratorStructureState structureState,
             StructureManager structureManager,
             ChunkAccess chunk,
-            StructureTemplateManager templateManager) {
-        super.createStructures(registries, structureState, structureManager, chunk, templateManager);
+            StructureTemplateManager templateManager,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return super.createStructures(registries, structureState, structureManager, chunk, templateManager, dimension).thenApply(made -> {
+            judgeStructures(structureManager.registryAccess(), made);
+            return made;
+        });
+    }
 
-        Registry<Structure> structureRegistry = registries.registryOrThrow(Registries.STRUCTURE);
+    /** Takes the structures back that do not fit Terra's ground, and levels the villages that do. */
+    private void judgeStructures(RegistryAccess registries, ChunkAccess chunk) {
         Map<Structure, StructureStart> starts = chunk.getAllStarts();
         if (starts.isEmpty()) return;
+        Registry<Structure> structureRegistry = registries.lookupOrThrow(Registries.STRUCTURE);
 
         int seaLevel = getSeaLevel();
         ChunkPos chunkPos = chunk.getPos();
@@ -1360,10 +1326,10 @@ public class TerraChunkGenerator extends ChunkGenerator {
         for (Map.Entry<Structure, StructureStart> entry : List.copyOf(starts.entrySet())) {
             Structure structure = entry.getKey();
             StructureStart start = entry.getValue();
-            if (start == null || !start.isValid()) continue;
+            if (start == null) continue;
 
             Holder<Structure> holder = structureRegistry.wrapAsHolder(structure);
-            ResourceLocation id = structureRegistry.getKey(structure);
+            Identifier id = structureRegistry.getKey(structure);
             boolean isVillage = holder.is(StructureTags.VILLAGE)
                     || (id != null && id.getPath().contains("village"));
             boolean isMineshaft = holder.is(StructureTags.MINESHAFT)
@@ -1377,13 +1343,13 @@ public class TerraChunkGenerator extends ChunkGenerator {
                     || id.getPath().contains("mansion"));
 
             if (isMineshaft && !TerraConfig.generateMineshafts) {
-                chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                dropStart(chunk, structure);
                 continue;
             }
 
             if (isVillage) {
                 if (!TerraConfig.generateVillages || !isFlatDryGroundForVillage(centerX, centerZ, seaLevel)) {
-                    chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    dropStart(chunk, structure);
                     logRejected(id, chunkPos, "village site (water, coast or steep ground)");
                 } else {
                     levelVillage(start);
@@ -1392,19 +1358,19 @@ public class TerraChunkGenerator extends ChunkGenerator {
                 if (!isSuitableGroundForOutpost(centerX, centerZ, seaLevel)
                         || !StructureTerrainBlender.areOutpostPiecesGrounded(
                                 start, (x, z) -> computeHeight(x, z, seaLevel), seaLevel)) {
-                    chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    dropStart(chunk, structure);
                     logRejected(id, chunkPos, "outpost site (water, coast or steep ground)");
                 }
             } else if (isMansion) {
                 if (!isSuitableGroundForMansion(start, seaLevel)) {
-                    chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    dropStart(chunk, structure);
                     logRejected(id, chunkPos, "mansion site (water, coast or steep ground)");
                 }
             } else if (id != null && id.getPath().contains("monument")) {
                 // Monuments stand on the sea floor, which lies anywhere between 12 and 90 blocks down: only where the water covers their roof.
                 int roof = start.getPieces().stream().mapToInt(piece -> piece.getBoundingBox().maxY()).max().orElse(seaLevel);
                 if (roof > seaLevel - 2) {
-                    chunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                    dropStart(chunk, structure);
                     logRejected(id, chunkPos, "monument site (sea too shallow for its height)");
                 }
             }
@@ -1420,16 +1386,15 @@ public class TerraChunkGenerator extends ChunkGenerator {
     @Override
     public void createReferences(WorldGenLevel level, StructureManager structureManager, ChunkAccess chunk) {
         super.createReferences(level, structureManager, chunk);
-        Registry<Structure> structureRegistry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Registry<Structure> structureRegistry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         ChunkPos pos = chunk.getPos();
         int minX = pos.getMinBlockX();
         int minZ = pos.getMinBlockZ();
-        net.minecraft.core.SectionPos section = net.minecraft.core.SectionPos.bottomOf(chunk);
-        for (int cx = pos.x - 8; cx <= pos.x + 8; cx++) {
-            for (int cz = pos.z - 8; cz <= pos.z + 8; cz++) {
-                long origin = ChunkPos.asLong(cx, cz);
+        for (int cx = pos.x() - 8; cx <= pos.x() + 8; cx++) {
+            for (int cz = pos.z() - 8; cz <= pos.z() + 8; cz++) {
+                long origin = ChunkPos.pack(cx, cz);
                 for (StructureStart start : level.getChunk(cx, cz).getAllStarts().values()) {
-                    if (!start.isValid() || start.getStructure().terrainAdaptation() == net.minecraft.world.level.levelgen.structure.TerrainAdjustment.NONE
+                    if (start.getStructure().terrainAdaptation() == net.minecraft.world.level.levelgen.structure.TerrainAdjustment.NONE
                             || !StructureTerrainBlender.isVillage(structureRegistry, start.getStructure())) {
                         continue;
                     }
@@ -1438,14 +1403,20 @@ public class TerraChunkGenerator extends ChunkGenerator {
                         continue; // vanilla already referenced it
                     }
                     if (box.inflatedBy(StructureTerrainBlender.VILLAGE_REFERENCE_MARGIN).intersects(minX, minZ, minX + 15, minZ + 15)) {
-                        structureManager.addReferenceForStructure(section, start.getStructure(), origin, chunk);
+                        structureManager.addReferenceForStructure(start.getStructure(), origin, chunk);
                     }
                 }
             }
         }
     }
 
-    private static void logRejected(ResourceLocation id, ChunkPos chunkPos, String reason) {
+    private static void dropStart(ChunkAccess chunk, Structure structure) {
+        Map<Structure, StructureStart> kept = new java.util.HashMap<>(chunk.getAllStarts());
+        kept.remove(structure);
+        chunk.setAllStarts(kept);
+    }
+
+    private static void logRejected(Identifier id, ChunkPos chunkPos, String reason) {
         if (TerraConfig.enableWorldgenDiagnostics) {
             LOGGER.info("Terra: dropped {} start at chunk {}: {}", id, chunkPos, reason);
         }
@@ -1603,8 +1574,9 @@ public class TerraChunkGenerator extends ChunkGenerator {
         return settings.value().noiseSettings().minY();
     }
 
+    /** The height the game asks structures and spawns to start from: the ground itself, as it was in 1.20.1 (not the block over it, which 26.4's own generators answer). */
     @Override
-    public int getBaseHeight(int x, int z, Heightmap.Types types, LevelHeightAccessor level, RandomState randomState) {
+    public int getFirstFreeHeight(int x, int z, Heightmap.Types types, LevelHeightAccessor level, RandomState randomState) {
         int surfaceY = computeHeight(x, z, getSeaLevel());
         if (types == Heightmap.Types.WORLD_SURFACE_WG || types == Heightmap.Types.WORLD_SURFACE) {
             return Math.max(Math.max(surfaceY, getSeaLevel()), terraBiomeSource.springWaterAt(x, z, getSeaLevel()));
@@ -1619,27 +1591,23 @@ public class TerraChunkGenerator extends ChunkGenerator {
         int seaLevel = getSeaLevel();
         int surfaceY = computeHeight(x, z, seaLevel);
         int waterY = Math.max(seaLevel, terraBiomeSource.springWaterAt(x, z, seaLevel));
-        BlockState[] states = new BlockState[height];
-        for (int i = 0; i < height; i++) {
-            int y = minY + i;
-            if (y <= surfaceY) {
-                states[i] = y < 0 ? DEEPSLATE : STONE;
-            } else if (y <= waterY) {
-                states[i] = WATER;
-            } else {
-                states[i] = Blocks.AIR.defaultBlockState();
-            }
+        NoiseColumn column = new NoiseColumn(minY, height);
+        int top = Math.min(minY + height - 1, Math.max(surfaceY, waterY));
+        for (int y = minY; y <= top; y++) {
+            if (y <= surfaceY) column.setSolid(y);
+            else column.setFluid(y, WATER);
         }
-        return new NoiseColumn(minY, states);
+        return column;
     }
 
     @Override
-    public void addDebugScreenInfo(List<String> info, RandomState randomState, BlockPos pos) {
-        info.add("Terra (1.20.1 Forge) | Continental=" + terraBiomeSource.isContinental());
+    public void addDebugScreenInfo(java.util.function.BiConsumer<String, String> info, RandomState randomState, BlockPos pos,
+            net.minecraft.world.level.levelgen.densityfunction.SamplerContext context) {
+        info.accept("Terra continental", String.valueOf(terraBiomeSource.isContinental()));
         ContinentalNoise continents = terraBiomeSource.getContinents();
         if (continents != null) {
             float dist = continents.getValue(pos.getX() + TerraConfig.landmassOffsetX, pos.getZ() + TerraConfig.landmassOffsetZ);
-            info.add(String.format("Terra Coast Distance: %.1f", dist));
+            info.accept("Terra coast distance", String.format(java.util.Locale.ROOT, "%.1f", dist));
         }
     }
 

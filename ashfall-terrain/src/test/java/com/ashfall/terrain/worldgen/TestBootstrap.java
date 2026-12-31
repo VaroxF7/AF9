@@ -1,38 +1,56 @@
 package com.ashfall.terrain.worldgen;
 
+import java.lang.reflect.Method;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.server.Bootstrap;
-import net.minecraftforge.eventbus.ListenerList;
-import net.minecraftforge.eventbus.api.EventListenerHelper;
-import net.minecraftforge.eventbus.internal.Cache;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.NoiseRouter;
+import net.minecraft.world.level.levelgen.NoiseSettings;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 
-import java.lang.reflect.Field;
-import java.util.function.Function;
-
-/**
- * Bootstrap.bootStrap() for plain JUnit runs. From Forge 47.4 on, Bootstrap starts Forge's network handshake, which listens on NetworkEvent,
- * and the event bus only finds a constructor for that class after ModLauncher's event transformer has run (it has not in a unit test). So the
- * listener lists of NetworkEvent and its nested events are created up front, the way the transformer would have made it available.
- */
+/** What the tests need of the game: its registries, and empty chunks. */
 final class TestBootstrap {
     private TestBootstrap() {
     }
 
-    @SuppressWarnings("unchecked")
     static void bootStrap() {
-        try {
-            Class<?> networkEvent = Class.forName("net.minecraftforge.network.NetworkEvent");
-            Field f = EventListenerHelper.class.getDeclaredField("listeners");
-            f.setAccessible(true);
-            Cache<Class<?>, ListenerList> cache = (Cache<Class<?>, ListenerList>) f.get(null);
-            cache.computeIfAbsent(networkEvent, (Function<Class<?>, ListenerList>) c -> new ListenerList());
-            for (Class<?> nested : networkEvent.getDeclaredClasses()) {
-                if (net.minecraftforge.eventbus.api.Event.class.isAssignableFrom(nested)) {
-                    cache.computeIfAbsent(nested, (Function<Class<?>, ListenerList>) c -> new ListenerList());
-                }
-            }
-        } catch (Throwable t) {
-            //older Forge or a changed event bus: Bootstrap works without this
-        }
+        net.minecraft.SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    /** The settings a generator needs in a test: height and sea of the overworld, and a router and surface rule that say nothing. */
+    static Holder<NoiseGeneratorSettings> settings() {
+        DensityFunction zero = DensityFunctions.zero();
+        return Holder.direct(new NoiseGeneratorSettings(NoiseSettings.create(-64, 384), Blocks.WATER.defaultBlockState(), new NoiseRouter(zero, zero, zero, zero, zero, zero, zero, zero),
+                Holder.direct(null), List.of(), 63, true, Optional.empty(), false, NoiseGeneratorSettings.DebugFunctions.EMPTY));
+    }
+
+    /** Puts a block into a tag, which only data packs do in the game. */
+    static void bindTag(Block block, TagKey<Block> tag) {
+        try {
+            Method bind = Holder.Reference.class.getDeclaredMethod("bindTags", Collection.class);
+            bind.setAccessible(true);
+            bind.invoke(block.builtInRegistryHolder(), List.of(tag));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static ProtoChunk chunk(ChunkPos pos, int minY, int height, Registry<Biome> biomes) {
+        return new ProtoChunk(pos, UpgradeData.EMPTY, LevelHeightAccessor.create(minY, height), PalettedContainerFactory.create(biomes), null);
     }
 }

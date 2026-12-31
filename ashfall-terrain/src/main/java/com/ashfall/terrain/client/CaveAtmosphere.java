@@ -5,24 +5,18 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.DimensionSpecialEffects;
-import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.material.FogType;
-import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.EventPriority;
 import com.ashfall.terrain.config.TerraConfig;
 import org.joml.Vector3f;
 
@@ -33,9 +27,6 @@ import org.joml.Vector3f;
  * and have a switch each. Shader packs bring their own light and fog and see none of this.
  */
 public final class CaveAtmosphere {
-    /** Noviux replaces the same overworld effects for its clouds; it calls {@link TerraClientApi#adjustLightmap} itself */
-    private static final String NOVIUX = "voxy";
-
     private static final float FADE_PER_TICK = 0.025f;
     private static final float FOG_START = 6f;
 
@@ -75,7 +66,7 @@ public final class CaveAtmosphere {
         float before, now;
 
         Air(String biome, BooleanSupplier light, BooleanSupplier fog, float[][] glow, float[] ambient, float[] daylight, float[] haze, float hazeEnd) {
-            this.biome = ResourceKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", biome));
+            this.biome = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", biome));
             this.light = light;
             this.fog = fog;
             this.daylight = daylight;
@@ -87,7 +78,8 @@ public final class CaveAtmosphere {
                 float t = (level - LEVELS[i]) / (LEVELS[i + 1] - LEVELS[i]);
                 float brightness = 1f - (float) Math.pow(1f - level / 15f, 2.8);
                 float[] from = i < glow.length ? glow[i] : WARM[i - glow.length], to = i + 1 < glow.length ? glow[i + 1] : WARM[i + 1 - glow.length];
-                for (int c = 0; c < 3; c++) this.ramp[level][c] = beforeCurve(Mth.lerp(brightness, ambient[c], Mth.lerp(t, from[c], to[c])));
+                for (int c = 0; c < 3; c++) this.ramp[level][c] = Mth.lerp(brightness, ambient[c], Mth.lerp(t, from[c], to[c]));
+                TintedLightmap.beforeCurve(this.ramp[level]);
             }
         }
 
@@ -99,33 +91,17 @@ public final class CaveAtmosphere {
     private CaveAtmosphere() {}
 
     static void register() {
-        MinecraftForge.EVENT_BUS.addListener(CaveAtmosphere::onTick);
-        MinecraftForge.EVENT_BUS.addListener(CaveAtmosphere::onFogColour);
-        // last, and also after a mod that cancelled the event to take the terrain fog away
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, CaveAtmosphere::onFog);
-        FMLJavaModLoadingContext.get().getModEventBus().addListener((RegisterDimensionSpecialEffectsEvent e) -> {
-            if (!ModList.get().isLoaded(NOVIUX)) e.register(BuiltinDimensionTypes.OVERWORLD_EFFECTS, new Effects());
-        });
+        NeoForge.EVENT_BUS.addListener(CaveAtmosphere::onTick);
+        NeoForge.EVENT_BUS.addListener(CaveAtmosphere::onFogColour);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CaveAtmosphere::onFog); // last
     }
 
-    /** The overworld as it is, with the light of these caves and of the seas. */
-    private static final class Effects extends DimensionSpecialEffects.OverworldEffects {
-        @Override
-        public void adjustLightmapColors(ClientLevel level, float partialTicks, float skyDarken, float blockLightRedFlicker, float skyLight, int blockLevel, int skyLevel,
-                Vector3f colors) {
-            TerraClientApi.adjustLightmap(partialTicks, blockLevel, skyLevel, colors);
+    /** Whether the light of one of these caves is on, if only a little. */
+    static boolean lightOn() {
+        for (Air air : AIRS) {
+            if (air.now > 0f && air.light.getAsBoolean()) return true;
         }
-    }
-
-    /** The value that the game's brightness curve (at its default setting) and its last lift of the dark turn into {@code shown}. */
-    static float beforeCurve(float shown) {
-        float wanted = (Math.min(shown, 1f) - 0.03f) / 0.96f, low = 0f, high = 1f;
-        for (int i = 0; i < 24; i++) {
-            float x = (low + high) * 0.5f, dark = 1f - x;
-            if ((x + 1f - dark * dark * dark * dark) * 0.5f < wanted) low = x;
-            else high = x;
-        }
-        return (low + high) * 0.5f;
+        return false;
     }
 
     /** Recolours one entry of the lightmap. Daylight that falls down a shaft into the ice turns blue on its way; under the open sky it keeps its colour. */
@@ -140,14 +116,13 @@ public final class CaveAtmosphere {
         }
     }
 
-    private static void onTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    private static void onTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.isPaused()) {
             for (Air air : AIRS) air.before = air.now;
             return;
         }
-        Holder<Biome> here = mc.level == null ? null : mc.level.getBiome(mc.gameRenderer.getMainCamera().getBlockPosition());
+        Holder<Biome> here = mc.level == null ? null : mc.level.getBiome(mc.gameRenderer.mainCamera().blockPosition());
         for (Air air : AIRS) {
             air.before = air.now;
             if (here == null) air.before = air.now = 0f;
@@ -159,8 +134,8 @@ public final class CaveAtmosphere {
     private static float haze(Air air, Camera camera, double partialTicks) {
         float inside = air.inside((float) partialTicks);
         ClientLevel level = Minecraft.getInstance().level;
-        if (inside <= 0f || level == null || !air.fog.getAsBoolean() || camera.getFluidInCamera() != FogType.NONE) return 0f;
-        return inside * (1f - 0.6f * level.getBrightness(LightLayer.SKY, camera.getBlockPosition()) / 15f);
+        if (inside <= 0f || level == null || !air.fog.getAsBoolean() || camera.getFogType() != FogType.NONE) return 0f;
+        return inside * (1f - 0.6f * level.getBrightness(LightLayer.SKY, camera.blockPosition()) / 15f);
     }
 
     private static void onFogColour(ViewportEvent.ComputeFogColor event) {
@@ -174,7 +149,6 @@ public final class CaveAtmosphere {
     }
 
     private static void onFog(ViewportEvent.RenderFog event) {
-        if (event.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
         for (Air air : AIRS) {
             if (event.getFarPlaneDistance() < air.hazeEnd) continue; // blindness and darkness are closer: they stay
             float haze = haze(air, event.getCamera(), event.getPartialTick());
@@ -182,7 +156,6 @@ public final class CaveAtmosphere {
             // blended as 1/distance: from "endless" the haze then closes in evenly
             event.setNearPlaneDistance(1f / Mth.lerp(haze, 1f / Math.max(event.getNearPlaneDistance(), FOG_START), 1f / FOG_START));
             event.setFarPlaneDistance(1f / Mth.lerp(haze, 1f / event.getFarPlaneDistance(), 1f / air.hazeEnd));
-            event.setCanceled(true);
         }
     }
 }

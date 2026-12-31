@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.lang.reflect.Method;
 import java.util.Locale;
@@ -33,7 +33,7 @@ final class TerraSiteRules {
 
     /** true for a Dynamic Trees root block (or any rooty block) */
     static boolean isRoot(BlockState s) {
-        var key = ForgeRegistries.BLOCKS.getKey(s.getBlock());
+        var key = BuiltInRegistries.BLOCK.getKey(s.getBlock());
         return key != null && (key.getNamespace().startsWith("dynamictrees") || key.getPath().contains("root"));
     }
 
@@ -42,7 +42,7 @@ final class TerraSiteRules {
      * mod says it is made of is not soil, or, on the high ground, the block under it is not soil either (a root on a skin of dirt over rock).
      */
     static boolean rootOnRock(WorldGenLevel level, BlockState root, BlockPos rootPos, int seaLevel) {
-        var key = ForgeRegistries.BLOCKS.getKey(root.getBlock());
+        var key = BuiltInRegistries.BLOCK.getKey(root.getBlock());
         // the mangroves' root block sits above the ground on its own roots, and Dynamic Trees names a log as what it is made of
         if (key != null && key.getPath().contains("aerial_roots")) return false;
         if (key != null) {
@@ -75,7 +75,7 @@ final class TerraSiteRules {
     /** what lies under real soil: sand's sandstone, the Highland Savanna's terracotta, clay, the mangroves' mud */
     private static boolean isSubsoil(BlockState s) {
         if (s.is(BlockTags.TERRACOTTA) || s.is(Blocks.CLAY) || s.is(BlockTags.SAND) || s.is(Blocks.MUD) || s.is(Blocks.PACKED_MUD)) return true;
-        var key = ForgeRegistries.BLOCKS.getKey(s.getBlock());
+        var key = BuiltInRegistries.BLOCK.getKey(s.getBlock());
         return key != null && key.getPath().contains("sandstone");
     }
 

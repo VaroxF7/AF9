@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashfall_terrain:formation_ice"
+        }
+      ],
+      "condition": "minecraft:tool/can_silk_touch"
+    }
+  ]
+}

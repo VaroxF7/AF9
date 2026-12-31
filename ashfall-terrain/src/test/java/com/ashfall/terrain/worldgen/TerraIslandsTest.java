@@ -35,7 +35,7 @@ class TerraIslandsTest {
     }
 
     private static TerraBiomeSource newSource() {
-        TerraBiomeSource s = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        TerraBiomeSource s = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         s.initForSeed(SEED);
         return s;
     }

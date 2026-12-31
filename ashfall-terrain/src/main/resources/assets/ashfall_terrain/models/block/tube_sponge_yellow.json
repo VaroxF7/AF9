@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "textures": {
     "side": "ashfall_terrain:block/sea/tube_sponge_yellow",
     "top": "ashfall_terrain:block/sea/tube_sponge_yellow_top",

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": "ashfall_terrain:limestone",
+  "result": {
+    "id": "ashfall_terrain:limestone_smooth"
+  },
+  "experience": 0.1,
+  "cookingtime": 200,
+  "category": "blocks"
+}

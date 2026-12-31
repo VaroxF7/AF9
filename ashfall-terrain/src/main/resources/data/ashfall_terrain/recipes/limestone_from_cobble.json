@@ -1,9 +1,0 @@
-{
-  "type": "minecraft:smelting",
-  "ingredient": {
-    "item": "ashfall_terrain:limestone_cobble"
-  },
-  "result": "ashfall_terrain:limestone",
-  "experience": 0.1,
-  "cookingtime": 200
-}

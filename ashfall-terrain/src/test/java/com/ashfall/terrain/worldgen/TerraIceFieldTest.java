@@ -30,7 +30,7 @@ class TerraIceFieldTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
-        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
     }
 
     private static boolean ice(BlockState s) {

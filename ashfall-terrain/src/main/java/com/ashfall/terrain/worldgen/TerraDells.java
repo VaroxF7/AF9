@@ -42,7 +42,7 @@ public final class TerraDells {
     private static final BlockState WATER = Blocks.WATER.defaultBlockState();
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final BlockState[] ACCENT = {
-            Blocks.TERRACOTTA.defaultBlockState(), Blocks.YELLOW_TERRACOTTA.defaultBlockState(), Blocks.BROWN_TERRACOTTA.defaultBlockState(),
+            Blocks.TERRACOTTA.defaultBlockState(), Blocks.DYED_TERRACOTTA.yellow().defaultBlockState(), Blocks.DYED_TERRACOTTA.brown().defaultBlockState(),
             Blocks.TERRACOTTA.defaultBlockState(),
     };
 
@@ -180,8 +180,8 @@ public final class TerraDells {
         if (near.isEmpty()) return;
         NoiseGenerator noise = biomes.getTerrainNoise();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        int minBuild = level.getMinBuildHeight();
-        int maxBuild = level.getMaxBuildHeight() - 2;
+        int minBuild = level.getMinY();
+        int maxBuild = (level.getMaxY() + 1) - 2;
         for (int x = chunkPos.getMinBlockX(); x <= chunkPos.getMaxBlockX(); x++) {
             for (int z = chunkPos.getMinBlockZ(); z <= chunkPos.getMaxBlockZ(); z++) {
                 Dell best = null;

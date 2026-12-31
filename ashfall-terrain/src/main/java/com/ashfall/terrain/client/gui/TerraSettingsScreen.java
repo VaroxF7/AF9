@@ -1,14 +1,14 @@
 package com.ashfall.terrain.client.gui;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
  * Full-screen Terra Settings Screen (GT:NH 2.9 options).
- * Registered as Terra's Forge ConfigScreenFactory and also accessible via {@link com.ashfall.terrain.client.TerraClientApi#createSettingsScreen(Screen)}.
+ * Registered as Terra's config screen in the mod list and also accessible via {@link com.ashfall.terrain.client.TerraClientApi#createSettingsScreen(Screen)}.
  */
 public class TerraSettingsScreen extends Screen {
 
@@ -53,33 +53,32 @@ public class TerraSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Save & Done").withStyle(ChatFormatting.GREEN), btn -> {
             panel.saveToConfig();
             if (this.minecraft != null) {
-                this.minecraft.setScreen(parent);
+                this.minecraft.gui.setScreen(parent);
             }
         }).bounds(startX + (btnW + gap) * 3, footerY, btnW, 20).build());
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (panel != null && panel.mouseScrolled(mouseX, mouseY, delta)) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
+        if (panel != null && panel.mouseScrolled(mouseX, mouseY, deltaY)) {
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(g);
-        g.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xFFFFFF);
-        super.render(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        g.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFFFF);
+        super.extractRenderState(g);
         if (panel != null) {
-            panel.render(g, mouseX, mouseY);
+            panel.render(g, g.mouseX(), g.mouseY());
         }
     }
 
     @Override
     public void onClose() {
         if (this.minecraft != null) {
-            this.minecraft.setScreen(parent);
+            this.minecraft.gui.setScreen(parent);
         }
     }
 }

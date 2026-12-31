@@ -1,32 +1,32 @@
 package com.ashfall.terrain.worldgen;
 
-import com.ferreusveritas.dynamictrees.api.worldgen.PoissonDiscProvider;
-import com.ferreusveritas.dynamictrees.api.worldgen.RadiusCoordinator;
-import com.ferreusveritas.dynamictrees.event.PoissonDiscProviderCreateEvent;
-import com.ferreusveritas.dynamictrees.systems.poissondisc.LevelPoissonDiscProvider;
-import com.ferreusveritas.dynamictrees.systems.poissondisc.PoissonDisc;
-import com.ferreusveritas.dynamictrees.systems.poissondisc.PoissonDiscChunkSet;
-import com.ferreusveritas.dynamictrees.util.RandomXOR;
-import com.ferreusveritas.dynamictrees.worldgen.BiomeDatabase;
-import com.ferreusveritas.dynamictrees.worldgen.BiomeDatabases;
-import java.lang.reflect.Field;
+import com.ashfall.terrain.util.GameMath;
+import com.dtteam.dynamictrees.api.worldgen.PoissonDiscProvider;
+import com.dtteam.dynamictrees.api.worldgen.RadiusCoordinator;
+import com.dtteam.dynamictrees.event.PoissonDiscProviderCreateEvent;
+import com.dtteam.dynamictrees.systems.poissondisc.LevelPoissonDiscProvider;
+import com.dtteam.dynamictrees.systems.poissondisc.PoissonDisc;
+import com.dtteam.dynamictrees.systems.poissondisc.PoissonDiscChunkSet;
+import com.dtteam.dynamictrees.api.worldgen.RandomXOR;
+import com.dtteam.dynamictrees.worldgen.BiomeDatabase;
+import com.dtteam.dynamictrees.worldgen.BiomeDatabases;
+import com.dtteam.dynamictrees.worldgen.feature.DynamicTreeFeature;
+import com.dtteam.dynamictrees.deserialization.math.MathContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Vec3i;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
-import net.minecraft.world.level.levelgen.WorldgenRandom;
-import net.minecraft.world.level.levelgen.synth.PerlinSimplexNoise;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
@@ -35,7 +35,7 @@ import org.slf4j.Logger;
  * <p>As shipped, Dynamic Trees spaces its trees with discs that are solved chunk by chunk in whatever order the chunks happen to be generated, each chunk around the
  * discs of the neighbours that exist already, and picks species with one random shared by the whole game. Two worlds with the same seed get different forests, and
  * far terrain drawn from the seed can never show the trees the real chunks will get. Here both parts are replaced through the mod's own hooks (its
- * {@link PoissonDiscProviderCreateEvent}) and one random object, in Terra worlds only:
+ * {@link PoissonDiscProviderCreateEvent} and {@link DynamicTreeFeature#setRandom}), in Terra worlds only:
  * <ul>
  *   <li>the chunks are coloured in a 2 x 2 pattern and every chunk solves its discs around those of its neighbours of a lower colour only, by Dynamic Trees' own
  *       solver. The answer never depends on what was generated before, and neighbouring chunks still respect each other;</li>
@@ -45,10 +45,9 @@ import org.slf4j.Logger;
  */
 final class TerraTreeSpacing implements PoissonDiscProvider {
     private static final Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
-    private static final PerlinSimplexNoise DENSITY = new PerlinSimplexNoise(new WorldgenRandom(new LegacyRandomSource(96L)), List.of(1));
     private static final int MAX_KNOWN = 1 << 17;
 
-    private final ResourceLocation dimension;
+    private final Identifier dimension;
     private final long seed;
     private final TerraBiomeSource biomes;
     private final ConcurrentHashMap<Long, byte[]> solved = new ConcurrentHashMap<>();
@@ -57,7 +56,7 @@ final class TerraTreeSpacing implements PoissonDiscProvider {
     /** Dynamic Trees keeps one provider per dimension name; far terrain of a server with another seed gets its own discs */
     private final ConcurrentHashMap<Long, TerraTreeSpacing> otherSeeds = new ConcurrentHashMap<>();
 
-    private TerraTreeSpacing(ResourceLocation dimension, long seed, TerraBiomeSource biomes) {
+    private TerraTreeSpacing(Identifier dimension, long seed, TerraBiomeSource biomes) {
         this.dimension = dimension;
         this.seed = seed;
         this.biomes = biomes;
@@ -65,16 +64,11 @@ final class TerraTreeSpacing implements PoissonDiscProvider {
 
     /** hooks into Dynamic Trees; called once, only when the mod is installed */
     static void install() {
-        MinecraftForge.EVENT_BUS.addListener(TerraTreeSpacing::onCreate);
+        NeoForge.EVENT_BUS.addListener(TerraTreeSpacing::onCreate);
         try {
-            Field field = com.ferreusveritas.dynamictrees.worldgen.DynamicTreeFeature.class.getDeclaredField("RANDOM");
-            Field unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-            unsafeField.setAccessible(true);
-            sun.misc.Unsafe unsafe = (sun.misc.Unsafe) unsafeField.get(null);
-            unsafe.ensureClassInitialized(com.ferreusveritas.dynamictrees.worldgen.DynamicTreeFeature.class);
-            unsafe.putObjectVolatile(unsafe.staticFieldBase(field), unsafe.staticFieldOffset(field), new PlacedRandom());
+            DynamicTreeFeature.setRandom(new PlacedRandom());
             LOGGER.info("Terra: Dynamic Trees grows from the world seed (same seed, same forests)");
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+        } catch (LinkageError e) {
             LOGGER.warn("Terra: Dynamic Trees keeps its own random ({}), its species can differ between two worlds of one seed", e.toString());
         }
     }
@@ -83,13 +77,13 @@ final class TerraTreeSpacing implements PoissonDiscProvider {
         LevelAccessor accessor = event.getLevel();
         ServerLevel level = accessor instanceof ServerLevelAccessor server ? server.getLevel() : null;
         if (level == null || !(level.getChunkSource().getGenerator() instanceof TerraChunkGenerator generator)) return;
-        event.setPoissonDiscProvider(new TerraTreeSpacing(level.dimension().location(), level.getSeed(), generator.getTerraBiomeSource()));
+        event.setPoissonDiscProvider(new TerraTreeSpacing(level.dimension().identifier(), level.getSeed(), generator.getTerraBiomeSource()));
     }
 
     /**
      * Looks every biome up once on one thread: Dynamic Trees fills its table of biomes at the first lookup of each, in a map that is not made for several threads.
      */
-    static void warmUp(TerraBiomeSource biomes, ResourceLocation dimension) {
+    static void warmUp(TerraBiomeSource biomes, Identifier dimension) {
         BiomeDatabase database = BiomeDatabases.getDimensionalOrDefault(dimension);
         synchronized (TerraTreeSpacing.class) {
             for (Holder<Biome> biome : biomes.possibleBiomes()) {
@@ -113,7 +107,7 @@ final class TerraTreeSpacing implements PoissonDiscProvider {
     }
 
     private byte[] discs(int chunkX, int chunkZ) {
-        long key = ChunkPos.asLong(chunkX, chunkZ);
+        long key = ChunkPos.pack(chunkX, chunkZ);
         byte[] known = this.saved.get(key);
         if (known == null) known = this.solved.get(key);
         if (known != null) return known;
@@ -144,7 +138,7 @@ final class TerraTreeSpacing implements PoissonDiscProvider {
 
     @Override
     public byte[] getChunkPoissonData(int chunkX, int chunkY, int chunkZ) {
-        long key = ChunkPos.asLong(chunkX, chunkZ);
+        long key = ChunkPos.pack(chunkX, chunkZ);
         byte[] known = this.saved.get(key);
         if (known == null) known = this.solved.get(key);
         return known == null ? new byte[16] : known.clone();
@@ -155,7 +149,7 @@ final class TerraTreeSpacing implements PoissonDiscProvider {
         if (circleData == null || circleData.length != 16) return;
         for (byte b : circleData) {
             if (b != 0) {
-                this.saved.put(ChunkPos.asLong(chunkX, chunkZ), circleData.clone());
+                this.saved.put(ChunkPos.pack(chunkX, chunkZ), circleData.clone());
                 return;
             }
         }
@@ -164,7 +158,7 @@ final class TerraTreeSpacing implements PoissonDiscProvider {
 
     @Override
     public void unloadChunkPoissonData(int chunkX, int chunkY, int chunkZ) {
-        this.saved.remove(ChunkPos.asLong(chunkX, chunkZ));
+        this.saved.remove(ChunkPos.pack(chunkX, chunkZ));
     }
 
     /** The disc radius at a place, by Dynamic Trees' own rule ({@code BiomeRadiusCoordinator}), with the biome asked from the generator and a random that belongs to the place. */
@@ -180,13 +174,12 @@ final class TerraTreeSpacing implements PoissonDiscProvider {
         public int getRadiusAtCoords(int x, int z) {
             int fixed = this.passes.apply(this.pass);
             if (fixed >= 2 && fixed <= 8) return fixed;
-            double noise = (DENSITY.getValue(x / 128.0, z / 128.0, false) + 1.0) / 2.0;
             double density = BiomeDatabases.getDimensionalOrDefault(TerraTreeSpacing.this.dimension).getDensitySelector(this.biome(x + 8, z + 8))
-                    .getDensity(new LegacyRandomSource(TerraWorldgenContext.mix(TerraTreeSpacing.this.seed, x, z, 0x64656E73L)), noise);
+                    .getDensity(new MathContext(new Vec3i(x, 0, z), new LegacyRandomSource(TerraWorldgenContext.mix(TerraTreeSpacing.this.seed, x, z, 0x64656E73L))));
             double size = (1.0 - density) * 9.0;
             int shake = x * 674365771 ^ z * 254326997;
             shake >>= 4;
-            return Mth.clamp((int) size, 2 + (shake & 0x3) % 3, 8 - (shake & 0xc) % 3);
+            return GameMath.clamp((int) size, 2 + (shake & 0x3) % 3, 8 - (shake & 0xc) % 3);
         }
 
         @Override

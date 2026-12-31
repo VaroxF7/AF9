@@ -65,6 +65,6 @@ public final class TerraReeds {
         if (!water.is(Blocks.WATER) || !water.getFluidState().isSource()) return false;
         if (!level.getBlockState(pos.set(x, y + 1, z)).isAir()) return false;
         BlockState ground = level.getBlockState(pos.set(x, y - 1, z));
-        return ground.is(BlockTags.SAND) || ground.is(BlockTags.DIRT) || ground.is(Blocks.CLAY) || ground.is(Blocks.GRAVEL);
+        return ground.is(BlockTags.SAND) || ground.is(BlockTags.SUBSTRATE_OVERWORLD) || ground.is(Blocks.CLAY) || ground.is(Blocks.GRAVEL);
     }
 }

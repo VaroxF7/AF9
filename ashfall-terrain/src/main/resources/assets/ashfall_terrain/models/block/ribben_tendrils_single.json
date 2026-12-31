@@ -1,5 +1,4 @@
 {
-  "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
     "thread": "ashfall_terrain:block/ribben/ribben_tendrils_1_0",

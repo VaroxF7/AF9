@@ -1,11 +1,10 @@
 package com.ashfall.terrain.compat.dt;
 
-import com.ferreusveritas.dynamictrees.block.branch.BasicBranchBlock;
-import com.ferreusveritas.dynamictrees.util.Connections;
+import com.dtteam.dynamictrees.block.branch.BasicBranchBlock;
+import com.dtteam.dynamictrees.api.network.Connections;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -17,7 +16,7 @@ import com.ashfall.terrain.block.CoralPolypsBlock;
 /** A coral branch: a Dynamic Trees branch that reaches out to the polyps sitting on it, and leaves water behind. */
 final class CoralBranchBlock extends BasicBranchBlock implements CoralHolder {
 
-    CoralBranchBlock(ResourceLocation name, Properties properties) {
+    CoralBranchBlock(Identifier name, Properties properties) {
         super(name, properties);
         setFireSpreadSpeed(0).setFlammability(0);
     }
@@ -27,7 +26,7 @@ final class CoralBranchBlock extends BasicBranchBlock implements CoralHolder {
     }
 
     @Override
-    public Connections getConnectionData(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+    public Connections getConnectionData(BlockGetter level, BlockPos pos, BlockState state) {
         Connections connections = super.getConnectionData(level, pos, state);
         int radius = getRadius(state);
         for (Direction side : Direction.values()) {

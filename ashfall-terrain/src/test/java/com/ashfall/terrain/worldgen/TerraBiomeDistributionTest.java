@@ -34,7 +34,7 @@ class TerraBiomeDistributionTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         Registry<Biome> registry = ColumnParityTest.moddedBiomes();
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
     }
 
     /** biomes that are water, coast, caves or deliberately not placed: they are not part of the land share rule */
@@ -72,7 +72,7 @@ class TerraBiomeDistributionTest {
             for (int x = -HALF; x < HALF; x += STEP) {
                 for (int z = -HALF; z < HALF; z += STEP) {
                     Holder<Biome> h = source.getBiomeAtBlock(x, z);
-                    String id = h.unwrapKey().map(k -> k.location().toString()).orElse("?");
+                    String id = h.unwrapKey().map(k -> k.identifier().toString()).orElse("?");
                     if (notLand(id)) continue;
                     land++;
                     counts.merge(id, 1, Integer::sum);

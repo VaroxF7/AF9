@@ -34,7 +34,7 @@ class IslandDumpTest {
     void dump() throws Exception {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        TerraBiomeSource source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
         source.initForSeed(Long.parseLong(System.getenv().getOrDefault("ISLAND_SEED", "5807981371709050635")));
         String what = System.getenv("ISLAND_DUMP");
         List<TerraIslands.Site> all = source.seaIslands().within(0, 0, Integer.parseInt(System.getenv().getOrDefault("ISLAND_HALF", "14000")));

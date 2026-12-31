@@ -62,8 +62,8 @@ final class TerraDynamicRoots {
         int maxX = chunkPos.getMaxBlockX() + MARGIN;
         int minZ = chunkPos.getMinBlockZ() - MARGIN;
         int maxZ = chunkPos.getMaxBlockZ() + MARGIN;
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
 
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         BlockPos.MutableBlockPos nb = new BlockPos.MutableBlockPos();
@@ -98,8 +98,8 @@ final class TerraDynamicRoots {
             BlockPos.MutableBlockPos pos, BlockPos.MutableBlockPos nb
     ) {
         if (starts.isEmpty()) return;
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
         LongOpenHashSet seen = new LongOpenHashSet();
         for (int i = 0; i < starts.size(); i++) {
             long start = starts.getLong(i);
@@ -146,13 +146,13 @@ final class TerraDynamicRoots {
     }
 
     private static boolean inRegion(ChunkPos center, int x, int z) {
-        return Math.abs((x >> 4) - center.x) <= 1 && Math.abs((z >> 4) - center.z) <= 1;
+        return Math.abs((x >> 4) - center.x()) <= 1 && Math.abs((z >> 4) - center.z()) <= 1;
     }
 
     // ---- the Dynamic Trees classes, read through reflection so the mod stays optional --------------------------------------------------
 
-    private static final String ROOTY_CLASS = "com.ferreusveritas.dynamictrees.block.rooty.RootyBlock";
-    private static final String SURFACE_ROOT_CLASS = "com.ferreusveritas.dynamictrees.block.branch.SurfaceRootBlock";
+    private static final String ROOTY_CLASS = "com.dtteam.dynamictrees.block.soil.SoilBlock";
+    private static final String SURFACE_ROOT_CLASS = "com.dtteam.dynamictrees.block.branch.SurfaceRootBlock";
 
     private static final ClassValue<Boolean> ROOTY = new ClassValue<>() {
         @Override

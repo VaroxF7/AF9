@@ -42,8 +42,8 @@ class TerraLushLifeTest {
                         this.blocks.put(((BlockPos) args[0]).asLong(), (BlockState) args[1]);
                         yield true;
                     }
-                    case "getMinBuildHeight", "m_141937_" -> -16;
-                    case "getMaxBuildHeight", "m_151558_" -> 32;
+                    case "getMinY" -> -16;
+                    case "getMaxY" -> 32 - 1;
                     case "hashCode" -> System.identityHashCode(proxy);
                     default -> throw new UnsupportedOperationException(method.getName());
                 });

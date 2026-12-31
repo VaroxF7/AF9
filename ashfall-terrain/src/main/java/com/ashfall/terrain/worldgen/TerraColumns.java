@@ -271,7 +271,7 @@ public final class TerraColumns {
     public static String biomeId(Holder<Biome> biome) {
         String id = BIOME_IDS.get(biome);
         if (id == null) {
-            id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+            id = biome.unwrapKey().map(k -> k.identifier().toString()).orElse("");
             BIOME_IDS.putIfAbsent(biome, id);
         }
         return id;
@@ -793,7 +793,7 @@ public final class TerraColumns {
         if (islandPlant && col.get(topY + 1).isAir()) {
             float plant = noise.noise2(wx * 0.9f + 41.0f, wz * 0.9f - 17.0f) * 0.5f + 0.5f; // hashed per column, so real chunks and SeedGen agree
             if (plant > 0.97f) col.set(topY + 1, plant > 0.985f ? Blocks.DANDELION.defaultBlockState() : Blocks.AZURE_BLUET.defaultBlockState());
-            else if (plant > 0.62f) col.set(topY + 1, Blocks.GRASS.defaultBlockState());
+            else if (plant > 0.62f) col.set(topY + 1, Blocks.SHORT_GRASS.defaultBlockState());
         }
 
         if (rock) {
@@ -1186,9 +1186,9 @@ public final class TerraColumns {
         if (found == null) {
             found = java.util.Optional.empty();
             try {
-                net.minecraft.resources.ResourceLocation id = new net.minecraft.resources.ResourceLocation("immersive_weathering", path);
-                if (net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(id)) {
-                    found = java.util.Optional.of(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(id).defaultBlockState());
+                net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.fromNamespaceAndPath("immersive_weathering", path);
+                if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(id)) {
+                    found = java.util.Optional.of(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(id).defaultBlockState());
                 }
             } catch (RuntimeException | LinkageError ignored) {
                 // registries not available (unit tests): keep the vanilla block
@@ -1216,11 +1216,11 @@ public final class TerraColumns {
     private static final BlockState GRANITE = Blocks.GRANITE.defaultBlockState();
     private static final BlockState DIORITE = Blocks.DIORITE.defaultBlockState();
     private static final BlockState SMOOTH_BASALT = Blocks.SMOOTH_BASALT.defaultBlockState();
-    private static final BlockState RED_TERRACOTTA = Blocks.RED_TERRACOTTA.defaultBlockState();
-    private static final BlockState BROWN_TERRACOTTA = Blocks.BROWN_TERRACOTTA.defaultBlockState();
-    private static final BlockState ORANGE_TERRACOTTA = Blocks.ORANGE_TERRACOTTA.defaultBlockState();
-    private static final BlockState LIGHT_GRAY_TERRACOTTA = Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
-    private static final BlockState WHITE_TERRACOTTA = Blocks.WHITE_TERRACOTTA.defaultBlockState();
+    private static final BlockState RED_TERRACOTTA = Blocks.DYED_TERRACOTTA.red().defaultBlockState();
+    private static final BlockState BROWN_TERRACOTTA = Blocks.DYED_TERRACOTTA.brown().defaultBlockState();
+    private static final BlockState ORANGE_TERRACOTTA = Blocks.DYED_TERRACOTTA.orange().defaultBlockState();
+    private static final BlockState LIGHT_GRAY_TERRACOTTA = Blocks.DYED_TERRACOTTA.lightGray().defaultBlockState();
+    private static final BlockState WHITE_TERRACOTTA = Blocks.DYED_TERRACOTTA.white().defaultBlockState();
     private static final BlockState RED_SANDSTONE = Blocks.RED_SANDSTONE.defaultBlockState();
 
     // weighted palettes, each entry listed as many times as its weight (20 slots)

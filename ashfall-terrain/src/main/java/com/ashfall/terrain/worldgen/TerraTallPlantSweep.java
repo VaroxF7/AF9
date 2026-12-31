@@ -26,16 +26,16 @@ final class TerraTallPlantSweep {
 
     static void sweep(WorldGenLevel level, ChunkPos chunkPos) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int minY = level.getMinBuildHeight();
-        int maxY = level.getMaxBuildHeight();
-        for (int cx = chunkPos.x - 1; cx <= chunkPos.x + 1; cx++) {
-            for (int cz = chunkPos.z - 1; cz <= chunkPos.z + 1; cz++) {
+        int minY = level.getMinY();
+        int maxY = (level.getMaxY() + 1);
+        for (int cx = chunkPos.x() - 1; cx <= chunkPos.x() + 1; cx++) {
+            for (int cz = chunkPos.z() - 1; cz <= chunkPos.z() + 1; cz++) {
                 ChunkAccess chunk = TerraSections.chunkAt(level, cx, cz);
                 if (chunk == null) continue; // outside the region: not ours to change
                 int minX = cx << 4;
                 int minZ = cz << 4;
                 LevelChunkSection[] sections = chunk.getSections();
-                int minSection = chunk.getMinSection();
+                int minSection = chunk.getMinSectionY();
                 for (int si = 0; si < sections.length; si++) {
                     LevelChunkSection section = sections[si];
                     if (section.hasOnlyAir() || !section.maybeHas(TerraTallPlantSweep::isTallPlant)) continue;

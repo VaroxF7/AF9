@@ -17,12 +17,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.minecraftforge.registries.RegistryObject;
+import com.ashfall.terrain.registry.RegistryObject;
 import com.ashfall.terrain.TerraRibbenBlocks;
 import com.ashfall.terrain.util.NoiseGenerator;
 
@@ -429,12 +429,12 @@ public final class TerraRibbenCaverns {
         Set<StructureStart> seen = new HashSet<>();
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                level.getChunk(chunk.x + dx, chunk.z + dz, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences().forEach((structure, from) -> {
+                level.getChunk(chunk.x() + dx, chunk.z() + dz, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences().forEach((structure, from) -> {
                     for (long at : from) {
                         int x = ChunkPos.getX(at), z = ChunkPos.getZ(at);
-                        if (Math.abs(x - chunk.x) > 8 || Math.abs(z - chunk.z) > 8) continue; // a neighbour's reference beyond the region this chunk may read
+                        if (Math.abs(x - chunk.x()) > 8 || Math.abs(z - chunk.z()) > 8) continue; // a neighbour's reference beyond the region this chunk may read
                         StructureStart start = level.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure);
-                        if (start == null || !start.isValid() || start.getBoundingBox().minY() > 0 || !seen.add(start)) continue;
+                        if (start == null || start.getBoundingBox().minY() > 0 || !seen.add(start)) continue;
                         for (StructurePiece piece : start.getPieces()) {
                             BoundingBox box = piece.getBoundingBox();
                             if (box.intersects(chunk.getMinBlockX() - 2, chunk.getMinBlockZ() - 2, chunk.getMaxBlockX() + 2, chunk.getMaxBlockZ() + 2)) boxes.add(box);
@@ -454,6 +454,7 @@ public final class TerraRibbenCaverns {
     private static final class Fill {
         private static final int WIDE = 18;
         final WorldGenLevel level;
+        final TerraBiomeSource biomes;
         final int minX, minZ;
         final Holder<Biome> biome;
         final List<BoundingBox> built;
@@ -465,11 +466,12 @@ public final class TerraRibbenCaverns {
 
         Fill(WorldGenLevel level, ChunkPos chunk, TerraBiomeSource biomes, Holder<Biome> biome, List<BoundingBox> built) {
             this.level = level;
+            this.biomes = biomes;
             this.built = built;
             this.minX = chunk.getMinBlockX();
             this.minZ = chunk.getMinBlockZ();
             this.biome = biome;
-            for (int i = 0; i < 9; i++) this.chunks[i] = TerraSections.chunkAt(level, chunk.x + i / 3 - 1, chunk.z + i % 3 - 1);
+            for (int i = 0; i < 9; i++) this.chunks[i] = TerraSections.chunkAt(level, chunk.x() + i / 3 - 1, chunk.z() + i % 3 - 1);
             for (int i = 0; i < WIDE; i++) {
                 for (int j = 0; j < WIDE; j++) {
                     Column c = this.halls[i * WIDE + j] = columnAt(biomes, this.minX + i - 1, this.minZ + j - 1);
@@ -489,7 +491,7 @@ public final class TerraRibbenCaverns {
 
         boolean mine(int x, int y, int z) {
             ChunkAccess chunk = this.chunks[((x >> 4) - (this.minX >> 4) + 1) * 3 + (z >> 4) - (this.minZ >> 4) + 1];
-            return chunk != null && chunk.getNoiseBiome(x >> 2, y >> 2, z >> 2) == this.biome;
+            return chunk != null && this.biomes.cellBiomeAt(x, y, z) == this.biome;
         }
 
         /** Whether the liquid wants to stand in the open space at a place. */
@@ -529,7 +531,7 @@ public final class TerraRibbenCaverns {
     static void fill(WorldGenLevel level, ChunkPos chunk, TerraBiomeSource biomes) {
         Holder<Biome> biome = biomes.ribbenCaves().orElse(null);
         if (biome == null || !TerraRibbenBlocks.LIQUID_BLOCK.isPresent()) return;
-        ChunkAccess access = TerraSections.chunkAt(level, chunk.x, chunk.z);
+        ChunkAccess access = TerraSections.chunkAt(level, chunk.x(), chunk.z());
         if (access == null) return;
         boolean any = false;
         for (LevelChunkSection section : access.getSections()) any |= section.getBiomes().maybeHas(h -> h == biome);
@@ -540,7 +542,7 @@ public final class TerraRibbenCaverns {
         NoiseGenerator n = biomes.getTerrainNoise();
         TerraSections caves = new TerraSections(level, s -> s.isAir() || s.is(Blocks.LAVA)); // a section of nothing but cave air says it holds plain air
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int bottom = level.getMinBuildHeight() + 5;
+        int bottom = level.getMinY() + 5;
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
                 Column c = f.hall(x, z);

@@ -8,7 +8,7 @@ import java.util.Map;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -88,7 +88,7 @@ enum TerraRockLook {
     /** What lies on the rock. */
     final Cover cover;
 
-    static final TagKey<Biome> GREEN = TagKey.create(Registries.BIOME, new ResourceLocation("ashfall_terrain", "mossy_rocks"));
+    static final TagKey<Biome> GREEN = TagKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath("ashfall_terrain", "mossy_rocks"));
 
     private final String[] pairs;
     private volatile Map<Block, Block> stones;
@@ -107,7 +107,7 @@ enum TerraRockLook {
     }
 
     private static Block block(String id) {
-        return BuiltInRegistries.BLOCK.get(new ResourceLocation(id)); // air if it is not there
+        return BuiltInRegistries.BLOCK.getValue(Identifier.parse(id)); // air if it is not there
     }
 
     /** Stones and, where both have one, their slabs. Made at the first rock, after the blocks are registered. */
@@ -127,7 +127,7 @@ enum TerraRockLook {
 
     /** The slab of a stone, whoever made it. */
     private static Block slab(Block stone) {
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(stone);
+        Identifier id = BuiltInRegistries.BLOCK.getKey(stone);
         String path = id.getPath().replaceFirst("bricks$", "brick") + "_slab";
         for (String name : new String[] {"minecraft:" + path, "ashfall_terrain:" + path}) {
             if (id.getNamespace().equals("ashfall_terrain") && name.startsWith("minecraft:")) continue; // ashfall_terrain:granite is another stone than the game's
@@ -170,7 +170,7 @@ enum TerraRockLook {
 
         /** The country of a biome, or null where no rocks stand. The tundra has none on purpose: pale cold stone looks like snow on its brown ground. */
         static Country of(Holder<Biome> biome) {
-            ResourceLocation id = biome.unwrapKey().map(k -> k.location()).orElse(null);
+            Identifier id = biome.unwrapKey().map(k -> k.identifier()).orElse(null);
             if (id == null) return null;
             String path = id.getPath();
             if (id.getNamespace().equals("ashfall_terrain")) return path.equals("emerald_mountains") ? EMERALD : path.equals("sand_swept_savanna") ? RED : null;

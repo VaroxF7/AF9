@@ -48,7 +48,7 @@ class TerraHotSpringsTest {
         cavesBefore = TerraConfig.generateCaves;
         TerraConfig.generateCaves = true;
         registry = ColumnParityTest.moddedBiomes(false);
-        source = new TerraBiomeSource(registry.asLookup(), true);
+        source = new TerraBiomeSource(registry, true);
         source.initForSeed(SEED);
         Set<TerraHotSprings.Spring> found = new HashSet<>();
         // several continents: a single one can be warm all over
@@ -144,7 +144,7 @@ class TerraHotSpringsTest {
         TerraHotSpringBlocks.Palette p = TerraHotSpringBlocks.palette();
         Map<Block, Integer> tops = new HashMap<>();
         BlockState[] built = new BlockState[HEIGHT];
-        TerraBiomeSource fresh = new TerraBiomeSource(registry.asLookup(), true);
+        TerraBiomeSource fresh = new TerraBiomeSource(registry, true);
         fresh.initForSeed(SEED);
         for (TerraHotSprings.Spring s : lakes().subList(0, 3)) {
             assertEquals(s, fresh.hotSprings().at(s.x(), s.z(), SEA));
@@ -164,15 +164,15 @@ class TerraHotSpringsTest {
 
     @Test
     void chunksEqualSeedGenAndCarversDoNotDrainTheWater() {
-        TerraChunkGenerator generator = new TerraChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()), true);
+        TerraChunkGenerator generator = new TerraChunkGenerator(source, TestBootstrap.settings(), true);
         BlockState[] built = new BlockState[HEIGHT];
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         int bad = 0, water = 0, checked = 0;
         String sample = "";
         for (TerraHotSprings.Spring s : springs.subList(0, Math.min(40, springs.size()))) {
             for (int k = 0; k < (s.r() > 30 ? 3 : 1); k++) {
-                ProtoChunk chunk = new ProtoChunk(new ChunkPos((s.x() >> 4) + k * 2, (s.z() >> 4) - k), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), registry, null);
-                generator.fillFromNoise(Runnable::run, Blender.empty(), null, ColumnParityTest.noStructures(), chunk).join();
+                ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos((s.x() >> 4) + k * 2, (s.z() >> 4) - k), MIN_Y, HEIGHT, registry);
+                generator.fillTerrainChunk(chunk, List.of());
                 generator.buildSurface(SEED, chunk);
                 TerraChunkGenerator.StructureGround ground = generator.structureGround(chunk.getPos(), List.of());
                 BlockState[][] roof = generator.snapshotStructureRoof(chunk, ground);
@@ -180,7 +180,7 @@ class TerraHotSpringsTest {
                 for (int lx = 0; lx < 16; lx++) {
                     for (int lz = 6; lz < 9; lz++) {
                         int level = source.springWaterAt(chunk.getPos().getMinBlockX() + lx, chunk.getPos().getMinBlockZ() + lz, SEA);
-                        for (int y = level; level != Integer.MIN_VALUE && y > level - 12; y--) chunk.setBlockState(p.set(lx, y, lz), Blocks.CAVE_AIR.defaultBlockState(), false);
+                        for (int y = level; level != Integer.MIN_VALUE && y > level - 12; y--) chunk.setBlockState(p.set(lx, y, lz), Blocks.CAVE_AIR.defaultBlockState(), 0);
                     }
                 }
                 generator.carveNoiseCaves(chunk, SEED, false, ground);

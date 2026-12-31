@@ -26,8 +26,8 @@ class TerraWaterRoofTest {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
         TerraConfig.generateCaves = false;
-        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
-        generator = new TerraChunkGenerator(source, Holder.direct(NoiseGeneratorSettings.dummy()), true);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes(), true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings(), true);
         source.initForSeed(5807981371709050635L);
     }
 

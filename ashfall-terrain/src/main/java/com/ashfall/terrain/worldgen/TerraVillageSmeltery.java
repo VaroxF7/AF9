@@ -1,26 +1,28 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
+import com.ashfall.terrain.util.GameBlocks;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
  * A Tinkers' Construct smeltery built beside the blacksmith (the village weaponsmith / blacksmith house) of every village.
@@ -49,18 +51,18 @@ public final class TerraVillageSmeltery {
         Block controller = block("smeltery_controller");
         Block bricks = block("seared_bricks");
         if (controller == Blocks.AIR || bricks == Blocks.AIR) return; // Tinkers' Construct not installed
-        Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
-        List<StructureStart> starts = structureManager.startsForStructure(chunkPos,
+        Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+        List<StructureStart> starts = GameStructures.starts(structureManager, chunkPos,
                 st -> StructureTerrainBlender.isVillage(registry, st));
         for (StructureStart start : starts) {
-            if (start == null || !start.isValid()) continue;
+            if (start == null) continue;
             Site site = findSite(start);
             if (site != null) build(level, chunkPos, site, controller, bricks);
         }
     }
 
     private static Block block(String name) {
-        Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(MOD, name));
+        Block b = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(MOD, name));
         return b == null ? Blocks.AIR : b;
     }
 
@@ -84,7 +86,7 @@ public final class TerraVillageSmeltery {
         BoundingBox sb = smith.getBoundingBox();
         int ground = StructureTerrainBlender.pieceGroundLevel(smith);
         int floorY = ground - 1;
-        int rot = Math.floorMod(start.getChunkPos().x * 31 + start.getChunkPos().z, 4);
+        int rot = Math.floorMod(start.getChunkPos().x() * 31 + start.getChunkPos().z(), 4);
         Direction[] horizontals = { Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST };
         int[] offsets = { 0, 1, -1, 2, -2, 3, -3, 4, -4 };
         int midX = (sb.minX() + sb.maxX()) / 2;
@@ -137,7 +139,7 @@ public final class TerraVillageSmeltery {
                 // foundation so the floor never hangs over a dip
                 for (int y = site.floorY() - 1; y >= site.floorY() - 8; y--) {
                     BlockState below = level.getBlockState(p.set(x, y, z));
-                    if (below.blocksMotion() && below.getFluidState().isEmpty()) break;
+                    if (GameBlocks.blocksMotion(below) && below.getFluidState().isEmpty()) break;
                     level.setBlock(p, stone.defaultBlockState(), 2);
                 }
                 level.setBlock(p.set(x, site.floorY(), z), bricks.defaultBlockState(), 2);
@@ -163,8 +165,10 @@ public final class TerraVillageSmeltery {
 
     private static BlockState withFacing(BlockState state, Direction dir) {
         for (Property<?> prop : state.getProperties()) {
-            if (prop instanceof DirectionProperty dp && prop.getName().equals("facing") && dp.getPossibleValues().contains(dir)) {
-                return state.setValue(dp, dir);
+            if (prop instanceof EnumProperty<?> && prop.getValueClass() == Direction.class && prop.getName().equals("facing") && prop.getPossibleValues().contains(dir)) {
+                @SuppressWarnings("unchecked")
+                Property<Direction> facing = (Property<Direction>) prop;
+                return state.setValue(facing, dir);
             }
         }
         return state;
