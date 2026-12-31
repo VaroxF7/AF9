@@ -98,13 +98,13 @@ public class ShapedRecipeBuilder {
         ShapedRecipe recipe;
         if (isStrict) {
             recipe = new StrictShapedRecipe(
-                    RecipeBuilder.createCraftingCommonInfo(true),
+                    RecipeBuilder.createCraftingCommonInfo(false),
                     RecipeBuilder.createCraftingBookInfo(this.category, this.group),
                     ShapedRecipePattern.of(key, rows),
                     ItemStackTemplate.fromNonEmptyStack(this.output));
         } else {
             recipe = new ShapedRecipe(
-                    RecipeBuilder.createCraftingCommonInfo(true),
+                    RecipeBuilder.createCraftingCommonInfo(false),
                     RecipeBuilder.createCraftingBookInfo(this.category, this.group),
                     ShapedRecipePattern.of(key, rows),
                     ItemStackTemplate.fromNonEmptyStack(this.output));

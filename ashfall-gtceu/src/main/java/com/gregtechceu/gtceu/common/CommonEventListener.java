@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.common;
 
+import com.gregtechceu.gtceu.data.dynamic.DynamicRecipeHandler;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeAccess;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
@@ -278,6 +280,11 @@ public class CommonEventListener {
         } else if (event.getLevel().isClientSide()) {
             ClientCacheManager.saveCaches(event.getLevel().registryAccess());
         }
+    }
+
+    @SubscribeEvent
+    public static void serverAboutToStart(ServerAboutToStartEvent event) {
+        DynamicRecipeHandler.addAdvancements(event.getServer().getAdvancements());
     }
 
     @SubscribeEvent

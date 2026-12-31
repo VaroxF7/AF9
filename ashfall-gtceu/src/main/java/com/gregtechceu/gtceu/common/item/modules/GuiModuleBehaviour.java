@@ -22,11 +22,9 @@ import java.util.Map;
 
 public class GuiModuleBehaviour implements IMonitorModuleItem {
 
-    private static final IMonitorRenderer NOTHING = (machine, group, partialTick, poseStack, buffer, light, overlay) -> {};
-
     @Override
     public IMonitorRenderer getRenderer(ItemStack stack, CentralMonitorMachine machine, MonitorGroup group) {
-        return NOTHING;
+        return (m, g, partialTick, poseStack, buffer, light, overlay) -> {};
     }
 
     @Override

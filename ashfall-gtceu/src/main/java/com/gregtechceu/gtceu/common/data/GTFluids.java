@@ -14,7 +14,6 @@ import com.gregtechceu.gtceu.data.recipe.CustomTags;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.NeoForgeMod;
 
 import com.tterrag.registrate.util.entry.FluidEntry;
@@ -39,10 +38,9 @@ public class GTFluids {
     public static void init(IEventBus modBus) {
         // Register fluids for non-materials
         NeoForgeMod.enableMilkFluid();
-        modBus.register(GTFluids.class);
+        modBus.addListener(GTFluids::modifyMaterials);
     }
 
-    @SubscribeEvent
     public static void modifyMaterials(PostMaterialEvent event) {
         handleNonMaterialFluids(GTMaterials.Water.value(), Fluids.WATER);
         handleNonMaterialFluids(GTMaterials.Lava.value(), Fluids.LAVA);

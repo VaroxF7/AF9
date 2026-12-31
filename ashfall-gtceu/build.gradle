@@ -193,3 +193,6 @@ publishing {
         }
     }
 }
+
+// lets the server's console take commands
+tasks.withType(JavaExec).configureEach { standardInput = System.in }

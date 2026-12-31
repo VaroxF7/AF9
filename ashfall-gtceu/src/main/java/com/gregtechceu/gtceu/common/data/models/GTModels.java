@@ -18,7 +18,6 @@ import com.gregtechceu.gtceu.data.pack.GTDynamicResourcePack;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.BlockItem;
@@ -363,8 +362,13 @@ public class GTModels {
                     Identifier blockId = BuiltInRegistries.BLOCK.getKey(fluidBlock);
                     Identifier modelId = blockId.withPrefix("block/");
 
-                    GTDynamicResourcePack.addBlockState(blockId,
-                            BlockModelGenerators.createSimpleBlock(fluidBlock, BlockModelGenerators.plainVariant(modelId)));
+                    JsonObject variant = new JsonObject();
+                    variant.addProperty("model", modelId.toString());
+                    JsonObject variants = new JsonObject();
+                    variants.add("", variant);
+                    JsonObject blockState = new JsonObject();
+                    blockState.add("variants", variants);
+                    GTDynamicResourcePack.addBlockState(blockId, blockState);
 
                     Identifier stillTexture = fluidEntry.getBuilder() == null ? null :
                             fluidEntry.getBuilder().still();

@@ -95,7 +95,7 @@ public class ShapedEnergyTransferRecipeBuilder {
     }
 
     public ShapedEnergyTransferRecipe build() {
-        return new ShapedEnergyTransferRecipe(RecipeBuilder.createCraftingCommonInfo(true),
+        return new ShapedEnergyTransferRecipe(RecipeBuilder.createCraftingCommonInfo(false),
                 new CraftingRecipe.CraftingBookInfo(this.category, Objects.requireNonNullElse(this.group, "")),
                 ShapedRecipePattern.of(this.key, this.rows), this.chargeIngredient, this.overrideCharge,
                 this.transferMaxCharge, ItemStackTemplate.fromNonEmptyStack(this.output));

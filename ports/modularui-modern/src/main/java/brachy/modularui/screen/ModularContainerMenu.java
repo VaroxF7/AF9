@@ -10,7 +10,6 @@ import brachy.modularui.widgets.slot.ModularSlot;
 import brachy.modularui.widgets.slot.PlayerSlotGroup;
 import brachy.modularui.widgets.slot.SlotGroup;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.util.Prediction;
@@ -85,7 +84,7 @@ public class ModularContainerMenu extends AbstractContainerMenu {
 
     @ApiStatus.Internal
     public void constructClientOnly() {
-        this.player = Minecraft.getInstance().player;
+        this.player = brachy.modularui.api.MCHelper.getPlayer();
         this.syncManager = null;
     }
 

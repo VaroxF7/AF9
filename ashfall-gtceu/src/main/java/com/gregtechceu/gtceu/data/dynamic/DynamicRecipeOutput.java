@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.data.dynamic;
 
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -16,6 +18,9 @@ public abstract class DynamicRecipeOutput implements RecipeOutput {
 
     private final HolderLookup.Provider registries;
 
+    /** Our recipes are not in the recipe registry, but their unlock advancements refer to them. */
+    private final HolderGetter<Recipe<?>> recipes = UnloadedRegistryLookup.of(Registries.RECIPE);
+
     protected DynamicRecipeOutput(HolderLookup.Provider registries) {
         this.registries = registries;
     }
@@ -29,6 +34,7 @@ public abstract class DynamicRecipeOutput implements RecipeOutput {
     @Override
     @SuppressWarnings("unchecked")
     public <S> HolderGetter<S> lookup(ResourceKey<? extends Registry<? extends S>> key) {
+        if (key.equals(Registries.RECIPE)) return (HolderGetter<S>) recipes;
         return registries.lookupOrThrow((ResourceKey<? extends Registry<S>>) key);
     }
 

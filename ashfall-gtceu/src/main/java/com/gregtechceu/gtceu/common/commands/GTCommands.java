@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.common.commands;
 
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.CommandPermissionLevels;
 import com.gregtechceu.gtceu.api.cosmetics.CapeRegistry;
 import com.gregtechceu.gtceu.api.data.worldgen.GTOreDefinition;
@@ -43,12 +44,10 @@ import static net.minecraft.commands.Commands.*;
 
 public class GTCommands {
 
-    public static final SuggestionProvider<CommandSourceStack> OWNED_CAPES = (ctx, builder) -> {
-        return SuggestionContext.suggestResource(findOwnedCapesFor(ctx), builder);
-    };
-    public static final SuggestionProvider<CommandSourceStack> NOT_OWNED_CAPES = (ctx, builder) -> {
-        return SuggestionContext.suggestResource(findNotOwnedCapesFor(ctx), builder);
-    };
+    public static final SuggestionProvider<CommandSourceStack> OWNED_CAPES = SuggestionProviders.serverOnly(
+            (server, ctx, builder) -> SuggestionContext.suggestResource(findOwnedCapesFor(asServer(ctx)), builder));
+    public static final SuggestionProvider<CommandSourceStack> NOT_OWNED_CAPES = SuggestionProviders.serverOnly(
+            (server, ctx, builder) -> SuggestionContext.suggestResource(findNotOwnedCapesFor(asServer(ctx)), builder));
     public static final DynamicCommandExceptionType ERROR_NO_SUCH_CAPE = new DynamicCommandExceptionType(
             id -> Component.translatable("command.gtceu.cape.failure.does_not_exist", id));
 
@@ -146,6 +145,12 @@ public class GTCommands {
                                 }))));
     }
     // spotless:on
+
+    /** Suggestions that only the server makes always have the server's own command source. */
+    @SuppressWarnings("unchecked")
+    private static CommandContext<CommandSourceStack> asServer(CommandContext<? extends SuggestionContext> ctx) {
+        return (CommandContext<CommandSourceStack>) (CommandContext<?>) ctx;
+    }
 
     public static Collection<ServerPlayer> findPlayersFrom(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         // go through all variants of the used player target selectors to find the targeted players

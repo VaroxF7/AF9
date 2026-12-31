@@ -1,9 +1,8 @@
 package brachy.modularui.api.widget;
 
+import brachy.modularui.utils.ClientSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import org.jetbrains.annotations.NotNull;
@@ -182,7 +181,7 @@ public interface Interactable {
      * Plays the default button click sound
      */
     static void playButtonClickSound() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+        ClientSounds.playButtonClick();
     }
 
     enum Result {

@@ -136,7 +136,6 @@ public class AlloyBlastRecipeProducer {
         if (property.getGasTier() != null) {
             GTRecipeBuilder builderGas = builder.copy(builder.id.getPath() + "_gas");
             SizedFluidIngredient gas = property.getGasTier().getFluid(outputAmount);
-            gas = gas.copyWithAmount(gas.amount() * outputAmount);
             builderGas.circuitMeta(getGasCircuitNum(componentAmount))
                     .inputFluids(gas)
                     .duration((int) (duration * 0.67))

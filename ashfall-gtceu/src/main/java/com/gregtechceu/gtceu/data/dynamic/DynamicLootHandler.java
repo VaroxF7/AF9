@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.dynamic;
 
+import com.gregtechceu.gtceu.api.GTValues;
 import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.data.loot.LootTableSubProvider;
@@ -23,7 +24,6 @@ import net.minecraft.data.loot.packs.VanillaBlockLoot;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.IntLimit;
@@ -72,7 +72,7 @@ public final class DynamicLootHandler {
 
     public static void generateDynamicLoot(HolderLookup.Provider registries) {
         long startTime = System.currentTimeMillis();
-        DynamicLootHandler.generateDynamicLoot0(registries);
+        DynamicLootHandler.generateDynamicLoot0(UnloadedRegistryLookup.complete(registries));
         GTCEu.LOGGER.info("GregTech dynamic loot table generation took {}ms", System.currentTimeMillis() - startTime);
     }
 
@@ -144,6 +144,26 @@ public final class DynamicLootHandler {
         });
     }
 
+    private static Item getItem(Holder<TagPrefix> prefix, Material material) {
+        Item item = ChemicalHelper.getItem(prefix, material);
+        return item == null ? Items.AIR : item;
+    }
+
+    /** The item {@link ChemicalHelper#getGem(MaterialStack)} would give. */
+    private static Item getSecondaryItem(MaterialStack stack) {
+        Material material = stack.material();
+        if (material.hasProperty(PropertyKey.GEM) && !TagPrefix.gem.isIgnored(material) &&
+                stack.amount() == TagPrefix.gem.getMaterialAmount(material)) {
+            return getItem(TagPrefix.gem, material);
+        }
+        long amount = stack.amount();
+        if (amount <= 0) return Items.AIR;
+        if (amount % GTValues.M == 0 || amount >= GTValues.M * 16) return getItem(TagPrefix.dust, material);
+        if ((amount * 4) % GTValues.M == 0 || amount >= GTValues.M * 8) return getItem(TagPrefix.dustSmall, material);
+        if (amount * 9 >= GTValues.M) return getItem(TagPrefix.dustTiny, material);
+        return Items.AIR;
+    }
+
     private static void generateOreBlockLoot(TagPrefix prefix, Material material, BlockEntry<?> blockEntry,
                                              TagPrefix.OreType oreType,
                                              VanillaBlockLoot helpers, DynamicOps<JsonElement> serializationContext) {
@@ -151,16 +171,17 @@ public final class DynamicLootHandler {
         Block block = blockEntry.get();
         ((BlockBehaviourAccessor) block).setDrops(Optional.of(ResourceKey.create(Registries.LOOT_TABLE, lootTableId)));
 
-        ItemStack dropItem = ChemicalHelper.get(TagPrefix.rawOre, material);
-        if (dropItem.isEmpty()) dropItem = ChemicalHelper.get(TagPrefix.gem, material);
-        if (dropItem.isEmpty()) dropItem = ChemicalHelper.get(TagPrefix.dust, material);
+        // no item stacks here, items don't have their components yet the first time this runs
+        Item dropItem = getItem(TagPrefix.rawOre, material);
+        if (dropItem == Items.AIR) dropItem = getItem(TagPrefix.gem, material);
+        if (dropItem == Items.AIR) dropItem = getItem(TagPrefix.dust, material);
 
         int oreMultiplier = oreType.isDoubleDrops() ? 2 : 1;
 
         // spotless:off
         LootTable.Builder builder = helpers.createSilkTouchDispatchTable(block,
                 helpers.applyExplosionDecay(block,
-                        LootItem.lootTableItem(dropItem.getItem())
+                        LootItem.lootTableItem(dropItem)
                                 .apply(SetItemCountFunction.setCount(ContextIntProviders.exactly(oreMultiplier)))
                 )
         );
@@ -173,8 +194,9 @@ public final class DynamicLootHandler {
             if (!secondaryMaterial.material().hasProperty(PropertyKey.DUST)) {
                 continue;
             }
-            ItemStack dustStack = ChemicalHelper.getGem(secondaryMaterial);
-            pool.add(LootItem.lootTableItem(dustStack.getItem())
+            Item dust = getSecondaryItem(secondaryMaterial);
+            if (dust == Items.AIR) continue;
+            pool.add(LootItem.lootTableItem(dust)
                     .when(helpers.doesNotHaveSilkTouch())
                     .apply(SetItemCountFunction.setCount(ContextIntProviders.between(0, 1)))
                     // .apply(ApplyBonusCount.addUniformBonusCount(fortune))

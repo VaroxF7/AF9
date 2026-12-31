@@ -71,7 +71,7 @@ public class MultiblockSchemaWidget extends SchemaWidget {
             if (hit != null && hit.getType() == HitResult.Type.BLOCK) {
                 BlockState state = schemaInfo.getMapSchema().getLevel().getBlockState(hit.getBlockPos());
                 ItemStack pickedItem = state.getCloneItemStack(hit.getBlockPos(), schemaInfo.getMapSchema().getLevel(), false,
-                        this.getContext().getMC().player);
+                        brachy.modularui.api.MCHelper.getPlayer());
 
                 tooltip.addFromItem(pickedItem);
 

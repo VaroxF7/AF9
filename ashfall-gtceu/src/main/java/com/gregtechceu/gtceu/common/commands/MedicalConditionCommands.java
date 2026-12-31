@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.FloatArgumentType;
+import net.minecraft.commands.arguments.FloatArgument;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -83,11 +83,11 @@ public class MedicalConditionCommands {
                                                     Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
                                                     return applyMedicalConditions(ctx.getSource(), players, condition.value(), 20);
                                                 })
-                                                .then(argument("progression", FloatArgumentType.floatArg())
+                                                .then(argument("progression", FloatArgument.floatArg())
                                                         .executes(ctx -> {
                                                             Holder<MedicalCondition> condition = ResourceArgument.getResource(ctx, "condition", GTRegistries.Keys.MEDICAL_CONDITION);
                                                             Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "targets");
-                                                            float progression = FloatArgumentType.getFloat(ctx, "progression");
+                                                            float progression = FloatArgument.getFloat(ctx, "progression");
                                                             return applyMedicalConditions(ctx.getSource(), players, condition.value(), progression);
                                                         }))))));
     }

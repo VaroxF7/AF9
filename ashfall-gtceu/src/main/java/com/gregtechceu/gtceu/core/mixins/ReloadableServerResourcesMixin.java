@@ -23,8 +23,9 @@ public abstract class ReloadableServerResourcesMixin {
 
     @Inject(method = "loadResources", at = @At("HEAD"))
     private static void gtceu$init(ResourceManager resourceManager, LayeredRegistryAccess<RegistryLayer> access,
+                                   java.util.List<net.minecraft.core.Registry.PendingTags<?>> updatedContextTags,
                                    FeatureFlagSet featureFlags, Commands.CommandSelection commands,
-                                   int functionCompilationLevel, Executor backgroundExecutor, Executor gameExecutor,
+                                   net.minecraft.server.permissions.PermissionSet functionCompilationPermissions, Executor backgroundExecutor, Executor gameExecutor,
                                    CallbackInfoReturnable<CompletableFuture<ReloadableServerResources>> cir) {
         // load loot tables *before* other data so we have the registries loaded before saving recipes to JSON.
         // because it breaks if we don't do that.

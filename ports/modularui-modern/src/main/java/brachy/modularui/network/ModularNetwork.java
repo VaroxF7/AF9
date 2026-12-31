@@ -1,12 +1,12 @@
 package brachy.modularui.network;
 
 import brachy.modularui.api.IMuiScreen;
+import brachy.modularui.api.MCHelper;
 import brachy.modularui.network.packets.SyncHandlerPacket;
 import brachy.modularui.utils.NetworkUtils;
 import brachy.modularui.value.sync.ModularSyncManager;
 import brachy.modularui.value.sync.SyncHandler;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -69,13 +69,13 @@ public abstract class ModularNetwork {
         }
 
         public void closeAll() {
-            closeAll(Minecraft.getInstance().player);
+            closeAll(MCHelper.getPlayer());
         }
 
         public void reopenSyncerOf(Screen guiScreen) {
             if (guiScreen instanceof IMuiScreen ms && !ms.screen().isClientOnly()) {
                 ModularSyncManager msm = ms.screen().getSyncManager();
-                reopen(Minecraft.getInstance().player, msm, true);
+                reopen(MCHelper.getPlayer(), msm, true);
             }
         }
     }

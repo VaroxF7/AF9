@@ -17,8 +17,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -32,10 +32,10 @@ public class HazardCommands {
                 literal("environmental_hazard")
                         .requires(hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
                         .then(argument("condition", ResourceArgument.resource(GTRegistries.Keys.MEDICAL_CONDITION))
-                                .then(argument("can_spread", BoolArgumentType.bool())
+                                .then(argument("can_spread", BooleanArgument.bool())
                                         .then(argument("source", BlockPosArgument.blockPos())
                                                 .then(literal("chunk")
-                                                        .then(Commands.argument("strength", IntegerArgumentType.integer(1))
+                                                        .then(Commands.argument("strength", IntegerArgument.integer(1))
                                                                 .executes(HazardCommands::spawnChunkEnvironmentalHazard)))
                                                 .then(literal("local")
                                                         .then(Commands.argument("from", BlockPosArgument.blockPos())
@@ -60,9 +60,9 @@ public class HazardCommands {
         ServerLevel serverLevel = context.getSource().getLevel();
 
         BlockPos source = BlockPosArgument.getBlockPos(context, "source");
-        int strength = IntegerArgumentType.getInteger(context, "strength");
+        int strength = IntegerArgument.getInteger(context, "strength");
         Holder<MedicalCondition> condition = ResourceArgument.getResource(context, "condition", GTRegistries.Keys.MEDICAL_CONDITION);
-        boolean canSpread = BoolArgumentType.getBool(context, "can_spread");
+        boolean canSpread = BooleanArgument.getBool(context, "can_spread");
 
         EnvironmentalHazardSavedData.getOrCreate(serverLevel)
                 .addZone(source, strength, canSpread, HazardProperty.HazardTrigger.INHALATION, condition.value());
@@ -77,7 +77,7 @@ public class HazardCommands {
         BlockPos to = BlockPosArgument.getBlockPos(context, "to");
 
         Holder<MedicalCondition> condition = ResourceArgument.getResource(context, "condition", GTRegistries.Keys.MEDICAL_CONDITION);
-        boolean canSpread = BoolArgumentType.getBool(context, "can_spread");
+        boolean canSpread = BooleanArgument.getBool(context, "can_spread");
 
         LocalizedHazardSavedData.getOrCreate(serverLevel)
                 .addCuboidZone(source, from, to, canSpread, HazardProperty.HazardTrigger.INHALATION, condition.value());
