@@ -5,7 +5,11 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "VulkanFeatureSetsMixin",
-    "Blaze3DVulkanBackendMixin"
+    "Blaze3DVulkanBackendMixin",
+    "CameraMixin",
+    "ClientChunkCacheMixin",
+    "ClientLevelMixin",
+    "SodiumChunkFadeMixin"
   ],
   "injectors": {
     "defaultRequire": 0
