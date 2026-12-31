@@ -188,6 +188,7 @@ class TerraHotSpringsTest {
                 generator.refillSprings(chunk, ground);
                 generator.carveMountainRivers(chunk);
                 generator.clearFloatingLayers(chunk);
+                TestBootstrap.rockLayers(chunk, source);
                 for (int lx = 0; lx < 16; lx++) {
                     for (int lz = 0; lz < 16; lz++) {
                         int wx = chunk.getPos().getMinBlockX() + lx, wz = chunk.getPos().getMinBlockZ() + lz;

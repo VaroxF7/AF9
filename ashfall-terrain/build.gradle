@@ -54,7 +54,7 @@ repositories {
     // the ported Dynamic Trees (ports/dynamic-trees): run its publishToMavenLocal once before this build
     exclusiveContent {
         forRepository { mavenLocal() }
-        filter { includeGroupAndSubgroups 'com.dtteam' }
+        filter { includeGroupAndSubgroups 'com.dtteam'; includeGroup 'therealeststu.dtbop' }
     }
     // Biomes O' Plenty and its two libraries, only to run the game and the tests here (nothing of them is built in)
     exclusiveContent {
@@ -72,6 +72,11 @@ dependencies {
     // the biomes the mod asks for; the game does not start without them
     ['biomes-o-plenty:Bofr8s8H', 'terrablender:VuGzhysb', 'glitchcore:ImBkxukA'].each { // 26.3.0.0.34, 26.3.0.0.11 and 26.3.0.0.7 for 26.4.1
         runtimeOnly("maven.modrinth:$it") { transitive = false }
+    }
+    // runServer / runClient -Pwith_dynamic_trees: the ported Dynamic Trees with its Biomes O' Plenty add-on (both published to mavenLocal), as the pack has them
+    if (project.hasProperty('with_dynamic_trees')) {
+        runtimeOnly("com.dtteam.dynamictrees:dynamictrees-neoforge-${minecraft_version}:${dynamictrees_version}") { transitive = false }
+        runtimeOnly('therealeststu.dtbop:dynamic-trees-bop:3.5.0') { transitive = false }
     }
     // OpenCL binding for the GPU kernels (com.ashfall.terrain.gpu). Pure Java, it dlopens the platform driver through the LWJGL core that Minecraft already loads,
     // so it is compile-only here and the GPU parity test brings its own copy. Minecraft ships its own build of the same LWJGL version.

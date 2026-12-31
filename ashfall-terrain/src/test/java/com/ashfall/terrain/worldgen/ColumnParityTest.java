@@ -142,6 +142,7 @@ class ColumnParityTest {
         // the cave entrances and mountain river tunnels/portals are part of what SeedGen shows
         if (com.ashfall.terrain.config.TerraConfig.generateCaves) carve(chunk, seed, true);
         generator.carveMountainRivers(chunk);
+        TestBootstrap.rockLayers(chunk, source);
         return chunk;
     }
 
@@ -263,6 +264,7 @@ class ColumnParityTest {
                     carve(chunk, seed, false);
                     generator.carveMountainRivers(chunk);
                     generator.clearFloatingLayers(chunk);
+                    TestBootstrap.rockLayers(chunk, source);
                     for (int lx = 0; lx < 16; lx++) {
                         for (int lz = 0; lz < 16; lz++) {
                             int wx = (cx << 4) + lx;
@@ -309,6 +311,7 @@ class ColumnParityTest {
                     carve(chunk, seed, false);
                     generator.carveMountainRivers(chunk);
                     generator.clearFloatingLayers(chunk);
+                    TestBootstrap.rockLayers(chunk, source);
                     for (int wx = cx << 4; wx < (cx << 4) + 16; wx++) {
                         for (int wz = cz << 4; wz < (cz << 4) + 16; wz++) {
                             int surface = TerraColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null);

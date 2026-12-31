@@ -32,13 +32,16 @@ class BoostedAnimalSpawnsTest {
     @Test
     void modifiersAreWellFormedAndOnlyAddAnimals() throws Exception {
         for (String name : MODIFIERS) {
-            JsonObject m = load("/data/ashfall_terrain/forge/biome_modifier/" + name + ".json");
-            assertEquals("forge:add_spawns", m.get("type").getAsString(), name);
+            JsonObject m = load("/data/ashfall_terrain/neoforge/biome_modifier/" + name + ".json");
+            assertEquals("neoforge:add_spawns", m.get("type").getAsString(), name);
             JsonObject s = m.getAsJsonObject("spawners");
             assertTrue(ANIMALS.contains(s.get("type").getAsString()), name);
             int w = s.get("weight").getAsInt();
             assertTrue(w >= 1 && w <= 80, name + " weight " + w);
-            assertTrue(s.get("minCount").getAsInt() >= 1 && s.get("minCount").getAsInt() <= s.get("maxCount").getAsInt(), name);
+            JsonElement count = s.get("count");
+            if (count.isJsonPrimitive()) assertTrue(count.getAsInt() >= 1, name);
+            else assertTrue(count.getAsJsonObject().get("min_inclusive").getAsInt() >= 1
+                    && count.getAsJsonObject().get("min_inclusive").getAsInt() <= count.getAsJsonObject().get("max_inclusive").getAsInt(), name);
             JsonElement biomes = m.get("biomes");
             assertNotNull(biomes, name);
             if (biomes.isJsonPrimitive() && biomes.getAsString().startsWith("#ashfall_terrain:")) {

@@ -13,6 +13,7 @@ import com.dtteam.dynamictrees.config.DTConfigs;
 import com.dtteam.dynamictrees.data.tags.DTEntityTypeTags;
 import com.dtteam.dynamictrees.item.Seed;
 import com.dtteam.dynamictrees.loot.DTLootContextParams;
+import com.dtteam.dynamictrees.loot.DTLootParameterSets;
 import com.dtteam.dynamictrees.platform.Services;
 import com.dtteam.dynamictrees.systems.GrowSignal;
 import com.dtteam.dynamictrees.tree.ChunkTreeHelper;
@@ -49,7 +50,6 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -713,6 +713,7 @@ public class DynamicLeavesBlock extends TintedParticleLeavesBlock implements Tre
         if (originPos == null) {
             if (getLootTable().isPresent()){
                 lootTable = level.getServer().reloadableRegistries().getLootTable(getLootTable().get());
+                builder.withParameter(LootContextParams.ORIGIN, Vec3.ZERO); // the parameter set asks for one
             } else return new LinkedList<>();
         } else {
             pos = BlockPos.containing(originPos.x, originPos.y, originPos.z);
@@ -729,7 +730,7 @@ public class DynamicLeavesBlock extends TintedParticleLeavesBlock implements Tre
                     .withParameter(DTLootContextParams.SPECIES, species)
                     .withParameter(DTLootContextParams.SEASONAL_SEED_DROP_FACTOR,
                             species.seasonalSeedDropFactor(LevelContext.create(level), pos))
-                    .create(LootContextParamSets.BLOCK);
+                    .create(DTLootParameterSets.LEAVES_BLOCK);
             return lootTable.getRandomItems(context);
         }
     }

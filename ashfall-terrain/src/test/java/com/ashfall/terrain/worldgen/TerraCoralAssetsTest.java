@@ -34,8 +34,9 @@ class TerraCoralAssetsTest {
         String lang = Files.readString(RES.resolve("assets/ashfall_terrain/lang/en_us.json"));
         for (String id : ids) {
             assertTrue(Files.exists(RES.resolve("assets/ashfall_terrain/blockstates/" + id + ".json")), "blockstate " + id);
+            assertTrue(Files.exists(RES.resolve("assets/ashfall_terrain/items/" + id + ".json")), "item " + id);
             assertTrue(Files.exists(RES.resolve("assets/ashfall_terrain/models/item/" + id + ".json")), "item model " + id);
-            assertTrue(Files.exists(RES.resolve("data/ashfall_terrain/loot_tables/blocks/" + id + ".json")), "loot " + id);
+            assertTrue(Files.exists(RES.resolve("data/ashfall_terrain/loot_table/blocks/" + id + ".json")), "loot " + id);
             assertTrue(Files.exists(RES.resolve("assets/ashfall_terrain/textures/block/sea/" + id + ".png")), "texture " + id);
             assertTrue(lang.contains("\"block.ashfall_terrain." + id + "\""), "lang " + id);
         }
@@ -46,8 +47,8 @@ class TerraCoralAssetsTest {
             assertTrue(Files.exists(RES.resolve("assets/ashfall_terrain/models/block/" + n + "_coral_block.json")));
             assertTrue(Files.exists(RES.resolve("assets/ashfall_terrain/models/block/" + n + "_coral_stem.json")));
             // the same coral as a tree of Dynamic Trees
-            for (String file : new String[]{"trees/ashfall_terrain/families/" + n + "_coral", "trees/ashfall_terrain/species/" + n + "_coral", "data/ashfall_terrain/loot_tables/trees/branches/" + n + "_coral",
-                    "assets/ashfall_terrain/blockstates/" + n + "_coral_branch", "assets/ashfall_terrain/models/block/" + n + "_coral_branch", "assets/ashfall_terrain/models/item/" + n + "_coral_branch"}) {
+            for (String file : new String[]{"trees/ashfall_terrain/families/" + n + "_coral", "trees/ashfall_terrain/species/" + n + "_coral", "data/ashfall_terrain/loot_table/trees/branches/" + n + "_coral",
+                    "assets/ashfall_terrain/blockstates/" + n + "_coral_branch", "assets/ashfall_terrain/items/" + n + "_coral_branch", "assets/ashfall_terrain/models/item/" + n + "_coral_branch"}) {
                 assertTrue(Files.exists(RES.resolve(file + ".json")), file);
             }
             assertTrue(lang.contains("\"block.ashfall_terrain." + n + "_coral_branch\""), "lang " + n);

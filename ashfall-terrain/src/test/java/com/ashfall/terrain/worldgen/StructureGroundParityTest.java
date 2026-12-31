@@ -77,6 +77,7 @@ class StructureGroundParityTest {
         }
         generator.carveMountainRivers(chunk, ground);
         generator.clearFloatingLayers(chunk, ground);
+        TestBootstrap.rockLayers(chunk, source);
         return chunk;
     }
 

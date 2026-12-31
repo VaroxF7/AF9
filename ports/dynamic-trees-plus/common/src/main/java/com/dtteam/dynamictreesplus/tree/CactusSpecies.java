@@ -33,7 +33,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
@@ -55,7 +55,7 @@ public class CactusSpecies extends Species {
     public Species setPreReloadDefaults() {
         this.setPreferredClimate(ClimateZoneType.ARID);
         return this.setSaplingShape(DTPShapes.MEDIUM_CACTUS_SAPLING_SHAPE)
-                .setSaplingSound(SoundType.WOOL)
+                .setSaplingSound(BlockSoundSets.WOOL)
                 .setDefaultGrowingParameters()
                 .setGrowthLogicKit(DTPGrowthLogicKits.STRAIGHT_LOGIC);
     }
@@ -127,7 +127,7 @@ public class CactusSpecies extends Species {
             context.species().placeRootyDirtBlock(level, rootPos, 0); // Set to unfertilized rooty dirt
 
             // A Tree generation boundary radius is at least 2 and at most 8
-            int radius = Mth.clamp(context.radius(), 2, 8);
+            int radius = Math.clamp(context.radius(), 2, 8);
             BlockPos treePos = rootPos.above();
 
             // Create tree

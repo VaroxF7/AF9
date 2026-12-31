@@ -2,29 +2,31 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        },
-        {
-          "chances": [
-            0.1,
-            0.1333333,
-            0.1666666,
-            0.2
-          ],
-          "condition": "minecraft:table_bonus",
-          "enchantment": "minecraft:fortune"
-        }
-      ],
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:table_bonus",
+            "chances": [
+              0.1,
+              0.1333333,
+              0.1666666,
+              0.2
+            ],
+            "enchantment": "minecraft:fortune"
+          }
+        ]
+      },
       "entries": [
         {
           "type": "minecraft:item",
           "name": "minecraft:warped_wart_block"
         }
       ],
-      "rolls": 1.0
+      "rolls": 1
     }
   ],
   "random_sequence": "dynamictrees:trees/leaves/warped"

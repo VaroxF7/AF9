@@ -36,7 +36,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -208,7 +208,7 @@ public class CapProperties extends RegistryEntry<CapProperties> implements Reset
     public BlockBehaviour.Properties getDefaultBlockProperties() {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
-                .sound(SoundType.WOOD)
+                .sound(BlockSoundSets.WOOD)
                 .strength(0.2F);
     }
 
@@ -326,7 +326,7 @@ public class CapProperties extends RegistryEntry<CapProperties> implements Reset
     }
 
     public BlockState getDynamicCapState(int distance) {
-        return Optional.ofNullable(dynamicMushroomBlockDistanceStates[Mth.clamp(distance, 0, MushroomCapDisc.MAX_RADIUS)])
+        return Optional.ofNullable(dynamicMushroomBlockDistanceStates[Math.clamp(distance, 0, MushroomCapDisc.MAX_RADIUS)])
                 .orElse(Blocks.AIR.defaultBlockState());
     }
 

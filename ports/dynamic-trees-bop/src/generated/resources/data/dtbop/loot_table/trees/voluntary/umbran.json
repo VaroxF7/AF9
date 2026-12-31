@@ -2,20 +2,17 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
       "entries": [
         {
           "type": "minecraft:item",
-          "conditions": [
-            {
-              "condition": "dynamictrees:voluntary_seed_drop_chance",
-              "rarity": 1.0
-            }
-          ],
+          "condition": {
+            "type": "dynamictrees:voluntary_seed_drop_chance",
+            "rarity": 1.0
+          },
           "name": "dtbop:umbran_seed"
         }
       ],
-      "rolls": 1.0
+      "rolls": 1
     }
   ],
   "random_sequence": "dtbop:trees/voluntary/umbran"

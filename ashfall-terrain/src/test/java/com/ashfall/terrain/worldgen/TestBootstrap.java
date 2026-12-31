@@ -1,9 +1,11 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameBlocks;
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.server.Bootstrap;
@@ -13,6 +15,7 @@ import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
@@ -52,5 +55,30 @@ final class TestBootstrap {
 
     static ProtoChunk chunk(ChunkPos pos, int minY, int height, Registry<Biome> biomes) {
         return new ProtoChunk(pos, UpgradeData.EMPTY, LevelHeightAccessor.create(minY, height), PalettedContainerFactory.create(biomes), null);
+    }
+
+    /**
+     * The rock layers, which a real chunk gets during decoration ({@link TerraRockLayers#populateChunk}) and a column of {@link TerraColumns#buildColumn} at once. In the
+     * 1.20.1 tests the blocks of the mod did not exist and both stayed stone; here the mod is loaded.
+     */
+    static void rockLayers(ProtoChunk chunk, TerraBiomeSource source) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 256; i++) {
+            int x = chunk.getPos().getMinBlockX() + (i >> 4), z = chunk.getPos().getMinBlockZ() + (i & 15);
+            // the same surface as TerraColumns.buildColumn. The decoration step takes the first free block instead, one higher, so a column whose ground
+            // is at exactly y 57 gets shore rocks from one and land rocks from the other; it was like that on 1.20.1 and is not what these tests are for
+            int top = TerraColumns.clampSurface(TerraColumns.rawHeight(source, x, z, 63), chunk.getMinY(), chunk.getMaxY());
+            TerraRockLayers.applyColumn(new TerraColumns.Column() {
+                @Override
+                public BlockState get(int y) {
+                    return chunk.getBlockState(p.set(x, y, z));
+                }
+
+                @Override
+                public void set(int y, BlockState state) {
+                    chunk.setBlockState(p.set(x, y, z), state, 0);
+                }
+            }, source, x, z, top);
+        }
     }
 }

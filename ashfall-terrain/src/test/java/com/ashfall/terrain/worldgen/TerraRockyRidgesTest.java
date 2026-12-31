@@ -313,6 +313,7 @@ class TerraRockyRidgesTest {
                 generator.fillTerrainChunk(chunk, List.of());
                 generator.buildSurface(seed, chunk);
                 generator.carveMountainRivers(chunk);
+                TestBootstrap.rockLayers(chunk, source);
                 for (int lx = 0; lx < 16; lx++) {
                     for (int lz = 0; lz < 16; lz++) {
                         int wx = cp.getMinBlockX() + lx, wz = cp.getMinBlockZ() + lz;
@@ -352,6 +353,7 @@ class TerraRockyRidgesTest {
                     generator.buildSurface(seed, chunk);
                     generator.carveNoiseCaves(chunk, seed, false);
                     generator.carveMountainRivers(chunk);
+                    TestBootstrap.rockLayers(chunk, source);
                     for (int lx = 0; lx < 16; lx++) {
                         for (int lz = 0; lz < 16; lz++) {
                             int wx = cp.getMinBlockX() + lx, wz = cp.getMinBlockZ() + lz;

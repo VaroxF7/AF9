@@ -44,7 +44,7 @@ import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.ApplyExplosionDecay;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -313,7 +313,7 @@ public class CactusBranchBlock extends BranchBlock {
             int connRadius = getSideConnectionRadius(worldIn, pos, dir);
             if (connRadius > 0) {
                 numConnections++;
-                double radius = Mth.clamp(connRadius, 1, thisRadius) / 16.0;
+                double radius = Math.clamp(connRadius, 1, thisRadius) / 16.0;
                 double gap = 0.5 - radius;
                 AABB aabb = new AABB(0, 0, 0, 0, 0, 0).inflate(radius);
                 aabb = aabb.move(dir.getStepX() * gap, dir.getStepY() * gap, dir.getStepZ() * gap).move(0.5, 0.5, 0.5);
@@ -321,7 +321,7 @@ public class CactusBranchBlock extends BranchBlock {
             }
         }
         if (state.getValue(TRUNK_TYPE) == CactusThickness.BRANCH && numConnections == 1 && state.getValue(ORIGIN).getAxis().isHorizontal()) {
-            double radius = Mth.clamp(getCactusRadius(CactusThickness.BRANCH), 1, thisRadius) / 16.0;
+            double radius = Math.clamp(getCactusRadius(CactusThickness.BRANCH), 1, thisRadius) / 16.0;
             double gap = 0.5 - radius;
             AABB aabb = new AABB(0, 0, 0, 0, 0, 0).inflate(radius);
             aabb = aabb.move(Direction.UP.getStepX() * gap, Direction.UP.getStepY() * gap, Direction.UP.getStepZ() * gap).move(0.5, 0.5, 0.5);
@@ -399,13 +399,13 @@ public class CactusBranchBlock extends BranchBlock {
     @Override
     public LootTable.Builder createBranchDrops(HolderLookup.Provider registries) {
         return LootTable.lootTable().withPool(
-                LootPool.lootPool().setRolls(ConstantValue.exactly(1)).add(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
                         LootItem.lootTableItem(getPrimitiveLog().get())
                                 .apply(MultiplyByLogsCount.multiplyByLogsCount())
                                 .apply(ApplyExplosionDecay.explosionDecay())
                 )
         ).withPool(
-                LootPool.lootPool().setRolls(ConstantValue.exactly(1)).add(
+                LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(
                         SeedItemLootPoolEntry.lootTableSeedItem()
                                 .apply(MultiplyBySticksCount.multiplyBySticksCount())
                                 .apply(ApplyExplosionDecay.explosionDecay())

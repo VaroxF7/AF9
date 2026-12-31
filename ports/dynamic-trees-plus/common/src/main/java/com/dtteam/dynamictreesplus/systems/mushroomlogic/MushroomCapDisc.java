@@ -70,7 +70,7 @@ public class MushroomCapDisc extends PoissonDisc {
     }
 
     public PoissonDisc setRadius(int radius) {
-        this.radius = net.minecraft.util.Mth.clamp(radius, MIN_RADIUS, 8);
+        this.radius = Math.clamp(radius, MIN_RADIUS, 8);
         return this;
     }
 
