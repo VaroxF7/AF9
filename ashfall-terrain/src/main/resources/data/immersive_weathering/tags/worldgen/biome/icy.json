@@ -24,6 +24,26 @@
     {
       "id": "biomesoplenty:wintry_origin_valley",
       "required": false
+    },
+    {
+      "id": "ashfall_terrain:ice_caves",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:breakaway_ocean",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:arctic_serene",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:the_arctic",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:arctic_tundra",
+      "required": false
     }
   ]
 }

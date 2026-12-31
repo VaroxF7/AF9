@@ -1,0 +1,61 @@
+{
+  "replace": false,
+  "values": [
+    "ashfall_terrain:sand_layer",
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:gravel_layer",
+    "ashfall_terrain:cave_dirt_slab",
+    "ashfall_terrain:cave_moss_block_slab",
+    "ashfall_terrain:rime",
+    "ashfall_terrain:rime_slab",
+    "ashfall_terrain:glacial_till",
+    "ashfall_terrain:basalt_shingle",
+    "ashfall_terrain:coral_rubble",
+    {
+      "id": "ashfall_terrain:rooty_coral_rubble",
+      "required": false
+    },
+    "ashfall_terrain:granite_gravel",
+    "ashfall_terrain:diorite_gravel",
+    "ashfall_terrain:gabbro_gravel",
+    "ashfall_terrain:rhyolite_gravel",
+    "ashfall_terrain:basalt_gravel",
+    "ashfall_terrain:andesite_gravel",
+    "ashfall_terrain:dacite_gravel",
+    "ashfall_terrain:shale_gravel",
+    "ashfall_terrain:claystone_gravel",
+    "ashfall_terrain:limestone_gravel",
+    "ashfall_terrain:conglomerate_gravel",
+    "ashfall_terrain:dolomite_gravel",
+    "ashfall_terrain:chert_gravel",
+    "ashfall_terrain:chalk_gravel",
+    "ashfall_terrain:quartzite_gravel",
+    "ashfall_terrain:slate_gravel",
+    "ashfall_terrain:phyllite_gravel",
+    "ashfall_terrain:schist_gravel",
+    "ashfall_terrain:yellow_thermal_mat",
+    "ashfall_terrain:amber_thermal_mat",
+    "ashfall_terrain:orange_thermal_mat",
+    "ashfall_terrain:rust_thermal_mat",
+    "ashfall_terrain:ochre_thermal_mat",
+    "ashfall_terrain:gneiss_gravel",
+    "ashfall_terrain:marble_gravel",
+    "ashfall_terrain:dune_sand",
+    "ashfall_terrain:dune_sand_layer",
+    "ashfall_terrain:palestone_rubble",
+    "ashfall_terrain:ribben_turf",
+    "ashfall_terrain:acidic_soil",
+    {
+      "id": "ashfall_terrain:rooty_ribben_turf",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:rooty_acidic_soil",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:rooty_ribben_moss_block",
+      "required": false
+    }
+  ]
+}

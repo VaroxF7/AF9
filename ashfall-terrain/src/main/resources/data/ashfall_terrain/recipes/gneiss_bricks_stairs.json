@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ashfall_terrain:gneiss_bricks"
+    }
+  },
+  "result": {
+    "item": "ashfall_terrain:gneiss_bricks_stairs",
+    "count": 4
+  }
+}

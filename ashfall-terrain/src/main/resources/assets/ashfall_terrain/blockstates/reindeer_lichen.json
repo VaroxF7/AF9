@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/reindeer_lichen_0"
+      },
+      {
+        "model": "ashfall_terrain:block/reindeer_lichen_1"
+      }
+    ]
+  }
+}

@@ -3,13 +3,13 @@ package com.ashfall.terrain.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A small wild plant or flower (buttercup, heather ...) that grows on soil. Own height, no effects. */
-public class WildPlantBlock extends VegetationBlock {
+public class WildPlantBlock extends BushBlock {
 
     private final VoxelShape shape;
 
@@ -19,7 +19,7 @@ public class WildPlantBlock extends VegetationBlock {
     }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return shape;
     }
 }

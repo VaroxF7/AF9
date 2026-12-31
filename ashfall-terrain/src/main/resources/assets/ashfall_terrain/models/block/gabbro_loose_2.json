@@ -1,0 +1,6 @@
+{
+  "parent": "ashfall_terrain:block/loose_template/igneous_intrusive_2",
+  "textures": {
+    "texture": "ashfall_terrain:block/gabbro"
+  }
+}

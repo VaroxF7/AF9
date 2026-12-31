@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "ashfall_terrain:ribben_turf",
+    "ashfall_terrain:acidic_soil",
+    "ashfall_terrain:ribben_moss_block"
+  ]
+}

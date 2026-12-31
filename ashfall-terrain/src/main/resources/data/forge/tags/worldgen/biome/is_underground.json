@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "ashfall_terrain:ice_caves",
+    "ashfall_terrain:sand_caves",
+    "ashfall_terrain:volcanic_caves",
+    "ashfall_terrain:vibrant_caverns",
+    "ashfall_terrain:ribben_caves",
+    "ashfall_terrain:sulfur_caves"
+  ]
+}

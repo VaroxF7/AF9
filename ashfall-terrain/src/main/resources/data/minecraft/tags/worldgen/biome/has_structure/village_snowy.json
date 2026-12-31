@@ -44,6 +44,14 @@
     {
       "id": "environmental:snowy_old_growth_pine_barrens",
       "required": false
+    },
+    {
+      "id": "minecraft:grove",
+      "required": false
+    },
+    {
+      "id": "minecraft:snowy_slopes",
+      "required": false
     }
   ]
 }

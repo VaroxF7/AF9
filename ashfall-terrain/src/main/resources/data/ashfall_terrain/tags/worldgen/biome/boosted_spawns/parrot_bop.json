@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "biomesoplenty:rainforest", "required": false},
+    {"id": "biomesoplenty:rocky_rainforest", "required": false},
+    {"id": "biomesoplenty:tropics", "required": false}
+  ]
+}

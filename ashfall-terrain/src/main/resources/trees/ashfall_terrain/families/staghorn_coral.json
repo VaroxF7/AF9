@@ -1,0 +1,11 @@
+{
+  "type": "ashfall_terrain:coral",
+  "common_species": "ashfall_terrain:staghorn_coral",
+  "primitive_log": "ashfall_terrain:staghorn_coral_stem",
+  "generate_stripped_branch": false,
+  "fire_proof": true,
+  "max_branch_radius": 7,
+  "primary_thickness": 1,
+  "secondary_thickness": 2,
+  "branch_is_ladder": false
+}

@@ -1,0 +1,9 @@
+{
+  "_about": "Hot springs and acid lakes have shores and beds of their own (thermal mats, sinter, acidic soil): leave them as they are",
+  "biomes": [
+    "ashfall_terrain:hot_springs",
+    "ashfall_terrain:acidic_plain"
+  ],
+  "star": true,
+  "enabled": false
+}

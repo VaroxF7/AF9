@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "ashfall_terrain:ice_caves",
+    "ashfall_terrain:sand_caves",
+    "ashfall_terrain:volcanic_caves",
+    "ashfall_terrain:sulfur_caves",
+    "ashfall_terrain:breakaway_ocean",
+    "ashfall_terrain:arctic_serene",
+    "ashfall_terrain:hot_springs",
+    "ashfall_terrain:the_arctic",
+    "ashfall_terrain:arctic_tundra",
+    "ashfall_terrain:vibrant_caverns",
+    "ashfall_terrain:ribben_caves",
+    "ashfall_terrain:acidic_plain",
+    "ashfall_terrain:acidic_shallows_ocean",
+    "ashfall_terrain:acidic_drift_ocean"
+  ]
+}

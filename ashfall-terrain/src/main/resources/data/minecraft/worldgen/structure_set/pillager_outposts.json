@@ -1,0 +1,16 @@
+{
+  "structures": [
+    {"structure": "minecraft:pillager_outpost", "weight": 1}
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "exclusion_zone": {
+      "chunk_count": 10,
+      "other_set": "minecraft:villages"
+    },
+    "frequency": 0.3,
+    "salt": 165745296,
+    "separation": 8,
+    "spacing": 32
+  }
+}

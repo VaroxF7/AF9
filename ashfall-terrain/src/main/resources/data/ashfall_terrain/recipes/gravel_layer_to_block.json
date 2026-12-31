@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ashfall_terrain:gravel_layer"
+    },
+    {
+      "item": "ashfall_terrain:gravel_layer"
+    },
+    {
+      "item": "ashfall_terrain:gravel_layer"
+    },
+    {
+      "item": "ashfall_terrain:gravel_layer"
+    },
+    {
+      "item": "ashfall_terrain:gravel_layer"
+    },
+    {
+      "item": "ashfall_terrain:gravel_layer"
+    },
+    {
+      "item": "ashfall_terrain:gravel_layer"
+    },
+    {
+      "item": "ashfall_terrain:gravel_layer"
+    }
+  ],
+  "result": {
+    "item": "minecraft:gravel"
+  }
+}

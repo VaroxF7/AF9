@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashfall_terrain:ribbon_fan"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "ashfall_terrain:ribbon_fan",
+          "properties": {
+            "east": "false",
+            "south": "false",
+            "half": "lower"
+          }
+        }
+      ]
+    }
+  ]
+}

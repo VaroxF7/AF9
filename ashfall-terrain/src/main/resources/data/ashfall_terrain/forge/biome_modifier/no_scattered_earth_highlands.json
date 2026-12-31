@@ -1,0 +1,9 @@
+{
+  "type": "ashfall_terrain:remove_optional_features",
+  "biomes": "ashfall_terrain:highland_savanna",
+  "features": [
+    "immersive_weathering:earthen_clay",
+    "immersive_weathering:sandy_dirt"
+  ],
+  "steps": "raw_generation"
+}

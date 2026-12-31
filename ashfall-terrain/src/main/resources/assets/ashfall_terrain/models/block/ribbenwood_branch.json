@@ -1,0 +1,7 @@
+{
+  "loader": "dynamictrees:branch",
+  "textures": {
+    "bark": "ashfall_terrain:block/ribben/ribbenwood_log",
+    "rings": "ashfall_terrain:block/ribben/ribbenwood_log_top"
+  }
+}

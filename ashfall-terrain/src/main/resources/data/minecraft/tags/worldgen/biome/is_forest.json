@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ashfall_terrain:wisconsin_dells",
+      "required": false
+    }
+  ]
+}

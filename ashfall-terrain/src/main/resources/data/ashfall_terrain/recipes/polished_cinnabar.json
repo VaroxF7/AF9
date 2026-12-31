@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "ashfall_terrain:cinnabar"
+    }
+  },
+  "result": {
+    "item": "ashfall_terrain:polished_cinnabar",
+    "count": 4
+  }
+}

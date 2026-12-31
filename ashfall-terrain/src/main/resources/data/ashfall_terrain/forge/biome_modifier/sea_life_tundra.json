@@ -1,0 +1,20 @@
+{
+  "type": "ashfall_terrain:add_optional_spawns",
+  "biomes": [
+    "ashfall_terrain:arctic_tundra"
+  ],
+  "spawns": [
+    {
+      "type": "ashfall_terrain:walrus",
+      "weight": 5,
+      "min": 2,
+      "max": 4
+    },
+    {
+      "type": "alexsmobs:seal",
+      "weight": 4,
+      "min": 2,
+      "max": 4
+    }
+  ]
+}

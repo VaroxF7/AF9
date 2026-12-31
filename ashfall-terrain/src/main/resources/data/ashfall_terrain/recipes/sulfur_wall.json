@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ashfall_terrain:sulfur"
+    }
+  },
+  "result": {
+    "item": "ashfall_terrain:sulfur_wall",
+    "count": 6
+  }
+}

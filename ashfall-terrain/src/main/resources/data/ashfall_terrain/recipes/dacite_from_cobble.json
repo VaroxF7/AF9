@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "ashfall_terrain:dacite_cobble"
+  },
+  "result": "ashfall_terrain:dacite",
+  "experience": 0.1,
+  "cookingtime": 200
+}

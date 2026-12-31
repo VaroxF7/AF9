@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ashfall_terrain:dolomite_bricks"
+    }
+  },
+  "result": {
+    "item": "ashfall_terrain:dolomite_bricks_slab",
+    "count": 6
+  }
+}

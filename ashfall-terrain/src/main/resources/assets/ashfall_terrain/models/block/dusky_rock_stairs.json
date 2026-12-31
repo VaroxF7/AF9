@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "ashfall_terrain:block/dusky_rock",
+    "top": "ashfall_terrain:block/dusky_rock",
+    "side": "ashfall_terrain:block/dusky_rock"
+  }
+}

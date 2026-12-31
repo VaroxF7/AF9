@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/seagrass",
+  "render_type": "minecraft:cutout"
+}

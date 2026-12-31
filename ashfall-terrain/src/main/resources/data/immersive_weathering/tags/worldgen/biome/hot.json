@@ -16,6 +16,10 @@
     {
       "id": "biomesoplenty:wasteland",
       "required": false
+    },
+    {
+      "id": "ashfall_terrain:highland_savanna",
+      "required": false
     }
   ]
 }

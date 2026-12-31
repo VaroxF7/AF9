@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:block/tall_seagrass_bottom",
+  "render_type": "minecraft:cutout"
+}

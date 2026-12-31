@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "ashfall_terrain:block/ribben/ribbenwood_log_top",
+    "side": "ashfall_terrain:block/ribben/ribbenwood_log"
+  }
+}

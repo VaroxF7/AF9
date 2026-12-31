@@ -1,0 +1,6 @@
+{
+  "parent": "ashfall_terrain:block/loose_template/metamorphic_1",
+  "textures": {
+    "texture": "ashfall_terrain:block/gneiss"
+  }
+}

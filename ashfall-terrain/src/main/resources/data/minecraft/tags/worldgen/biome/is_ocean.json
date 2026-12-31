@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "ashfall_terrain:breakaway_ocean",
+    "ashfall_terrain:arctic_serene",
+    "ashfall_terrain:acidic_shallows_ocean",
+    "ashfall_terrain:acidic_drift_ocean"
+  ]
+}

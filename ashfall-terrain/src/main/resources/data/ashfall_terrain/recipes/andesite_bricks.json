@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "ashfall_terrain:andesite_smooth"
+    }
+  },
+  "result": {
+    "item": "ashfall_terrain:andesite_bricks",
+    "count": 4
+  }
+}

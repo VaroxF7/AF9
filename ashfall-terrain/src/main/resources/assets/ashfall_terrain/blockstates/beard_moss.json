@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "part=single": {
+      "model": "ashfall_terrain:block/beard_moss_single"
+    },
+    "part=top_of_two": {
+      "model": "ashfall_terrain:block/beard_moss_top_of_two"
+    },
+    "part=tips_of_two": {
+      "model": "ashfall_terrain:block/beard_moss_tips_of_two"
+    },
+    "part=top": {
+      "model": "ashfall_terrain:block/beard_moss_top"
+    },
+    "part=middle": {
+      "model": "ashfall_terrain:block/beard_moss_middle"
+    },
+    "part=tips": {
+      "model": "ashfall_terrain:block/beard_moss_tips"
+    }
+  }
+}

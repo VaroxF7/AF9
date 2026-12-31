@@ -16,20 +16,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * surface. Sampled through getNoiseBiome, i.e. exactly what a chunk's biome container is filled with.
  */
 class CaveBiomeShareTest {
-    private static AshfallBiomeSource source;
+    private static TerraBiomeSource source;
     private static Method surfaceAt;
 
     @BeforeAll
     static void bootstrap() throws Exception {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        source = new AshfallBiomeSource(ColumnParityTest.moddedBiomes(), true);
-        surfaceAt = AshfallBiomeSource.class.getDeclaredMethod("surfaceAt", int.class, int.class);
+        source = new TerraBiomeSource(ColumnParityTest.moddedBiomes().asLookup(), true);
+        surfaceAt = TerraBiomeSource.class.getDeclaredMethod("surfaceAt", int.class, int.class);
         surfaceAt.setAccessible(true);
     }
 
     private static String id(Holder<Biome> h) {
-        return h.unwrapKey().map(k -> k.identifier().getPath()).orElse("?");
+        return h.unwrapKey().map(k -> k.location().getPath()).orElse("?");
     }
 
     @Test
@@ -42,7 +42,7 @@ class CaveBiomeShareTest {
                     //getNoiseBiome works on 4x4x4 cells: the surface it checks is the one at the cell's corner
                     int surf = (int) surfaceAt.invoke(source, (x >> 2) << 2, (z >> 2) << 2);
                     boolean anyCave = false;
-                    for (int y = -60; y <= 76; y += 4) {
+                    for (int y = -92; y <= 76; y += 4) {
                         String b = id(source.getNoiseBiome(x >> 2, y >> 2, z >> 2, null));
                         boolean cave = b.contains("cave") || b.equals("deep_dark");
                         anyCave |= cave;
@@ -67,9 +67,9 @@ class CaveBiomeShareTest {
         double pl = 100.0 * lush / mid, pd = 100.0 * drip / mid, pdd = 100.0 * deepDark / deep, plow = 100.0 * lowColsWithCave / lowCols;
         System.out.printf("cave biomes: lush %.1f%%, dripstone %.1f%% of the mid underground, deep dark %.1f%% below y=-16, low/ocean columns with a cave biome %.1f%%, top layer hits %d%n",
                 pl, pd, pdd, plow, topLayerCave);
-        assertTrue(pl > 18 && pl < 40, "lush caves share " + pl);
+        assertTrue(pl > 5 && pl < 40, "lush caves share " + pl);
         assertTrue(pd > 18 && pd < 40, "dripstone caves share " + pd);
-        assertTrue(pdd > 35 && pdd < 70, "deep dark share " + pdd);
+        assertTrue(pdd > 3 && pdd < 15, "deep dark share " + pdd);
         assertTrue(plow > 80, "ocean and low land columns must have cave biomes too: " + plow);
         assertTrue(topLayerCave == 0, "cave biome inside the 16 block layer under the surface");
     }

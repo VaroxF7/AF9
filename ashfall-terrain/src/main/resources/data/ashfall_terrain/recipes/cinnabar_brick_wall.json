@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ashfall_terrain:cinnabar_bricks"
+    }
+  },
+  "result": {
+    "item": "ashfall_terrain:cinnabar_brick_wall",
+    "count": 6
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "ashfall_terrain:spread",
+  "blocks": 8,
+  "from": [
+    0,
+    0,
+    0
+  ],
+  "to": [
+    16,
+    16,
+    16
+  ],
+  "textures": {
+    "all": "ashfall_terrain:block/ribben/palestone",
+    "particle": "ashfall_terrain:block/ribben/palestone_particle"
+  }
+}

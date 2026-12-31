@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "ashfall_terrain:block/soaked_rock"
+    }
+  }
+}

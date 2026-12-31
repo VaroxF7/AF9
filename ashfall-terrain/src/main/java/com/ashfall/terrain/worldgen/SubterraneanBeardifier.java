@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Beardifier;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -23,14 +24,14 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.TerrainAdjustment;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
+import net.minecraftforge.common.world.PieceBeardifierModifier;
 import com.ashfall.terrain.util.NoiseGenerator;
 
 /**
  * Applies vanilla 3D {@link Beardifier} carving and floor foundation support for subterranean
  * {@link TerrainAdjustment#BEARD_BOX} / {@link TerrainAdjustment#BEARD_THIN} structures such as Ancient Cities.
  *
- * <p>Because Novigen fills terrain columns by heightfield rather than a 3D density router, and
+ * <p>Because Terra fills terrain columns by heightfield rather than a 3D density router, and
  * {@link StructureTerrainBlender} skips deep structures to avoid surface craters, deep structures
  * otherwise generate buried inside solid deepslate or cut by deep carvers, lava, and aquifers.
  */
@@ -40,7 +41,7 @@ public final class SubterraneanBeardifier {
     private static final double FOUNDATION_THRESHOLD = 0.14;
     private static final double QUICK_SKIP_DENSITY = 0.09;
     private static final int SUBTERRANEAN_CLEARANCE = 10;
-    private static final int SURFACE_ROOF_MARGIN = AshfallCaveField.ROOF;
+    private static final int SURFACE_ROOF_MARGIN = TerraCaveField.ROOF;
 
     private static final BlockState CAVE_AIR = Blocks.CAVE_AIR.defaultBlockState();
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
@@ -105,13 +106,13 @@ public final class SubterraneanBeardifier {
             return null;
         }
         List<StructureStart> starts = structureManager.startsForStructure(
-                chunkPos.x(), chunkPos.z(), s -> s.terrainAdaptation() != TerrainAdjustment.NONE);
+                chunkPos, s -> s.terrainAdaptation() != TerrainAdjustment.NONE);
         if (starts.isEmpty()) {
             return null;
         }
 
         Registry<Structure> structureRegistry =
-                structureManager.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+                structureManager.registryAccess().registryOrThrow(Registries.STRUCTURE);
         int minBlockX = chunkPos.getMinBlockX();
         int minBlockZ = chunkPos.getMinBlockZ();
         int maxBlockX = minBlockX + 15;
@@ -139,7 +140,7 @@ public final class SubterraneanBeardifier {
                     if (isCarvingAdjustment(adj)) {
                         BoundingBox box = modifier.getBeardifierBox();
                         if (isSubterranean(box, heightSampler)) {
-                            addRigid(rigids, clearBoxes, yBounds, box, adj, modifier.getBeardifierGroundLevelDelta());
+                            addRigid(rigids, clearBoxes, yBounds, box, adj, modifier.getGroundLevelDelta());
                         }
                     }
                 } else if (piece instanceof PoolElementStructurePiece poolPiece) {
@@ -180,14 +181,8 @@ public final class SubterraneanBeardifier {
         if (rigids.isEmpty() && junctions.isEmpty()) {
             return null;
         }
-        BoundingBox affectedBox = new BoundingBox(
-                minBlockX - Beardifier.BEARD_KERNEL_RADIUS,
-                yBounds[0],
-                minBlockZ - Beardifier.BEARD_KERNEL_RADIUS,
-                maxBlockX + Beardifier.BEARD_KERNEL_RADIUS,
-                yBounds[1],
-                maxBlockZ + Beardifier.BEARD_KERNEL_RADIUS);
-        Beardifier beardifier = new Beardifier(List.copyOf(rigids), List.copyOf(junctions), affectedBox);
+        Beardifier beardifier = new Beardifier(rigids.iterator(), junctions.iterator());
+        clearForeignBeardifierData(beardifier);
         return new Context(
                 beardifier,
                 clearBoxes,
@@ -202,7 +197,7 @@ public final class SubterraneanBeardifier {
      * YUNG's API mixes extra per-beardifier data into {@link Beardifier} and reads it in every {@code compute()}, but only fills it when the
      * beardifier comes from {@code Beardifier.forStructuresInChunk}. A beardifier built directly (as here) keeps null iterators there and
      * YUNG's density hook throws a NullPointerException ("ObjectListIterator.back(int)" on null), crashing world generation near
-     * subterranean structures. Hand it empty iterators: Novigen's pieces are not YUNG structures, so YUNG adds nothing. Reflection keeps
+     * subterranean structures. Hand it empty iterators: Terra's pieces are not YUNG structures, so YUNG adds nothing. Reflection keeps
      * YUNG an optional mod; without it this does nothing.
      */
     private static void clearForeignBeardifierData(Beardifier beardifier) {
@@ -219,7 +214,7 @@ public final class SubterraneanBeardifier {
             setters = new java.lang.reflect.Method[]{rigid, junction};
             yungSetters = setters;
             if (rigid != null || junction != null) {
-                org.slf4j.LoggerFactory.getLogger("ashfall_terrain").info("Novigen: YUNG's API beardifier hook found, subterranean beardifiers get empty YUNG data");
+                org.slf4j.LoggerFactory.getLogger("ashfall_terrain").info("Terra: YUNG's API beardifier hook found, subterranean beardifiers get empty YUNG data");
             }
         }
         for (java.lang.reflect.Method m : setters) {
@@ -253,6 +248,7 @@ public final class SubterraneanBeardifier {
         int minX = chunkPos.getMinBlockX();
         int minZ = chunkPos.getMinBlockZ();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        MutablePointContext pt = new MutablePointContext();
 
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
@@ -261,7 +257,7 @@ public final class SubterraneanBeardifier {
                 if (!ctx.affectsColumn(wx, wz)) {
                     continue;
                 }
-                int surfaceY = AshfallColumns.clampSurface(heightSampler.applyAsInt(wx, wz), minWorldY, maxWorldY);
+                int surfaceY = TerraColumns.clampSurface(heightSampler.applyAsInt(wx, wz), minWorldY, maxWorldY);
                 int colMaxY = Math.min(scanMaxY, surfaceY - SURFACE_ROOF_MARGIN);
                 if (scanMinY > colMaxY) {
                     continue;
@@ -275,12 +271,13 @@ public final class SubterraneanBeardifier {
                     }
                     if (ctx.isInsideClearBox(wx, y, wz)) {
                         if (!cur.isAir()) {
-                            chunk.setBlockState(pos, CAVE_AIR, 0);
+                            chunk.setBlockState(pos, CAVE_AIR, false);
                         }
                         continue;
                     }
 
-                    double density = ctx.beardifier().sampleValue(null, wx, y, wz);
+                    pt.set(wx, y, wz);
+                    double density = ctx.beardifier().compute(pt);
                     if (Math.abs(density) < QUICK_SKIP_DENSITY) {
                         continue;
                     }
@@ -288,11 +285,11 @@ public final class SubterraneanBeardifier {
                     double adjusted = density + wobble;
                     if (adjusted < CARVE_THRESHOLD) {
                         if (!cur.isAir()) {
-                            chunk.setBlockState(pos, CAVE_AIR, 0);
+                            chunk.setBlockState(pos, CAVE_AIR, false);
                         }
                     } else if (adjusted > FOUNDATION_THRESHOLD) {
                         if (cur.isAir() || cur.is(Blocks.WATER) || cur.is(Blocks.LAVA) || !cur.getFluidState().isEmpty()) {
-                            chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, 0);
+                            chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
                         }
                     }
                 }
@@ -322,5 +319,32 @@ public final class SubterraneanBeardifier {
         clearBoxes.add(new ClearBox(box.minX(), box.maxX(), groundY, Math.max(groundY, box.maxY()), box.minZ(), box.maxZ()));
         yBounds[0] = Math.min(yBounds[0], box.minY() - Beardifier.BEARD_KERNEL_RADIUS);
         yBounds[1] = Math.max(yBounds[1], box.maxY() + Beardifier.BEARD_KERNEL_RADIUS);
+    }
+
+    private static final class MutablePointContext implements DensityFunction.FunctionContext {
+        private int x;
+        private int y;
+        private int z;
+
+        void set(int x, int y, int z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+        }
+
+        @Override
+        public int blockX() {
+            return x;
+        }
+
+        @Override
+        public int blockY() {
+            return y;
+        }
+
+        @Override
+        public int blockZ() {
+            return z;
+        }
     }
 }

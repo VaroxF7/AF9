@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/phyllite_gravel"
+      },
+      {
+        "model": "ashfall_terrain:block/phyllite_gravel",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/phyllite_gravel",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/phyllite_gravel",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "ashfall_terrain:staghorn_coral_branch",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:pillar_coral_branch",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:plate_coral_branch",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:rose_coral_branch",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:gold_coral_branch",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:azure_coral_branch",
+      "required": false
+    },
+    "ashfall_terrain:ribbenwood_log",
+    {
+      "id": "ashfall_terrain:ribbenwood_branch",
+      "required": false
+    }
+  ]
+}

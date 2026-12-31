@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/palestone_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/palestone_slab_top"
+    },
+    "type=double": {
+      "model": "ashfall_terrain:block/palestone"
+    }
+  }
+}

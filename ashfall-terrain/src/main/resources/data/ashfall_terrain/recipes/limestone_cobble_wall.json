@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ashfall_terrain:limestone_cobble"
+    }
+  },
+  "result": {
+    "item": "ashfall_terrain:limestone_cobble_wall",
+    "count": 6
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/sugar_kelp_0"
+      },
+      {
+        "model": "ashfall_terrain:block/sugar_kelp_1"
+      }
+    ]
+  }
+}

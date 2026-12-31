@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "ashfall_terrain:cinnabar"
+  },
+  "result": "ashfall_terrain:cinnabar_brick_wall",
+  "count": 1
+}

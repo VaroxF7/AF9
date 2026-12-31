@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "ashfall_terrain:ribben_moss_block"
+    }
+  },
+  "result": {
+    "item": "ashfall_terrain:ribben_moss_carpet",
+    "count": 3
+  }
+}
