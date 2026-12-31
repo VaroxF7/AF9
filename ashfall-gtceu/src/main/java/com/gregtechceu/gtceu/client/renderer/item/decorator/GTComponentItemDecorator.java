@@ -16,18 +16,16 @@ public final class GTComponentItemDecorator implements IItemDecorator {
     private GTComponentItemDecorator() {}
 
     @Override
-    public boolean render(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull Font font,
+    public void extractMainDecorations(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull Font font,
                           ItemStack stack, int xOffset, int yOffset) {
         if (!(stack.getItem() instanceof IComponentItem componentItem)) {
-            return false;
+            return;
         }
 
-        boolean modified = false;
         for (var component : componentItem.getComponents()) {
             if (component instanceof IItemDecorator decorator) {
-                modified |= decorator.render(guiGraphics, font, stack, xOffset, yOffset);
+                decorator.extractMainDecorations(guiGraphics, font, stack, xOffset, yOffset);
             }
         }
-        return modified;
     }
 }

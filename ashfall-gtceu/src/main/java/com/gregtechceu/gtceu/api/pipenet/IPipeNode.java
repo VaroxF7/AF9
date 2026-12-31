@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.api.pipenet;
 
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import com.gregtechceu.gtceu.api.block.PipeBlock;
 import com.gregtechceu.gtceu.api.blockentity.IGregtechBlockEntity;
 import com.gregtechceu.gtceu.api.blockentity.IPaintable;
@@ -125,7 +126,7 @@ public interface IPipeNode<PipeType extends Enum<PipeType> & IPipeType<NodeDataT
     @Override
     default @NotNull ModelData getModelData() {
         return ModelData.builder()
-                .with(GTModelProperties.LEVEL, self().getLevel())
+                .with(GTModelProperties.LEVEL, self().getLevel() instanceof BlockAndTintGetter level ? level : null)
                 .with(GTModelProperties.POS, self().getBlockPos())
                 .with(GTModelProperties.PIPE_CONNECTION_MASK, this.getVisualConnections())
                 .with(GTModelProperties.PIPE_BLOCKED_MASK, this.getBlockedConnections())

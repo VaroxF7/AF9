@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.renderer.machine.impl;
 
+import net.minecraft.util.ARGB;
 import com.gregtechceu.gtceu.api.fluids.FluidProperties;
 import com.gregtechceu.gtceu.api.item.MetaMachineItem;
 import com.gregtechceu.gtceu.api.item.datacomponents.LargeFluidContent;
@@ -21,7 +22,6 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -104,7 +104,7 @@ public class QuantumTankFluidRender extends DynamicRender<QuantumTankMachine, Qu
         if (fluidSprite == null) return;
 
         EnumSet<Direction> sidesToRender = EnumSet.of(frontFacing);
-        VertexConsumer builder = buffer.getBuffer(Sheets.translucentCullBlockSheet());
+        VertexConsumer builder = buffer.getBuffer(Sheets.translucentBlockItemSheet());
 
         boolean gas = FluidProperties.isLighterThanAir(fluid.getFluid());
         float percentFull = isCreative || maxAmount <= storedAmount ? 1f : (float) storedAmount / maxAmount;
@@ -136,7 +136,7 @@ public class QuantumTankFluidRender extends DynamicRender<QuantumTankMachine, Qu
             sidesToRender.add(gas ? Direction.DOWN : Direction.UP);
         }
         RenderBufferHelper.renderTexturedCube(builder, poseStack.last(), sidesToRender,
-                ext.getTintColor(fluid) | 0xff000000, LightCoordsUtil.FULL_BRIGHT, fluidSprite,
+                ARGB.opaque(RenderUtil.getFluidTint(fluid)), LightCoordsUtil.FULL_BRIGHT, fluidSprite,
                 MIN, minY, minZ, MAX, maxY, maxZ);
 
         drawAmountText(poseStack, buffer, frontFacing, storedAmount, isCreative);

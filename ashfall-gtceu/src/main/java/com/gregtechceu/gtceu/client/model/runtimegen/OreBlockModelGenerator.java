@@ -123,7 +123,7 @@ public class OreBlockModelGenerator {
         }
         // read & cache the base ore model JSON
         try (BufferedReader reader = modelResource.get().openAsReader()) {
-            return GsonHelper.parse(reader, true);
+            return GsonHelper.parse(reader);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

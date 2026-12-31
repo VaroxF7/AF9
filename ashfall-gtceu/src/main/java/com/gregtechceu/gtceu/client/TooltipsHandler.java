@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.client;
 
+import com.gregtechceu.gtceu.api.fluids.FluidProperties;
+import net.neoforged.neoforge.fluids.FluidInstance;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.item.Items;
 import java.util.ArrayList;
 import net.minecraft.world.item.BlockItem;
 import com.gregtechceu.gtceu.api.block.IBlockTooltip;
@@ -30,7 +34,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.EmptyFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -81,10 +84,10 @@ public class TooltipsHandler {
 
         if (stack.getItem() instanceof BucketItem bucket) {
             var fluid = bucket.content;
-            if (!(fluid instanceof EmptyFluid)) {
+            if (fluid != Fluids.EMPTY) {
                 appendFluidTooltips(new FluidStack(fluid, FluidInstance.BUCKET_VOLUME), tooltips::add, flag, context);
             }
-        } else if (stack.getItem() instanceof MilkBucketItem) {
+        } else if (stack.is(Items.MILK_BUCKET)) {
             appendFluidTooltips(GTMaterials.Milk.getFluid(FluidInstance.BUCKET_VOLUME), tooltips::add, flag, context);
         }
 
@@ -99,8 +102,8 @@ public class TooltipsHandler {
     }
 
     public static void appendAttributeTooltips(ItemStack stack, Consumer<Component> tooltips, AttributeTooltipContext context) {
-        stack.addToTooltip(GTDataComponents.BINDING_DATA, context, tooltips, context.flag());
-        stack.addToTooltip(GTDataComponents.COMPUTER_MONITOR_CONFIG, context, tooltips, context.flag());
+        stack.addToTooltip(GTDataComponents.BINDING_DATA, context, context.tooltipDisplay(), tooltips, context.flag());
+        stack.addToTooltip(GTDataComponents.COMPUTER_MONITOR_CONFIG, context, context.tooltipDisplay(), tooltips, context.flag());
 
         if (stack.has(GTDataComponents.MONITOR_TARGET)) {
             GlobalPosWithRot target = stack.get(GTDataComponents.MONITOR_TARGET);
@@ -128,7 +131,7 @@ public class TooltipsHandler {
                     GTStringUtils.toCompactedComponent(list.lines())));
         }
         if (!stack.has(GTDataComponents.DATA_COPY_POS)) {
-            stack.addToTooltip(GTDataComponents.RESEARCH_ITEM, context, tooltips, context.flag());
+            stack.addToTooltip(GTDataComponents.RESEARCH_ITEM, context, context.tooltipDisplay(), tooltips, context.flag());
         }
     }
 
@@ -147,7 +150,7 @@ public class TooltipsHandler {
 
         var material = ChemicalHelper.getMaterial(fluid);
         if (material != null) {
-            if (material.requiresMetalFreezing() && fluid.isSame(material.getFluid(FluidStorageKeys.LIQUID))) {
+            if (material.requiresMetalFreezing() && fluid == material.getFluid(FluidStorageKeys.LIQUID)) {
                 tooltips.accept(Component.translatable("gtceu.material.fluid_requires_metal_freezing")
                         .withStyle(ChatFormatting.GOLD));
             }
@@ -175,13 +178,13 @@ public class TooltipsHandler {
             tooltips.accept(Component.translatable(state.getTranslationKey()).withStyle(ChatFormatting.GREEN));
             attributedFluid.getAttributes().forEach(a -> a.appendFluidTooltips(tooltips));
         } else {
-            String key = "gtceu.material.fluid_state." + (fluidType.isLighterThanAir() ? "gas" : "liquid");
+            String key = "gtceu.material.fluid_state." + (FluidProperties.isLighterThanAir(fluid) ? "gas" : "liquid");
             tooltips.accept(Component.translatable(key));
         }
 
         tooltips.accept(Component.translatable("gtceu.material.fluid_property.temperature",
-                FormattingUtil.formatTemperature(fluidType.getTemperature())).withStyle(ChatFormatting.RED));
-        if (fluidType.getTemperature() < FluidConstants.CRYOGENIC_FLUID_THRESHOLD) {
+                FormattingUtil.formatTemperature(FluidProperties.getTemperature(fluidStack))).withStyle(ChatFormatting.RED));
+        if (FluidProperties.getTemperature(fluidStack) < FluidConstants.CRYOGENIC_FLUID_THRESHOLD) {
             tooltips.accept(
                     Component.translatable("gtceu.material.fluid_property.cryogenic").withStyle(ChatFormatting.AQUA));
         }

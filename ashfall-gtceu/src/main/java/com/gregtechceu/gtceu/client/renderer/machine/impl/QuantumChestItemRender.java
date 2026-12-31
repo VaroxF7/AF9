@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.client.renderer.machine.impl;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import com.gregtechceu.gtceu.api.item.datacomponents.LargeItemContent;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.client.renderer.machine.DynamicRender;
@@ -24,7 +26,6 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 import org.jetbrains.annotations.Nullable;
@@ -61,7 +62,7 @@ public class QuantumChestItemRender extends DynamicRender<QuantumChestMachine, Q
             ItemStack itemStack = content.stored();
             long storedAmount = content.amount();
             float totalTick = Minecraft.getInstance().player.tickCount +
-                    Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+                    Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             // Don't need to handle locked items here since they don't get saved to the item
             renderChestItem(poseStack, buffer, totalTick, Direction.NORTH,
                     itemStack, storedAmount, ItemStack.EMPTY, stack.is(CREATIVE_CHEST_ITEM));
@@ -89,21 +90,21 @@ public class QuantumChestItemRender extends DynamicRender<QuantumChestMachine, Q
                                 ItemStack stored, long storedAmount, ItemStack locked, boolean isCreative) {
         ItemStack itemStack = !stored.isEmpty() ? stored : locked;
         if (itemStack.isEmpty()) return;
-        var itemRenderer = Minecraft.getInstance().getItemRenderer();
 
         poseStack.pushPose();
         poseStack.translate(0.5f, 0.5f, 0.5f);
         if (frontFacing.getAxis() == Direction.Axis.Y) {
             Quaternionf rotation = getRotation(Direction.NORTH, frontFacing);
-            poseStack.mulPose(rotation);
+            poseStack.rotate(rotation);
         }
-        poseStack.mulPose(new Quaternionf().rotateY(totalTick * Mth.TWO_PI / 80));
+        poseStack.rotate(new Quaternionf().rotateY(totalTick * Mth.TWO_PI / 80));
         poseStack.scale(0.6f, 0.6f, 0.6f);
 
-        itemRenderer.renderStatic(itemStack, ItemDisplayContext.FIXED,
-                LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                poseStack, buffer, Minecraft.getInstance().level,
+        ItemStackRenderState renderState = new ItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(renderState, itemStack,
+                ItemDisplayContext.FIXED, Minecraft.getInstance().level, null,
                 Item.getId(itemStack.getItem()) + itemStack.getDamageValue());
+        renderState.submit(poseStack, buffer.collector(), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
         poseStack.popPose();
 
         drawAmountText(poseStack, buffer, frontFacing, storedAmount, isCreative);
@@ -124,14 +125,13 @@ public class QuantumChestItemRender extends DynamicRender<QuantumChestMachine, Q
     public static void drawAmountText(PoseStack poseStack, MultiBufferSource buffer, Direction frontFacing,
                                       long storedAmount, boolean isCreative) {
         poseStack.pushPose();
-        RenderSystem.disableDepthTest();
         poseStack.translate(frontFacing.getStepX() * -1 / 16f, frontFacing.getStepY() * -1 / 16f,
                 frontFacing.getStepZ() * -1 / 16f);
 
         RenderUtil.moveToFace(poseStack, 0.5f, 0.5f, 0.5f, frontFacing);
         Direction spin = frontFacing.getAxis() == Direction.Axis.Y ? Direction.SOUTH : Direction.NORTH;
         RenderUtil.rotateToFace(poseStack, frontFacing, spin);
-        poseStack.scale(1f / 64, 1f / 64, 0);
+        poseStack.scale(1f / 64, 1f / 64, 1f / 64);
         poseStack.translate(-32, -32, 0);
 
         String text;
@@ -151,11 +151,10 @@ public class QuantumChestItemRender extends DynamicRender<QuantumChestMachine, Q
         }
 
         Font font = Minecraft.getInstance().font;
-        font.drawInBatch(text, textX - font.getSplitter().stringWidth(text) / 2.0f, textY - font.lineHeight / 2.0f,
-                0xffffffff, false,
-                poseStack.last().pose(), buffer, Font.DisplayMode.NORMAL, 0, LightCoordsUtil.FULL_BRIGHT);
+        buffer.collector().submitText(poseStack, textX - font.getSplitter().stringWidth(text) / 2.0f,
+                textY - font.lineHeight / 2.0f, Component.literal(text).getVisualOrderText(), false,
+                Font.DisplayMode.NORMAL, LightCoordsUtil.FULL_BRIGHT, 0xffffffff, 0, 0);
         poseStack.popPose();
-        RenderSystem.enableDepthTest();
         poseStack.popPose();
     }
 }

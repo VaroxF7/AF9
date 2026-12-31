@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.data.pack;
 
+import com.gregtechceu.gtceu.data.model.state.BlockStateGenerator;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher;
 import net.minecraft.client.data.models.blockstates.BlockModelDefinitionGenerator;
 import net.minecraft.util.InclusiveRange;
@@ -153,6 +154,14 @@ public class GTDynamicResourcePack implements PackResources {
 
     public static void addBlockState(Identifier loc, BlockModelDefinitionGenerator generator) {
         addBlockState(loc, BlockStateModelDispatcher.CODEC.encodeStart(JsonOps.INSTANCE, generator.create()).getOrThrow());
+    }
+
+    public static void addBlockState(Identifier loc, BlockStateGenerator generator) {
+        addBlockState(loc, generator.get());
+    }
+
+    public static void addBlockState(BlockStateGenerator generator) {
+        addBlockState(BuiltInRegistries.BLOCK.getKey(generator.getBlock()), generator);
     }
 
     public static void addBlockState(BlockModelDefinitionGenerator generator) {

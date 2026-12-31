@@ -37,16 +37,8 @@ public class CoverTextRenderer implements IDynamicCoverRenderer {
             boolean didAnything = false;
             for (FormattedCharSequence line : Minecraft.getInstance().font.split(s, 90)) {
                 if (y >= 90) return;
-                Minecraft.getInstance().font.drawInBatch(
-                        line,
-                        0, y,
-                        0x72e500,
-                        false,
-                        poseStack.last().pose(),
-                        buffer,
-                        Font.DisplayMode.NORMAL,
-                        0,
-                        LightCoordsUtil.FULL_BRIGHT);
+                buffer.collector().submitText(poseStack, 0, y, line, false, Font.DisplayMode.NORMAL,
+                        LightCoordsUtil.FULL_BRIGHT, 0xFF72E500, 0, 0);
                 y += Minecraft.getInstance().font.lineHeight;
                 didAnything = true;
             }

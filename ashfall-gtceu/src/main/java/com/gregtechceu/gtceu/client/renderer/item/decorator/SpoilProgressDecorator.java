@@ -21,9 +21,9 @@ public class SpoilProgressDecorator implements IItemDecorator {
     private SpoilProgressDecorator() {}
 
     @Override
-    public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
+    public void extractMainDecorations(GuiGraphicsExtractor guiGraphics, Font font, ItemStack stack, int xOffset, int yOffset) {
         ISpoilableItem spoilable = GTCapabilityHelper.getSpoilable(stack);
-        if (spoilable == null) return false;
+        if (spoilable == null) return;
 
         int extraOffset = 0;
         if (stack.isDamaged()) {
@@ -34,7 +34,7 @@ public class SpoilProgressDecorator implements IItemDecorator {
             extraOffset += 2;
         }
 
-        return renderSpoilProgressBar(guiGraphics, stack, spoilable, xOffset, yOffset, extraOffset);
+        renderSpoilProgressBar(guiGraphics, stack, spoilable, xOffset, yOffset, extraOffset);
     }
 
     public static boolean renderSpoilProgressBar(GuiGraphicsExtractor graphics, ItemStack stack, ISpoilableItem spoilable,

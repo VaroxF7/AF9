@@ -22,13 +22,11 @@ import java.util.Map;
 
 public class GuiModuleBehaviour implements IMonitorModuleItem {
 
-    private final Map<Pair<Level, BlockPos>, MonitorGuiRenderer> renderers = new HashMap<>();
+    private static final IMonitorRenderer NOTHING = (machine, group, partialTick, poseStack, buffer, light, overlay) -> {};
 
     @Override
     public IMonitorRenderer getRenderer(ItemStack stack, CentralMonitorMachine machine, MonitorGroup group) {
-        return renderers.computeIfAbsent(
-                Pair.of(group.getTargetLevel(machine.getLevel()), group.getTarget(machine.getLevel())),
-                MonitorGuiRenderer::new);
+        return NOTHING;
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.util;
 
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
@@ -313,7 +314,7 @@ public class RenderUtil {
         }
         rotation.rotateZ(getSpinAngle(spin, face));
 
-        poseStack.mulPose(rotation);
+        poseStack.rotate(rotation);
     }
 
     private static float getSpinAngle(Direction spin, Direction face) {

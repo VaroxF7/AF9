@@ -1,5 +1,7 @@
 package com.gregtechceu.gtceu.client.renderer.machine.impl;
 
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.Sheets;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.api.multiblock.util.RelativeDirection;
 import com.gregtechceu.gtceu.client.renderer.block.FluidBlockRenderer;
@@ -9,16 +11,13 @@ import com.gregtechceu.gtceu.client.util.RenderUtil;
 import com.gregtechceu.gtceu.common.machine.trait.multiblock.MultiblockFluidRendererTrait;
 import com.gregtechceu.gtceu.config.ConfigHolder;
 
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.RenderTypeHelper;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -108,8 +107,7 @@ public class FluidAreaRender extends DynamicRender<WorkableMultiblockMachine, Fl
             return;
         }
 
-        RenderType fluidRenderType = ItemBlockRenderTypes.getRenderLayer(cachedFluid.defaultFluidState());
-        VertexConsumer consumer = buffer.getBuffer(RenderTypeHelper.getEntityRenderType(fluidRenderType, false));
+        VertexConsumer consumer = buffer.getBuffer(Sheets.translucentBlockItemSheet());
 
         for (RelativeDirection face : this.drawFaces) {
             poseStack.pushPose();
@@ -119,7 +117,8 @@ public class FluidAreaRender extends DynamicRender<WorkableMultiblockMachine, Fl
             if (dir.getAxis() != Direction.Axis.Y) dir = dir.getOpposite();
 
             fluidBlockRenderer.drawPlane(dir, trait.getFluidOffsets(), poseStack, consumer, cachedFluid,
-                    RenderUtil.FluidTextureType.STILL, packedOverlay, machine.getBlockPos(), machine.getLevel());
+                    RenderUtil.FluidTextureType.STILL, packedOverlay, machine.getBlockPos(),
+                    (BlockAndTintGetter) machine.getLevel());
             poseStack.popPose();
         }
     }

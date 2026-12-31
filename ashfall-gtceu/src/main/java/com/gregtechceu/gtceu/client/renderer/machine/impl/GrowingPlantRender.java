@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.renderer.machine.impl;
 
+import net.minecraft.core.Holder;
 import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 import com.gregtechceu.gtceu.api.machine.feature.IRecipeLogicMachine;
@@ -28,7 +29,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.*;
@@ -66,17 +66,17 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
     private static final float EPSILON = 1e-25f;
 
     @Getter
-    private final List<Vector3f> offsets;
+    private final List<Vector3fc> offsets;
     @Getter
     private final Optional<Block> growingBlock;
     @Getter
     private final Optional<GrowthMode> growthMode;
 
-    public GrowingPlantRender(List<Vector3f> offsets) {
+    public GrowingPlantRender(List<Vector3fc> offsets) {
         this(offsets, Optional.empty(), Optional.empty());
     }
 
-    public GrowingPlantRender(List<Vector3f> offsets, Optional<Block> growingBlock, Optional<GrowthMode> growthMode) {
+    public GrowingPlantRender(List<Vector3fc> offsets, Optional<Block> growingBlock, Optional<GrowthMode> growthMode) {
         this.offsets = offsets;
         this.growingBlock = growingBlock;
         this.growthMode = growthMode;
@@ -98,7 +98,7 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
 
         List<BlockPos> positions = new ArrayList<>();
         Collections.addAll(positions, pos.offset(-1, 0, -1), pos.offset(2, 2, 2));
-        for (Vector3f offset : this.offsets) {
+        for (Vector3fc offset : this.offsets) {
             positions.add(BlockPos.containing(offset.x(), offset.y(), offset.z()));
         }
 
@@ -143,7 +143,7 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
         }
 
         MetaMachine machine = rlm.self();
-        Level level = machine.getLevel();
+        if (!(machine.getLevel() instanceof BlockAndTintGetter level)) return;
         BlockPos machinePos = machine.getBlockPos();
 
         var statesToDraw = mode.renderFunction().configureState(level, state, progress);
@@ -208,8 +208,8 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
                 allItemContents.addAll(recipe.getTickOutputContents(ItemRecipeCapability.CAP));
                 return allItemContents.stream()
                         .map(Content::content).map(ItemRecipeCapability.CAP::of)
-                        .map(SizedIngredient::getItems).flatMap(Arrays::stream)
-                        .map(ItemStack::getItem)
+                        .map(sized -> sized.ingredient().items()).flatMap(Function.identity())
+                        .map(Holder::value)
                         .filter(BlockItem.class::isInstance)
                         .findFirst()
                         .map(BlockItem.class::cast)
@@ -395,7 +395,7 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
                     BlockState headState = accessor.gtceu$getHeadBlock().defaultBlockState();
                     IntegerProperty ageProp = findAgeProperty(headState.getProperties());
                     if (ageProp != null) {
-                        IntegerPropertyAccessor prop = (IntegerPropertyAccessor) ageProp;
+                        IntegerPropertyAccessor prop = (IntegerPropertyAccessor) (Object) ageProp;
                         int minValue = prop.gtceu$getMin();
                         int maxValue = prop.gtceu$getMax();
 
@@ -412,7 +412,7 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
                     BlockState headState = accessor.gtceu$getHeadBlock().defaultBlockState();
                     IntegerProperty ageProp = findAgeProperty(headState.getProperties());
                     if (ageProp != null) {
-                        headState = headState.trySetValue(ageProp, ((IntegerPropertyAccessor) ageProp).gtceu$getMax());
+                        headState = headState.trySetValue(ageProp, ((IntegerPropertyAccessor) (Object) ageProp).gtceu$getMax());
                     }
                     if (headState.hasProperty(BlockStateProperties.BERRIES)) {
                         headState = headState.trySetValue(CaveVines.BERRIES, true);
@@ -443,7 +443,7 @@ public class GrowingPlantRender extends DynamicRender<IRecipeLogicMachine, Growi
 
         TriFunction<IntegerProperty, OptionalInt, OptionalInt, ConfigureOnly> PROPERTY_FUNCTION_CACHE = GTMemoizer
                 .memoize((property, setMin, setMax) -> {
-                    IntegerPropertyAccessor accessor = (IntegerPropertyAccessor) property;
+                    IntegerPropertyAccessor accessor = (IntegerPropertyAccessor) (Object) property;
                     final int presumedMinValue = accessor.gtceu$getMin();
                     final int presumedMaxValue = accessor.gtceu$getMax();
                     return (level, state, progress) -> {

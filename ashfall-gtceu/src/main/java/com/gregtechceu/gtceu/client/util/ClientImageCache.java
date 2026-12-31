@@ -1,23 +1,22 @@
 package com.gregtechceu.gtceu.client.util;
 
+import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import com.google.common.primitives.Bytes;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.misc.ImageCache;
 import com.gregtechceu.gtceu.common.network.packets.CPacketImageRequest;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import com.mojang.blaze3d.platform.NativeImage;
-import org.apache.commons.lang3.ArrayUtils;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,18 +35,18 @@ public class ClientImageCache {
 
     private static boolean downloading = false;
     // TODO make some kind of loading icon for this
-    private static final AbstractTexture LOADING_TEXTURE_MARKER = new SimpleTexture(
-            GTCEu.id("textures/block/void.png"));
-    private static final LoadingCache<String, AbstractTexture> CACHE = CacheBuilder.newBuilder()
+    private static final Object LOADING = new Object();
+    private static final Object LOADED = new Object();
+    private static final LoadingCache<String, Object> CACHE = CacheBuilder.newBuilder()
             .refreshAfterWrite(ImageCache.REFRESH_SECS, TimeUnit.SECONDS)
             .expireAfterAccess(ImageCache.EXPIRE_SECS, TimeUnit.SECONDS)
             .build(CacheLoader.from(url -> {
                 if (!downloading) {
                     downloading = true;
                     GTCEu.LOGGER.debug("Requesting image {}", url);
-                    PacketDistributor.sendToServer(new CPacketImageRequest(url));
+                    ClientPacketDistributor.sendToServer(new CPacketImageRequest(url));
                 }
-                return LOADING_TEXTURE_MARKER;
+                return LOADING;
             }));
 
     private static @NotNull Identifier getUrlTextureId(String url) {
@@ -55,10 +54,10 @@ public class ClientImageCache {
     }
 
     public static @Nullable Identifier getOrLoadTexture(String url) {
-        AbstractTexture texture = null;
+        Object state = null;
 
         try {
-            texture = CACHE.get(url);
+            state = CACHE.get(url);
         } catch (ExecutionException e) {
             Throwable t = e;
             if (t.getCause() != null) {
@@ -66,7 +65,7 @@ public class ClientImageCache {
             }
             GTCEu.LOGGER.error("Could not load image {}", url, t);
         }
-        if (texture == null || texture == LOADING_TEXTURE_MARKER) {
+        if (state != LOADED) {
             return null;
         }
 
@@ -80,12 +79,7 @@ public class ClientImageCache {
         parts[index] = imagePart;
 
         if (index == totalParts - 1) {
-            byte[] imageBytes = new byte[imagePart.length];
-            int currentIndex = 0;
-            for (byte[] part : parts) {
-                imageBytes = ArrayUtils.insert(currentIndex, imageBytes, part);
-                currentIndex += part.length;
-            }
+            byte[] imageBytes = Bytes.concat(parts);
 
             saveTexture(url, imageBytes);
             imageParts.remove(url);
@@ -96,10 +90,13 @@ public class ClientImageCache {
     private static void saveTexture(String url, byte[] imageBytes) throws IOException {
         ByteBuffer buffer = ByteBuffer.allocateDirect(imageBytes.length);
         buffer.put(imageBytes).flip();
-        DynamicTexture texture = new DynamicTexture(NativeImage.read(buffer));
+        Identifier id = getUrlTextureId(url);
 
-        Minecraft.getInstance().getTextureManager().register(getUrlTextureId(url), texture);
+        var textureManager = Minecraft.getInstance().getTextureManager();
+        textureManager.release(id);
+        textureManager.registerProvider(id, new ExternalTextureProvider(
+                TextureResources.from2dImage(id::toString, NativeImage.read(buffer))));
 
-        CACHE.put(url, texture);
+        CACHE.put(url, LOADED);
     }
 }

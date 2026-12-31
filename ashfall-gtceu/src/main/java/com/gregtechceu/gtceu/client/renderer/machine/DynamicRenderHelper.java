@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.renderer.machine;
 
+import org.joml.Vector3fc;
 import com.gregtechceu.gtceu.api.multiblock.util.RelativeDirection;
 import com.gregtechceu.gtceu.client.renderer.block.FluidBlockRenderer;
 import com.gregtechceu.gtceu.client.renderer.machine.impl.*;
@@ -41,7 +42,7 @@ public class DynamicRenderHelper {
                                                              @Nullable GrowingPlantRender.GrowthMode growthMode,
                                                              Vec3i... offsets) {
         return makeGrowingPlantRender(growingBlock, growthMode, Arrays.stream(offsets)
-                .map(v -> new Vector3f(v.getX(), v.getY(), v.getZ()))
+                .<Vector3fc>map(v -> new Vector3f(v.getX(), v.getY(), v.getZ()))
                 .toList());
     }
 
@@ -55,13 +56,13 @@ public class DynamicRenderHelper {
         return makeGrowingPlantRender(growingBlock, growthMode, Arrays.asList(offsets));
     }
 
-    public static DynamicRender<?, ?> makeGrowingPlantRender(List<Vector3f> offsets) {
+    public static DynamicRender<?, ?> makeGrowingPlantRender(List<Vector3fc> offsets) {
         return makeGrowingPlantRender(null, null, offsets);
     }
 
     public static DynamicRender<?, ?> makeGrowingPlantRender(@Nullable Block growingBlock,
                                                              @Nullable GrowingPlantRender.GrowthMode growthMode,
-                                                             List<Vector3f> offsets) {
+                                                             List<Vector3fc> offsets) {
         return new GrowingPlantRender(offsets, Optional.ofNullable(growingBlock), Optional.ofNullable(growthMode));
     }
 
@@ -76,7 +77,7 @@ public class DynamicRenderHelper {
         return makeFluidAreaRender(FluidBlockRenderer.Builder.create()
                 .setFaceOffset(-0.125f)
                 .setForcedLight(LightCoordsUtil.FULL_BRIGHT)
-                .getRenderer(), Optional.of(Fluids.LAVA.getSource()), FluidAreaRender.DEFAULT_FACES);
+                .getRenderer(), Optional.of(Fluids.LAVA), FluidAreaRender.DEFAULT_FACES);
     }
 
     public static DynamicRender<?, ?> createFusionRingRender() {

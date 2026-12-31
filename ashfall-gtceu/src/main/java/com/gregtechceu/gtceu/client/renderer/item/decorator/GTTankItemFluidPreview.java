@@ -12,7 +12,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandlerItem;
 
 import brachy.modularui.drawable.GuiDraw;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -30,18 +29,18 @@ public class GTTankItemFluidPreview implements IItemDecorator {
     public static final GTTankItemFluidPreview DRUM = new GTTankItemFluidPreview() {
 
         @Override
-        public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack itemStack, int x, int y) {
-            if (!ConfigHolder.INSTANCE.client.tankItemFluidPreview.drum) return false;
-            return super.render(guiGraphics, font, itemStack, x, y);
+        public void extractMainDecorations(GuiGraphicsExtractor guiGraphics, Font font, ItemStack itemStack, int x, int y) {
+            if (!ConfigHolder.INSTANCE.client.tankItemFluidPreview.drum) return;
+            super.extractMainDecorations(guiGraphics, font, itemStack, x, y);
         }
     };
 
     public static final GTTankItemFluidPreview QUANTUM_TANK = new GTTankItemFluidPreview() {
 
         @Override
-        public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack itemStack, int x, int y) {
-            if (!ConfigHolder.INSTANCE.client.tankItemFluidPreview.quantumTank) return false;
-            return super.render(guiGraphics, font, itemStack, x, y);
+        public void extractMainDecorations(GuiGraphicsExtractor guiGraphics, Font font, ItemStack itemStack, int x, int y) {
+            if (!ConfigHolder.INSTANCE.client.tankItemFluidPreview.quantumTank) return;
+            super.extractMainDecorations(guiGraphics, font, itemStack, x, y);
         }
     };
 
@@ -58,13 +57,6 @@ public class GTTankItemFluidPreview implements IItemDecorator {
     @Range(from = 0, to = 4)
     private int maxRenderCount = 1;
 
-    /**
-     * If {@code true}, the fluid icon is rendered on top of the item.
-     */
-    @Getter
-    @Setter
-    private boolean renderOnTopOfItem = true;
-
     @Getter
     @Setter
     private boolean requireShiftKeyDown = false;
@@ -77,19 +69,16 @@ public class GTTankItemFluidPreview implements IItemDecorator {
     }
 
     @Override
-    public boolean render(GuiGraphicsExtractor guiGraphics, Font font, ItemStack itemStack, int x, int y) {
+    public void extractMainDecorations(GuiGraphicsExtractor guiGraphics, Font font, ItemStack itemStack, int x, int y) {
         if (isRequireShiftKeyDown() && !GTUtil.isShiftDown()) {
-            return false;
+            return;
         }
 
         IFluidHandlerItem fluidHandler = FluidItems.get(itemStack);
         if (fluidHandler == null) {
-            return false;
+            return;
         }
 
-        if (isRenderOnTopOfItem()) {
-            RenderSystem.disableDepthTest();
-        }
 
         for (int index = 0, renderedCount = 0; index < fluidHandler.getTanks() &&
                 renderedCount < getMaxRenderCount(); index++) {
@@ -106,6 +95,5 @@ public class GTTankItemFluidPreview implements IItemDecorator {
             }
         }
 
-        return true;
     }
 }

@@ -72,16 +72,8 @@ public class MonitorTextRenderer implements IMonitorRenderer {
                         return;
                     }
                 }
-                Minecraft.getInstance().font.drawInBatch(
-                        line,
-                        9, y,
-                        0xFFFFFF,
-                        false,
-                        poseStack.last().pose(),
-                        buffer,
-                        Font.DisplayMode.NORMAL,
-                        0,
-                        LightCoordsUtil.FULL_BRIGHT);
+                buffer.collector().submitText(poseStack, 9, y, line, false, Font.DisplayMode.NORMAL,
+                        LightCoordsUtil.FULL_BRIGHT, 0xFFFFFFFF, 0, 0);
                 y += Minecraft.getInstance().font.lineHeight * scale;
                 didAnything = true;
             }

@@ -104,6 +104,7 @@ public class BoilerMultiPartRender extends DynamicRender<MultiblockControllerMac
             this.casingModel = RenderUtil.getModelForState(casing);
         }
 
+        if (!(controller.getLevel() instanceof BlockAndTintGetter level)) return;
         BlockPos partPos = part.getBlockPos();
 
         BlockPos controllerPos = controller.getBlockPos();
@@ -120,15 +121,15 @@ public class BoilerMultiPartRender extends DynamicRender<MultiblockControllerMac
             var recipeLogic = controller.getTrait(RecipeLogic.class);
 
             if (recipeLogic != null && recipeLogic.isWorking()) {
-                emitQuads(quads, fireboxActiveModel, controller.getLevel(), partPos, fireboxActive,
+                emitQuads(quads, fireboxActiveModel, level, partPos, fireboxActive,
                         side, rand, modelData);
             } else {
-                emitQuads(quads, fireboxIdleModel, controller.getLevel(), partPos, fireboxIdle,
+                emitQuads(quads, fireboxIdleModel, level, partPos, fireboxIdle,
                         side, rand, modelData);
             }
         } else {
             // Not exactly one below the controller, so not a firebox
-            emitQuads(quads, casingModel, controller.getLevel(), partPos, casing,
+            emitQuads(quads, casingModel, level, partPos, casing,
                     side, rand, modelData);
         }
     }

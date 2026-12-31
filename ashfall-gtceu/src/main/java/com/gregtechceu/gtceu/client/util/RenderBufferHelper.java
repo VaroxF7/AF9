@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.util;
 
+import net.minecraft.world.phys.Vec3;
 import com.gregtechceu.gtceu.utils.GTMath;
 import com.gregtechceu.gtceu.utils.GTMatrixUtils;
 
@@ -79,7 +80,7 @@ public class RenderBufferHelper {
 
     public static void renderLine(VertexConsumer buf, PoseStack stack, BlockPos from, BlockPos to, float thickness,
                                   int colorARGB) {
-        renderLine(buf, stack, from.getCenter().toVector3f(), to.getCenter().toVector3f(), thickness, colorARGB);
+        renderLine(buf, stack, Vec3.atCenterOf(from).toVector3f(), Vec3.atCenterOf(to).toVector3f(), thickness, colorARGB);
     }
 
     public static void renderLine(VertexConsumer buf, PoseStack stack, Vector3fc from, Vector3fc to, float thickness,

@@ -1,26 +1,23 @@
 package com.gregtechceu.gtceu.client.model.machine;
 
+import net.minecraft.client.resources.model.cuboid.CuboidModel;
+import net.neoforged.neoforge.client.model.StandardModelParameters;
+import net.neoforged.neoforge.client.model.UnbakedModelLoader;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
-import com.gregtechceu.gtceu.client.model.BasicUnbakedModel;
 import com.gregtechceu.gtceu.client.model.machine.multipart.MultiPartSelector;
 import com.gregtechceu.gtceu.client.model.machine.multipart.MultiPartUnbakedModel;
 import com.gregtechceu.gtceu.client.model.machine.variant.MultiVariantModel;
 import com.gregtechceu.gtceu.client.model.machine.variant.VariantState;
 import com.gregtechceu.gtceu.client.renderer.machine.DynamicRender;
 
-import net.minecraft.client.renderer.block.BlockModelShaper;
-import net.minecraft.client.renderer.block.model.*;
 import net.minecraft.client.resources.model.ModelBakery;
-import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.Property;
-import net.neoforged.neoforge.client.model.ExtendedBlockModelDeserializer;
-import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
 import net.neoforged.neoforge.common.util.TransformationHelper;
 
 import com.google.common.base.Splitter;

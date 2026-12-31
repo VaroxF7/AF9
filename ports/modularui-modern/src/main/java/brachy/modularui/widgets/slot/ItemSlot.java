@@ -217,6 +217,10 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
         return syncHandler(new ItemSlotSyncHandler(slot));
     }
 
+    public <H extends ResourceHandler<ItemResource> & IndexModifier<ItemResource>> ItemSlot slot(H itemHandler, int index) {
+        return slot(new ModularSlot(itemHandler, index));
+    }
+
     public ItemSlot slot(ItemStacksResourceHandler itemHandler, int index) {
         return slot(new ModularSlot(itemHandler, index));
     }

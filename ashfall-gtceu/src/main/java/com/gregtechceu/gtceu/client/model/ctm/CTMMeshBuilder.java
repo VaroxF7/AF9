@@ -8,7 +8,6 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.quad.MutableQuad;
 
@@ -103,10 +102,10 @@ public class CTMMeshBuilder {
                     mutable.setSprite(new Material.Baked(sprite, false));
                 }
                 for (int i = 0; i < 4; i++) {
-                    float a = Mth.clamp(across[i], left, right);
-                    float d = Mth.clamp(down[i], top, bottom);
-                    float u = submap.getXOffset() + Mth.clamp(a * 2 - column, 0, 1) * submap.getWidth();
-                    float v = submap.getYOffset() + Mth.clamp(d * 2 - row, 0, 1) * submap.getHeight();
+                    float a = Math.clamp(across[i], left, right);
+                    float d = Math.clamp(down[i], top, bottom);
+                    float u = submap.getXOffset() + Math.clamp(a * 2 - column, 0, 1) * submap.getWidth();
+                    float v = submap.getYOffset() + Math.clamp(d * 2 - row, 0, 1) * submap.getHeight();
                     setPosition(mutable, i, face, a, d);
                     mutable.setUv(i, sprite.getU(u), sprite.getV(v));
                 }

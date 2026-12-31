@@ -15,10 +15,9 @@ public class GTToolBarRenderer implements IItemDecorator {
     public static final GTToolBarRenderer INSTANCE = new GTToolBarRenderer();
 
     @Override
-    public boolean render(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull Font font, ItemStack stack, int x, int y) {
+    public void extractMainDecorations(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull Font font, ItemStack stack, int x, int y) {
         if (stack.getItem() instanceof IGTTool gtTool) {
-            return ToolChargeBarRenderer.renderBarsTool(guiGraphics, gtTool, stack, x, y);
+            ToolChargeBarRenderer.renderBarsTool(guiGraphics, gtTool, stack, x, y);
         }
-        return false;
     }
 }

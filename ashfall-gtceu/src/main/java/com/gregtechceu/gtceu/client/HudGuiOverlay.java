@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client;
 
+import net.neoforged.neoforge.client.gui.HudLayer;
 import com.gregtechceu.gtceu.api.item.armor.GTArmorProperties;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.item.ComponentItem;
@@ -11,11 +12,9 @@ import com.gregtechceu.gtceu.api.item.module.IHUDProviderItemModule;
 import com.gregtechceu.gtceu.common.module.BatteryItemModule;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -27,14 +26,14 @@ import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 
 @NoArgsConstructor
-public class HudGuiOverlay implements LayeredDraw.Layer {
+public class HudGuiOverlay implements HudLayer {
 
     @Override
-    public void render(GuiGraphicsExtractor guiGraphics, DeltaTracker tracker) {
+    public void render(GuiGraphicsExtractor guiGraphics) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.isWindowActive() && mc.level != null &&
-                !mc.gui.getDebugOverlay().showDebugScreen() &&
-                !mc.options.hideGui) {
+                !mc.getDebugOverlay().showDebugScreen() &&
+                !mc.gui.hud.isHidden()) {
 
             ArmorUtils.ModularHUD hudStrings = new ArmorUtils.ModularHUD();
 

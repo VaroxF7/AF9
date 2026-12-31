@@ -15,13 +15,13 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class GuiGraphicsMixin {
 
-    @WrapMethod(method = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V")
+    @WrapMethod(method = "item(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;III)V")
     private void gtceu$renderResearchItemContent(@Nullable LivingEntity entity, @Nullable Level level,
-                                                 ItemStack stack, int x, int y, int seed, int z,
+                                                 ItemStack stack, int x, int y, int seed,
                                                  Operation<Void> original) {
         if (!RenderUtil.renderResearchItemContent((GuiGraphicsExtractor) (Object) this, original,
-                entity, level, stack, x, y, z, seed)) {
-            original.call(entity, level, stack, x, y, seed, z);
+                entity, level, stack, x, y, seed)) {
+            original.call(entity, level, stack, x, y, seed);
         }
     }
 }

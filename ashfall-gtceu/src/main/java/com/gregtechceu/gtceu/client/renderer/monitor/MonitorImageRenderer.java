@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.renderer.monitor;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.gregtechceu.gtceu.client.util.ClientImageCache;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.CentralMonitorMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.monitor.MonitorGroup;
@@ -35,7 +36,7 @@ public class MonitorImageRenderer implements IMonitorRenderer {
         Identifier textureId = ClientImageCache.getOrLoadTexture(url);
         if (textureId == null) return;
 
-        VertexConsumer consumer = buffer.getBuffer(MUIRenderTypes.guiTexture(textureId));
+        VertexConsumer consumer = buffer.getBuffer(RenderTypes.text(textureId));
         Matrix4f pose = poseStack.last().pose();
 
         float minX = 0, maxX = size.getX();

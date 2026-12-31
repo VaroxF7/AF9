@@ -75,6 +75,12 @@ final class RecordedVertices implements VertexConsumer {
     }
 
     @Override
+    public VertexConsumer setUv3(float u, float v) {
+        // only used by the game's own render types
+        return this;
+    }
+
+    @Override
     public VertexConsumer setNormal(float x, float y, float z) {
         mark(NORMAL);
         floats.set(f + 5, x);

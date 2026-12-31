@@ -20,7 +20,7 @@ public record GTTextureMetadata(Optional<Identifier> connectionTexture, TriState
             Identifier.CODEC.lenientOptionalFieldOf("connection_texture").forGetter(GTTextureMetadata::connectionTexture),
             TriState.CODEC.optionalFieldOf("bloom", TriState.DEFAULT).forGetter(GTTextureMetadata::bloom)
     ).apply(instance, GTTextureMetadata::new));
-    public static final MetadataSectionType<GTTextureMetadata> TYPE = MetadataSectionType.fromCodec("gtceu", CODEC);
+    public static final MetadataSectionType<GTTextureMetadata> TYPE = new MetadataSectionType<>("gtceu", CODEC);
     // spotless:on
 
     public static final GTTextureMetadata EMPTY = new GTTextureMetadata(Optional.empty(), TriState.DEFAULT);

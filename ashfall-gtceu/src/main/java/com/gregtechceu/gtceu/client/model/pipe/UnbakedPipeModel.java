@@ -8,7 +8,7 @@ import com.gregtechceu.gtceu.client.model.machine.variant.MultiVariantModel;
 import net.minecraft.client.renderer.block.dispatch.ModelState;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ResolvedModel;
-import net.minecraft.client.resources.model.UnbakedGeometry;
+import net.minecraft.client.resources.model.geometry.UnbakedGeometry;
 import net.minecraft.client.resources.model.cuboid.MissingCuboidModel;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.client.model.AbstractUnbakedModel;
