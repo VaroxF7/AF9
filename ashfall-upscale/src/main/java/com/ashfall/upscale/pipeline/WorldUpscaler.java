@@ -12,7 +12,9 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
@@ -38,6 +40,10 @@ import org.lwjgl.vulkan.VkImageBlit;
 import org.lwjgl.vulkan.VkImageCopy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.OptionalDouble;
 
 /**
  * Connects the upscalers to the game's frame: provides the smaller world target, jitters the camera, builds
@@ -68,6 +74,13 @@ public final class WorldUpscaler {
     private MotionVectorPass motionPass;
     private GpuTimer timer;
 
+    /**
+     * World-pass versions of the game's shared mipmapped samplers. Kept until the game ends like the shared
+     * ones, because a texture that loads during the world pass holds on to its sampler.
+     */
+    private final Map<MipmapSamplerKey, GpuSampler> mipmapSamplers = new HashMap<>();
+    private float textureLodBias;
+
     private boolean active;
     private boolean shaderPackActive;
     private boolean unsupportedTargetLogged;
@@ -94,7 +107,8 @@ public final class WorldUpscaler {
     }
 
     /** Start of {@code GameRenderer.renderLevel}. */
-    public void begin(RenderTarget main, CameraRenderState camera) {
+    public void begin(RenderTarget main, LevelRenderState level) {
+        CameraRenderState camera = level.cameraRenderState;
         active = false;
         VulkanDevice device = VulkanRuntime.device();
         UpscalerManager manager = UpscalerManager.get();
@@ -111,6 +125,7 @@ public final class WorldUpscaler {
                 active = true;
             }
         }
+        updateTextureLodBias(level);
         if (!active) {
             hasHistory = false;
             manager.haltonJitter().enterScope(HaltonJitter.RenderPassScope.IDLE);
@@ -123,6 +138,49 @@ public final class WorldUpscaler {
         if (outline.width != world.width || outline.height != world.height) {
             levelRenderer.resize(world.width, world.height);
         }
+    }
+
+    /**
+     * At a lower resolution the GPU picks smaller texture mip levels, and no upscaler can bring that detail
+     * back. AMD and NVIDIA ask for the levels of the full-resolution picture, plus one more when frames are
+     * accumulated.
+     */
+    private void updateTextureLodBias(LevelRenderState level) {
+        float bias = 0.0f;
+        if (active) {
+            ResolutionSplitState split = UpscalerManager.get().splitState();
+            boolean accumulates = UpscalerManager.get().activeBackendType().requiresTemporalInputs() && !shaderPackActive;
+            bias = textureLodBias(split.renderWidth(), split.displayWidth(), accumulates);
+            // Steps of 1/8 keep the number of samplers small while a window is resized
+            bias = Math.round(bias * 8.0f) / 8.0f;
+        }
+        if (bias != textureLodBias) {
+            textureLodBias = bias;
+            level.shouldResetChunkLayerSampler = true;
+        }
+    }
+
+    static float textureLodBias(int renderWidth, int displayWidth, boolean accumulates) {
+        float bias = (float) (Math.log((double) renderWidth / displayWidth) / Math.log(2.0));
+        return accumulates ? bias - 1.0f : bias;
+    }
+
+    /** Mip bias for samplers created right now; 0 outside the world pass. */
+    public float activeTextureLodBias() {
+        return active ? textureLodBias : 0.0f;
+    }
+
+    /** The world pass's version of a shared mipmapped sampler, or null when the shared one is right. */
+    public GpuSampler mipmapSampler(AddressMode u, AddressMode v, FilterMode min, FilterMode mag) {
+        if (activeTextureLodBias() == 0.0f) {
+            return null;
+        }
+        int modes = u.ordinal() | v.ordinal() << 1 | min.ordinal() << 2 | mag.ordinal() << 3;
+        return mipmapSamplers.computeIfAbsent(new MipmapSamplerKey(modes, textureLodBias),
+                key -> RenderSystem.getDevice().createSampler(u, v, min, mag, 1, OptionalDouble.empty()));
+    }
+
+    private record MipmapSamplerKey(int modes, float lodBias) {
     }
 
     private boolean isSupported(RenderTarget main) {
@@ -380,6 +438,8 @@ public final class WorldUpscaler {
         active = false;
         hasHistory = false;
         previousCameraEntity = null;
+        mipmapSamplers.values().forEach(GpuSampler::close);
+        mipmapSamplers.clear();
         if (worldTarget != null) {
             worldTarget.destroyBuffers();
             worldTarget = null;

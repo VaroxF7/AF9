@@ -1,5 +1,6 @@
 package com.ashfall.upscale.fsr;
 
+import com.ashfall.upscale.UpscaleConfig;
 import com.ashfall.upscale.pipeline.IVulkanUpscaler;
 import com.ashfall.upscale.pipeline.UpscaleBackendType;
 import com.ashfall.upscale.pipeline.UpscaleFrameInputs;
@@ -18,6 +19,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * AMD FSR SDK 2.4 upscaler on Vulkan, called through Java's foreign function API.
@@ -28,6 +31,8 @@ import java.util.Optional;
 public final class FfxVulkanUpscaler implements IVulkanUpscaler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("Ashfall Upscale");
+
+    private static final Set<String> SDK_MESSAGES = ConcurrentHashMap.newKeySet();
 
     private record Provider(long id, String name) {
     }
@@ -165,12 +170,17 @@ public final class FfxVulkanUpscaler implements IVulkanUpscaler {
                 | FfxAbiLayouts.FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE;
 
         FfxAbiLayouts.writeHeader(upscaleDesc, FfxAbiLayouts.FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE, backendDesc);
+        MemorySegment messageCallback = MemorySegment.NULL;
+        if (UpscaleConfig.showHudDiagnostics()) {
+            flags |= FfxAbiLayouts.FFX_UPSCALE_ENABLE_DEBUG_CHECKING;
+            messageCallback = FfxNativeBindings.messageCallback(FfxVulkanUpscaler::logSdkMessage, contextArena);
+        }
         upscaleDesc.set(ValueLayout.JAVA_INT, 16L, flags);
         upscaleDesc.set(ValueLayout.JAVA_INT, 20L, renderWidth);
         upscaleDesc.set(ValueLayout.JAVA_INT, 24L, renderHeight);
         upscaleDesc.set(ValueLayout.JAVA_INT, 28L, displayWidth);
         upscaleDesc.set(ValueLayout.JAVA_INT, 32L, displayHeight);
-        upscaleDesc.set(ValueLayout.ADDRESS, 40L, MemorySegment.NULL);
+        upscaleDesc.set(ValueLayout.ADDRESS, 40L, messageCallback);
 
         int rc = bindings.createContext(ffxContextSlot, upscaleDesc, MemorySegment.NULL);
         if (rc == FfxAbiLayouts.FFX_API_RETURN_ERROR_UNKNOWN_DESCTYPE
@@ -299,6 +309,13 @@ public final class FfxVulkanUpscaler implements IVulkanUpscaler {
                 }
             }
             return List.copyOf(found);
+        }
+    }
+
+    /** Complaints of the SDK about our input, each logged once. */
+    private static void logSdkMessage(String message) {
+        if (SDK_MESSAGES.size() < 30 && SDK_MESSAGES.add(message)) {
+            LOGGER.warn("AMD FSR says: {}", message.strip());
         }
     }
 
