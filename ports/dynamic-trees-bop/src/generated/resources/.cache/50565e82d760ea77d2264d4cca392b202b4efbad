@@ -1,4 +1,4 @@
-// 26.4.1	2026-12-31T10:31:26.144254998	dtbop-global/Model Definitions
+// 26.4.1	2026-12-31T11:14:01.892233237	dtbop-global/Model Definitions
 2606791521eac27fa77ebbeeea442b8073802a51 assets/dtbop/blockstates/acacia_twiglet_leaves.json
 2606791521eac27fa77ebbeeea442b8073802a51 assets/dtbop/blockstates/acacia_undergrowth_leaves.json
 3d259ebde01ec71b3a2d3b235aaedee5751fe3c6 assets/dtbop/blockstates/aspen_leaves.json
@@ -45,6 +45,7 @@ fb1a0ae9661d5526ab23e4ab91466abfd6336a3e assets/dtbop/blockstates/orange_maple_l
 8ee7a30dde4b23b8e35d5293222ba504896fd228 assets/dtbop/blockstates/palm_sapling.json
 9dd3082701f250ebdca2e802cec3f09e0adb12a6 assets/dtbop/blockstates/pine_branch.json
 7ce9145b015a8c10885505b0136f44193617d227 assets/dtbop/blockstates/pine_leaves.json
+9b3bfb245be68626ca79951041cb6ed652eb1932 assets/dtbop/blockstates/pine_root.json
 2d5f572e7b46191a1b9d5e265e9b267296d56641 assets/dtbop/blockstates/pine_sapling.json
 8ef838697c46c00a32d716cdcf4638eed23d1cc0 assets/dtbop/blockstates/poplar_leaves.json
 000679a00cfb3b867c5fe94a3557a844da52bb9e assets/dtbop/blockstates/poplar_sapling.json

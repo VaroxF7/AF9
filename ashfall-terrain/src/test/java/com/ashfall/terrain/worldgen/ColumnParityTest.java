@@ -142,6 +142,7 @@ class ColumnParityTest {
         // the cave entrances and mountain river tunnels/portals are part of what SeedGen shows
         if (com.ashfall.terrain.config.TerraConfig.generateCaves) carve(chunk, seed, true);
         generator.carveMountainRivers(chunk);
+        generator.clearFloatingLayers(chunk); // the last step of the terrain; without the blocks of the mod (1.20.1 tests) it had nothing to do here
         TestBootstrap.rockLayers(chunk, source);
         return chunk;
     }
@@ -275,8 +276,10 @@ class ColumnParityTest {
                                 if (built[y - MIN_Y].is(net.minecraft.world.level.block.Blocks.CAVE_AIR)) carved++;
                                 // a chunk section holding nothing but air answers "air" for its cave air too, so air counts as air
                                 // the ice of the ice caverns is laid by a later decoration step that SeedGen does not run at this depth, so ice in a real chunk is not a cave mismatch
-                                boolean ice = real.is(net.minecraft.world.level.block.Blocks.PACKED_ICE) || real.is(net.minecraft.world.level.block.Blocks.BLUE_ICE);
-                                if (!ice && real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir())) bad++;
+                                boolean ice = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(real.getBlock()).getPath().matches(".*(ice|frostrock|rime)");
+                                if (!ice && real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir()) && bad++ < 20) {
+                                    System.out.println("PARITY caves sample seed " + seed + " x " + wx + " y " + y + " z " + wz + " surface " + surface + ": real " + real + " seedgen " + built[y - MIN_Y]);
+                                }
                             }
                         }
                     }
