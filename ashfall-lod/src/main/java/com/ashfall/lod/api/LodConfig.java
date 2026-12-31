@@ -23,7 +23,7 @@ public final class LodConfig {
 
     private boolean lodEnabled = true;
     private int lodRenderDistanceChunks = 512;
-    private int lodSectionPixels = 64;
+    private int lodQuality = 63;
     private int seamFadeChunks = 4;
     private String backendPreference = System.getProperty(BACKEND_SYSTEM_PROPERTY, "auto");
     private int maxKbpsPerPlayer = 512;
@@ -65,16 +65,23 @@ public final class LodConfig {
     }
 
     /**
-     * Quality of the distant terrain: how many screen pixels a section of 32 voxels may cover before the next finer
-     * detail level is used. Smaller values are sharper and cost more.
+     * Quality of the distant terrain in percent, from coarse and fast to fine.
      */
-    public int getLodSectionPixels() {
-        return lodSectionPixels;
+    public int getLodQuality() {
+        return lodQuality;
     }
 
-    public LodConfig setLodSectionPixels(int pixels) {
-        this.lodSectionPixels = Math.clamp(pixels, 28, 256);
+    public LodConfig setLodQuality(int percent) {
+        this.lodQuality = Math.clamp(percent, 0, 100);
         return this;
+    }
+
+    /**
+     * @return how many screen pixels a section of 32 voxels may cover before the next finer detail level is used:
+     *         256 at 0 %, 64 at the default of 63 %, 28 at 100 %
+     */
+    public double getLodSectionPixels() {
+        return 256 * Math.pow(28.0 / 256.0, lodQuality / 100.0);
     }
 
     public int getSeamFadeChunks() {
@@ -258,7 +265,7 @@ public final class LodConfig {
             String json = "{\n"
                     + "  \"lodEnabled\": " + lodEnabled + ",\n"
                     + "  \"lodRenderDistanceChunks\": " + lodRenderDistanceChunks + ",\n"
-                    + "  \"lodSectionPixels\": " + lodSectionPixels + ",\n"
+                    + "  \"lodQuality\": " + lodQuality + ",\n"
                     + "  \"seamFadeChunks\": " + seamFadeChunks + ",\n"
                     + "  \"backendPreference\": \"" + backendPreference.replace("\"", "") + "\",\n"
                     + "  \"maxKbpsPerPlayer\": " + maxKbpsPerPlayer + ",\n"
@@ -284,7 +291,7 @@ public final class LodConfig {
     private void applyMap(Map<String, String> v) {
         if (v.containsKey("lodEnabled")) setLodEnabled(Boolean.parseBoolean(v.get("lodEnabled")));
         if (v.containsKey("lodRenderDistanceChunks")) setLodRenderDistanceChunks(Integer.parseInt(v.get("lodRenderDistanceChunks")));
-        if (v.containsKey("lodSectionPixels")) setLodSectionPixels(Integer.parseInt(v.get("lodSectionPixels")));
+        if (v.containsKey("lodQuality")) setLodQuality(Integer.parseInt(v.get("lodQuality")));
         if (v.containsKey("seamFadeChunks")) setSeamFadeChunks(Integer.parseInt(v.get("seamFadeChunks")));
         if (v.containsKey("backendPreference")) setBackendPreference(v.get("backendPreference"));
         if (v.containsKey("maxKbpsPerPlayer")) setMaxKbpsPerPlayer(Integer.parseInt(v.get("maxKbpsPerPlayer")));

@@ -18,7 +18,7 @@ layout(std140) uniform LodFrame {
     ivec4 MaskCamera;
     // Mask edge length - 1, ints per chunk, lowest chunk section, 0 = no mask
     ivec4 MaskLayout;
-    // Tiles per atlas row, atlas height in tiles
+    // Tiles per atlas row, atlas height in tiles, sea level
     ivec4 AtlasLayout;
 };
 
@@ -69,8 +69,26 @@ void main() {
         normal = vec3(face == 4 ? 1.0 : -1.0, 0.0, 0.0);
         local += vec3(face == 4 ? 1.0 : 0.0, spread.y, spread.x);
     }
+    if ((look >> 31u) != 0u && local.y > float(voxel.y)) {
+        // Coarse voxels are taller than the water in them. At sea level the true height is known, so oceans stay flat.
+        float top = float(SectionOrigin.y) + local.y * scale;
+        float sea = float(AtlasLayout.z);
+        if (top >= sea && top - scale < sea) {
+            float surface = float((texelFetch(LodFaces, model * 6).r >> 16u) & 63u) / 64.0;
+            local.y = (sea - (face == 0 ? 0.0 : surface) - float(SectionOrigin.y)) / scale;
+        }
+    }
     vec3 relative = vec3(SectionOrigin.xyz - CameraBlockPos) + local * scale - normal * inset;
     vec3 position = relative + CameraOffset;
+    // Neighbouring rectangles of different size do not share all corners, which can leave single pixels open between
+    // them. A tiny overlap, far below a pixel, closes these.
+    #if defined(SEE_THROUGH) && !defined(ALPHA_CUTOUT)
+    float overlap = 2.0E-5;
+    #else
+    float overlap = 1.0E-4;
+    #endif
+    vec2 outward = (along * 2.0 - 1.0) * overlap * length(position);
+    position += face < 2 ? vec3(outward.x, 0.0, outward.y) : face < 4 ? vec3(outward, 0.0) : vec3(0.0, outward.yx);
     gl_Position = ProjMat * LodModelView * vec4(position, 1.0);
 
     sphericalVertexDistance = fog_spherical_distance(position);

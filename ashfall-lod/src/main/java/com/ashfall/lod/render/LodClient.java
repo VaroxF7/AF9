@@ -6,11 +6,19 @@ import com.ashfall.lod.storage.StoragePathResolver;
 import com.ashfall.lod.world.LodWorkers;
 import com.ashfall.lod.world.LodWorld;
 import com.ashfall.lod.world.LodWorldManager;
+import com.ashfall.lod.world.SavedChunkImporter;
+import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.IEventBus;
@@ -18,6 +26,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractLevelRenderStateEvent;
 import net.neoforged.neoforge.client.event.PrepareRenderBuffersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -26,6 +35,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -50,7 +60,9 @@ public final class LodClient {
     private @Nullable LodWorld fedWorld;
     private @Nullable LodRenderer renderer;
     private boolean failed;
+    private boolean shaderPack;
     private boolean improvedFog;
+    private volatile @Nullable SavedChunkImporter importer;
 
     private LodClient(LodConfig config) {
         this.config = config;
@@ -70,6 +82,7 @@ public final class LodClient {
                 event.getOptionsRenderState().chunkSectionFadeInTime = 0;
             }
         });
+        NeoForge.EVENT_BUS.addListener(RegisterClientCommandsEvent.class, event -> instance.registerCommands(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(ViewportEvent.RenderFog.class, event -> instance.openFog(event));
         NeoForge.EVENT_BUS.addListener(PrepareRenderBuffersEvent.class, event -> instance.prepare(event));
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterOpaqueBlocks.class, event -> {
@@ -84,9 +97,12 @@ public final class LodClient {
         });
     }
 
-    /** @return whether LODs are part of the picture right now */
+    /**
+     * @return whether LODs are part of the picture right now. Iris leaves out everything it has no shader for, and shader
+     *         packs have none for LODs, so with a pack the view has to end at the render distance as usual.
+     */
     public static boolean isShowing() {
-        return instance != null && !instance.failed && instance.config.isLodEnabled() && LodWorldManager.active() != null;
+        return instance != null && !instance.failed && !instance.shaderPack && instance.config.isLodEnabled() && LodWorldManager.active() != null;
     }
 
     /** @return how far the view must reach so that no LOD is cut off, in blocks; 0 while none are shown */
@@ -118,6 +134,7 @@ public final class LodClient {
     private void tick() {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel current = minecraft.level;
+        shaderPack = ShaderPacks.isActive();
         if (current != level) {
             changeLevel(minecraft, current);
         }
@@ -199,6 +216,61 @@ public final class LodClient {
             fog.environmentalStart = Math.max(fog.environmentalStart, edge * 0.35f * weather + Math.min(0, fog.environmentalStart));
             fog.environmentalEnd = Math.max(fog.environmentalEnd, edge * weather);
         }
+    }
+
+    private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("ashfall_lod")
+                .then(Commands.literal("status").executes(context -> {
+                    String state = describe();
+                    context.getSource().sendSystemMessage(Component.literal(state != null ? "LOD: " + state
+                            : shaderPack ? "LODs are hidden while a shader pack is active." : "No LODs are drawn here."));
+                    return 1;
+                }))
+                .then(Commands.literal("import").executes(context -> {
+                    context.getSource().sendSystemMessage(Component.literal(startImport()));
+                    return 1;
+                }).then(Commands.literal("cancel").executes(context -> {
+                    SavedChunkImporter running = importer;
+                    if (running != null) {
+                        running.cancel();
+                    } else {
+                        context.getSource().sendSystemMessage(Component.literal("No import is running."));
+                    }
+                    return 1;
+                }))));
+    }
+
+    /** Reads the saved chunks of the current dimension, for worlds that were explored before the LOD was installed. */
+    private String startImport() {
+        SavedChunkImporter running = importer;
+        if (running != null) {
+            return "Already importing: " + running.progress();
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        IntegratedServer server = minecraft.getSingleplayerServer();
+        LodWorld world = LodWorldManager.active();
+        if (server == null || level == null || world == null) {
+            return "Only worlds on this computer can be imported.";
+        }
+        Path regions = DimensionType.getStorageFolder(level.dimension(), server.getWorldPath(LevelResource.ROOT)).resolve("region");
+        if (!Files.isDirectory(regions)) {
+            return "This dimension has no saved chunks yet.";
+        }
+        SavedChunkImporter started = new SavedChunkImporter(world, workers, PalettedContainerFactory.create(level.registryAccess()), level,
+                DataFixers.getDataFixer(), regions);
+        importer = started;
+        started.start(result -> {
+            importer = null;
+            String text = String.format("LOD import %s: %d chunks added, %d already there, %d not finished by the world generator, %d unreadable",
+                    result.cancelled() ? "stopped" : "finished", result.taken(), result.known(), result.unfinished(), result.failed());
+            LOGGER.info(text);
+            minecraft.execute(() -> {
+                if (minecraft.player != null) {
+                    minecraft.player.sendSystemMessage(Component.literal(text));
+                }
+            });
+        });
+        return "Importing the saved chunks of this dimension into the LOD.";
     }
 
     private void prepare(PrepareRenderBuffersEvent event) {

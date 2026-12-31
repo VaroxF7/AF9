@@ -29,6 +29,11 @@ final class ColumnMesher {
     /** Stands for the ground below the world, whose faces nobody can see. */
     private static final long BELOW_WORLD = -1L;
     private static final long MERGE_PRESENT = 1L << 63;
+    /** In place of a layer: the border of a fluid surface, see {@link ColumnMesh#FLUID_SKIRTS}. */
+    private static final int FLUID_SKIRT = 3;
+    /** In place of a layer, see {@link ColumnMesh#DARK_SKIRTS}. */
+    private static final int DARK_SKIRT = 4;
+    private static final long DARK_WALL = MERGE_PRESENT | (long) DARK_SKIRT << 36;
 
     private static final class Workspace {
         final long[] voxels = new long[P * P * P];
@@ -43,8 +48,10 @@ final class ColumnMesher {
 
     private final LodWorld world;
     private final BlockTable blocks;
+    private final int seaLevel;
 
-    ColumnMesher(LodWorld world, BlockTable blocks) {
+    ColumnMesher(LodWorld world, BlockTable blocks, int seaLevel) {
+        this.seaLevel = seaLevel;
         this.world = world;
         this.blocks = blocks;
     }
@@ -93,9 +100,10 @@ final class ColumnMesher {
         Arrays.fill(work.counts, 0);
         // Caves are only kept close by. Further away nobody can look into them, and they would be most of the geometry.
         boolean skipUnlit = level > 0 && world.hasSkyLight();
+        int seaRow = Math.floorDiv(seaLevel - 1, 1 << level) - y * S;
         for (int face = 0; face < BlockFaces.COUNT; face++) {
             for (int depth = 0; depth < S; depth++) {
-                if (fillSlice(voxels, face, depth, skipUnlit, work.slice)) {
+                if (fillSlice(voxels, face, depth, seaRow, skipUnlit, work.slice)) {
                     mergeSlice(work, face, depth);
                 }
             }
@@ -115,7 +123,7 @@ final class ColumnMesher {
     }
 
     /** Writes what has to be drawn on each voxel of a slice, 0 for nothing. */
-    private boolean fillSlice(long[] voxels, int face, int depth, boolean skipUnlit, long[] out) {
+    private boolean fillSlice(long[] voxels, int face, int depth, int seaRow, boolean skipUnlit, long[] out) {
         int towards = TOWARDS[face];
         boolean vertical = face <= BlockFaces.DOWN;
         boolean border = !vertical && depth == (BlockFaces.positive(face) ? S - 1 : 0);
@@ -144,7 +152,7 @@ final class ColumnMesher {
         for (int b = 0; b < S; b++) {
             int index = start + b * stepB;
             for (int a = 0; a < S; a++, i++, index += stepA) {
-                long quad = look(voxels, index, face, towards, border, vertical ? S : b, skipUnlit);
+                long quad = look(voxels, index, face, towards, border, vertical ? S : b, seaRow, skipUnlit);
                 out[i] = quad;
                 any |= quad != 0;
             }
@@ -152,8 +160,8 @@ final class ColumnMesher {
         return any;
     }
 
-    /** @return merge key of the face: layer 2 | light 8 | biome 12 | model 16, or 0 when it is hidden */
-    private long look(long[] voxels, int index, int face, int towards, boolean border, int height, boolean skipUnlit) {
+    /** @return merge key of the face: layer 3 | light 8 | biome 12 | model 16, or 0 when it is hidden */
+    private long look(long[] voxels, int index, int face, int towards, boolean border, int height, int seaRow, boolean skipUnlit) {
         long voxel = voxels[index];
         long next = voxels[index + towards];
         int model = LodVoxel.model(voxel);
@@ -166,13 +174,14 @@ final class ColumnMesher {
         if (skipUnlit && (model == 0 || block.fluid() != 0) && LodVoxel.skyLight(voxel) == 0) {
             // The end of the daylight inside a cave or deep water: close it with a dark lid.
             boolean lit = next != BELOW_WORLD && !nextBlock.occludes() && LodVoxel.skyLight(next) > 0;
-            return lit ? MERGE_PRESENT : 0;
+            return lit ? MERGE_PRESENT : border ? DARK_WALL : 0;
         }
         BakedBlock.Face look = block.faces()[face];
         if (look == null) {
             return 0;
         }
         int light;
+        int layer = look.layer();
         if (next == BELOW_WORLD) {
             return 0;
         } else if (nextBlock.occludes()) {
@@ -187,12 +196,21 @@ final class ColumnMesher {
                 light = LodVoxel.light(voxel);
             }
         } else if (block.mergesSelf() && (nextModel == model || block.fluid() != 0 && nextBlock.fluid() == block.fluid())) {
-            return 0;
+            // The sea has the same height at every detail level, see lod_terrain.vsh.
+            if (!border || height == seaRow || block.fluid() == 0 || layer != BlockFaces.LAYER_TRANSLUCENT) {
+                return 0;
+            }
+            long above = voxels[index + STEP_Y];
+            if (LodVoxel.model(above) != 0 && blocks.get(LodVoxel.model(above)).fluid() != 0) {
+                return 0;
+            }
+            light = LodVoxel.light(above);
+            layer = FLUID_SKIRT;
         } else {
             light = LodVoxel.light(next);
         }
         if (skipUnlit && light >> 4 == 0) {
-            return 0;
+            return border && !nextBlock.occludes() ? DARK_WALL : 0;
         }
         if (!world.hasSkyLight()) {
             light &= 15;
@@ -201,7 +219,7 @@ final class ColumnMesher {
             light = light & 0xF0 | look.emission();
         }
         int biome = look.tint() != 0 ? LodVoxel.biome(voxel) : 0;
-        return MERGE_PRESENT | (long) look.layer() << 36 | (long) light << 28 | (long) biome << 16 | model;
+        return MERGE_PRESENT | (long) layer << 36 | (long) light << 28 | (long) biome << 16 | model;
     }
 
     private int skirtLight(long[] voxels, int index, int height) {
@@ -269,11 +287,16 @@ final class ColumnMesher {
                 z = a;
             }
         }
-        int layer = (int) (key >>> 36) & 3;
+        int layer = (int) (key >>> 36) & 7;
         int light = (int) (key >>> 28) & 255;
         int biome = (int) (key >>> 16) & 0xFFF;
         int model = (int) key & 0xFFFF;
-        int group = layer == BlockFaces.LAYER_TRANSLUCENT ? ColumnMesh.TRANSLUCENT_GROUP : layer * BlockFaces.COUNT + face;
+        int group = switch (layer) {
+            case FLUID_SKIRT -> ColumnMesh.FLUID_SKIRTS + face - BlockFaces.SOUTH;
+            case DARK_SKIRT -> ColumnMesh.DARK_SKIRTS + face - BlockFaces.SOUTH;
+            case BlockFaces.LAYER_TRANSLUCENT -> ColumnMesh.TRANSLUCENT_GROUP;
+            default -> layer * BlockFaces.COUNT + face;
+        };
         int at = work.counts[group]++ * 2;
         if (at + 2 > work.quads[group].length) {
             work.quads[group] = Arrays.copyOf(work.quads[group], work.quads[group].length * 2);

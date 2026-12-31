@@ -87,6 +87,10 @@ final class LodRenderer implements AutoCloseable {
         long changedAt;
         int lastNeeded;
         double distance;
+        /** Selection in which it was last chosen to be drawn. */
+        int lastDrawn;
+        /** Bit per horizontal direction, from {@link BlockFaces#SOUTH} on: the neighbour there is drawn in finer detail. */
+        int skirts;
 
         Column(int level, int x, int z) {
             this.level = level;
@@ -104,6 +108,7 @@ final class LodRenderer implements AutoCloseable {
     private final LodConfig config;
     private final BiomeTints tints = new BiomeTints();
     private final BlockStateModelSet models;
+    private final boolean fillLeaves;
     private final BlockTable blocks;
     private final ColumnMesher mesher;
 
@@ -149,10 +154,11 @@ final class LodRenderer implements AutoCloseable {
         this.workers = workers;
         this.config = config;
         this.models = minecraft.getModelManager().getBlockStateModelSet();
+        this.fillLeaves = config.isEnableLeafHoleFill();
         BlockBaker baker = new BlockBaker(models, minecraft.getModelManager().getFluidStateModelSet(), minecraft.getBlockColors(), tints,
-                config.isEnableLeafHoleFill());
+                fillLeaves);
         this.blocks = new BlockTable(world.palette(), baker);
-        this.mesher = new ColumnMesher(world, blocks);
+        this.mesher = new ColumnMesher(world, blocks, minecraft.level.getSeaLevel());
         for (int i = 0; i < LEVELS; i++) {
             columns[i] = new Long2ObjectOpenHashMap<>();
         }
@@ -174,9 +180,10 @@ final class LodRenderer implements AutoCloseable {
         return world;
     }
 
-    /** @return whether this renderer still fits the loaded resource packs */
+    /** @return whether this renderer still fits the loaded resource packs and settings */
     boolean matches(LodWorld current, Minecraft minecraft) {
-        return world == current && models == minecraft.getModelManager().getBlockStateModelSet();
+        return world == current && models == minecraft.getModelManager().getBlockStateModelSet()
+                && fillLeaves == config.isEnableLeafHoleFill();
     }
 
     void chunkUnloaded(int chunkX, int chunkZ) {
@@ -372,10 +379,33 @@ final class LodRenderer implements AutoCloseable {
             }
         }
         selected.sort(Comparator.comparingDouble(column -> column.distance));
+        findSkirts();
         startBuilds(now);
         if (selection % 64 == 0) {
             dropUnused(KEEP_SELECTIONS);
         }
+    }
+
+    private void findSkirts() {
+        for (Column column : selected) {
+            column.lastDrawn = selection;
+        }
+        for (Column column : selected) {
+            column.skirts = (isFiner(column.level, column.x, column.z + 1) ? 1 : 0)
+                    | (isFiner(column.level, column.x, column.z - 1) ? 2 : 0)
+                    | (isFiner(column.level, column.x + 1, column.z) ? 4 : 0)
+                    | (isFiner(column.level, column.x - 1, column.z) ? 8 : 0);
+        }
+    }
+
+    private boolean isFiner(int level, int x, int z) {
+        for (int up = level; up < LEVELS; up++, x >>= 1, z >>= 1) {
+            Column column = columns[up].get(columnKey(x, z));
+            if (column != null && column.lastDrawn == selection) {
+                return false;
+            }
+        }
+        return level > 0;
     }
 
     private static double distance(int level, int x, int z, Vec3 camera) {
@@ -550,6 +580,23 @@ final class LodRenderer implements AutoCloseable {
                     addRun(lists[masked ? LIST_TRANSLUCENT_MASKED : LIST_TRANSLUCENT], first, translucent);
                     any = true;
                 }
+                first += translucent;
+                for (int side = 0; side < 4; side++) {
+                    int count = counts[ColumnMesh.FLUID_SKIRTS + side];
+                    if (count > 0 && (column.skirts >> side & 1) != 0) {
+                        addRun(lists[masked ? LIST_TRANSLUCENT_MASKED : LIST_TRANSLUCENT], first, count);
+                        any = true;
+                    }
+                    first += count;
+                }
+                for (int side = 0; side < 4; side++) {
+                    int count = counts[ColumnMesh.DARK_SKIRTS + side];
+                    if (count > 0 && (column.skirts >> side & 1) != 0) {
+                        addRun(lists[masked ? LIST_OPAQUE_MASKED : LIST_OPAQUE], first, count);
+                        any = true;
+                    }
+                    first += count;
+                }
                 if (any) {
                     data.putInt(column.x * span).putInt(section.y() * span).putInt(column.z * span).putInt(column.level);
                     drawnSections++;
@@ -641,9 +688,10 @@ final class LodRenderer implements AutoCloseable {
                 .putMat4f(view)
                 .putVec4(light.up(), light.down(), light.south(), light.north())
                 .putVec4(light.east(), light.west(), 0f, 0f)
-                .putIVec4((int) Math.floor(camera.pos.x) >> 4, 0, (int) Math.floor(camera.pos.z) >> 4, circularRange ? renderDistance * 16 : 0)
+                .putIVec4((int) Math.floor(camera.pos.x) >> 4, (int) Math.floor(camera.pos.y) >> 4, (int) Math.floor(camera.pos.z) >> 4,
+                        circularRange ? renderDistance * 16 : -renderDistance)
                 .putIVec4(mask.size() - 1, mask.words(), mask.minSectionY(), 1)
-                .putIVec4(TileAtlas.PER_ROW, atlas.rows(), 0, 0);
+                .putIVec4(TileAtlas.PER_ROW, atlas.rows(), level.getSeaLevel(), 0);
         out.position(FRAME_BYTES);
         frameData.upload();
     }

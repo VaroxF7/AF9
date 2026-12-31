@@ -16,11 +16,12 @@ import java.util.Map;
  */
 final class BlockTable {
 
-    /** Per face: 16 bit tile, 6 bit inset, 4 bit tint, 1 bit "not shaded", 4 bit emission. */
+    /** Per face: 16 bit tile, 6 bit inset, 4 bit tint, 1 bit "not shaded", 4 bit emission, 1 bit "fluid". */
     private static final int INSET_SHIFT = 16;
     private static final int TINT_SHIFT = 22;
     private static final int UNSHADED_BIT = 1 << 26;
     private static final int EMISSION_SHIFT = 27;
+    private static final int FLUID_BIT = 1 << 31;
     private static final int MAX_TILES = 1 << 16;
 
     private record Picture(int[] pixels, boolean cutout) {
@@ -82,7 +83,8 @@ final class BlockTable {
                         | look.inset() << INSET_SHIFT
                         | look.tint() << TINT_SHIFT
                         | (look.shaded() ? 0 : UNSHADED_BIT)
-                        | look.emission() << EMISSION_SHIFT));
+                        | look.emission() << EMISSION_SHIFT
+                        | (block.fluid() != 0 ? FLUID_BIT : 0)));
             }
         }
         BakedBlock[] all = blocks;

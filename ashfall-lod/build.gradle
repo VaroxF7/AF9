@@ -87,6 +87,9 @@ dependencies {
     testRuntimeOnly "org.lwjgl:lwjgl-shaderc:${mojangLwjgl}"
     testRuntimeOnly "org.lwjgl:lwjgl-shaderc:${mojangLwjgl}:${lwjglNatives}"
 
+    // Minecraft brings it along in the game, plain unit tests need it on their own.
+    testRuntimeOnly 'it.unimi.dsi:fastutil:8.5.19'
+
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

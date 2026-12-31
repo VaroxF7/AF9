@@ -14,7 +14,7 @@ import net.minecraft.resources.Identifier;
  * Registers the <b>Ashfall LOD</b> section inside Sodium 0.9.4+'s Video Settings screen
  * with two dedicated pages:
  * <ul>
- *     <li><b>LODs</b> — render distance, seam fade, Vulkan backend tier, clouds, meshing &amp; storage</li>
+ *     <li><b>LODs</b> — render distance, quality, worker threads &amp; storage</li>
  *     <li><b>SeedGen</b> — far terrain built from the seed, worker threads &amp; MP sync</li>
  * </ul>
  *
@@ -24,64 +24,6 @@ public final class AshfallLodSodiumConfig implements ConfigEntryPoint {
 
     private static final Identifier ICON = Identifier.fromNamespaceAndPath("ashfall_lod", "textures/gui/config-icon-mono.png");
     private static final int ASHFALL_EMBER_RGB = 0xE86F2C;
-
-    public enum BackendChoice {
-        AUTO("auto", "Auto"),
-        MESH_SHADER("mesh_shader", "Mesh Shader"),
-        VISIBILITY_BUFFER("visibility_buffer", "Visibility Buffer"),
-        INDIRECT_MULTI_DRAW("indirect_multi_draw", "Indirect Multi-Draw");
-
-        private final String configKey;
-        private final String label;
-
-        BackendChoice(String configKey, String label) {
-            this.configKey = configKey;
-            this.label = label;
-        }
-
-        public String configKey() {
-            return configKey;
-        }
-
-        public Component label() {
-            return Component.literal(label);
-        }
-
-        public static BackendChoice fromKey(String key) {
-            if (key == null) return AUTO;
-            for (BackendChoice c : values()) {
-                if (c.configKey.equalsIgnoreCase(key.trim())) {
-                    return c;
-                }
-            }
-            return AUTO;
-        }
-    }
-
-    public enum MeshletDensity {
-        STANDARD_32(32, "32 Quads (Default)"),
-        FINE_16(16, "16 Quads (Fine)");
-
-        private final int maxQuads;
-        private final String label;
-
-        MeshletDensity(int maxQuads, String label) {
-            this.maxQuads = maxQuads;
-            this.label = label;
-        }
-
-        public int maxQuads() {
-            return maxQuads;
-        }
-
-        public Component label() {
-            return Component.literal(label);
-        }
-
-        public static MeshletDensity fromQuads(int quads) {
-            return quads == 16 ? FINE_16 : STANDARD_32;
-        }
-    }
 
     @Override
     public void registerConfigLate(ConfigBuilder builder) {
@@ -105,8 +47,8 @@ public final class AshfallLodSodiumConfig implements ConfigEntryPoint {
                 .addOptionGroup(builder.createOptionGroup()
                         .setName(Component.literal("Rendering"))
                         .addOption(builder.createBooleanOption(id("lod.enabled"))
-                                .setName(Component.literal("Enable Vulkan LODs"))
-                                .setTooltip(Component.literal("Master toggle for the Ashfall Vulkan-native distant terrain renderer."))
+                                .setName(Component.literal("Enable LODs"))
+                                .setTooltip(Component.literal("Draws terrain you have already seen far beyond the render distance."))
                                 .setDefaultValue(true)
                                 .setImpact(OptionImpact.HIGH)
                                 .setStorageHandler(saveHandler)
@@ -119,69 +61,30 @@ public final class AshfallLodSodiumConfig implements ConfigEntryPoint {
                                 .setValueFormatter(v -> Component.literal(v + " Chunks"))
                                 .setImpact(OptionImpact.HIGH)
                                 .setStorageHandler(saveHandler)
-                                .setBinding(cfg::setLodRenderDistanceChunks, cfg::getLodRenderDistanceChunks))
-                        .addOption(builder.createIntegerOption(id("lod.seam_fade"))
-                                .setName(Component.literal("Seam Fade Distance"))
-                                .setTooltip(Component.literal("Number of border chunks used to smoothly blend vanilla terrain into distant LODs."))
-                                .setRange(1, 16, 1)
-                                .setDefaultValue(4)
-                                .setValueFormatter(v -> Component.literal(v + " Chunks"))
-                                .setImpact(OptionImpact.LOW)
-                                .setStorageHandler(saveHandler)
-                                .setBinding(cfg::setSeamFadeChunks, cfg::getSeamFadeChunks))
-                        .addOption(builder.createEnumOption(id("lod.backend"), BackendChoice.class)
-                                .setName(Component.literal("Vulkan Backend"))
-                                .setTooltip(Component.literal("Selects the Vulkan LOD rendering pipeline. Auto picks Mesh Shader on RTX/RDNA2+ GPUs, falling back to Visibility Buffer or Indirect Multi-Draw."))
-                                .setElementNameProvider(BackendChoice::label)
-                                .setDefaultValue(BackendChoice.AUTO)
-                                .setImpact(OptionImpact.MEDIUM)
-                                .setStorageHandler(saveHandler)
-                                .setBinding(v -> cfg.setBackendPreference(v.configKey()),
-                                        () -> BackendChoice.fromKey(cfg.getBackendPreference()))))
+                                .setBinding(cfg::setLodRenderDistanceChunks, cfg::getLodRenderDistanceChunks)))
                 .addOptionGroup(builder.createOptionGroup()
                         .setName(Component.literal("Visual Quality"))
-                        .addOption(builder.createBooleanOption(id("lod.clouds"))
-                                .setName(Component.literal("Distant LOD Clouds"))
-                                .setTooltip(Component.literal("Renders GPU compute clouds extending across the full LOD horizon."))
-                                .setDefaultValue(true)
-                                .setImpact(OptionImpact.LOW)
+                        .addOption(builder.createIntegerOption(id("lod.quality"))
+                                .setName(Component.literal("LOD Quality"))
+                                .setTooltip(Component.literal("How fine distant terrain is. Higher values keep small blocks visible farther away and cost more."))
+                                .setRange(0, 100, 1)
+                                .setDefaultValue(63)
+                                .setValueFormatter(v -> Component.literal(v + "%"))
+                                .setImpact(OptionImpact.HIGH)
                                 .setStorageHandler(saveHandler)
-                                .setBinding(cfg::setEnableLodClouds, cfg::isEnableLodClouds))
+                                .setBinding(cfg::setLodQuality, cfg::getLodQuality))
                         .addOption(builder.createBooleanOption(id("lod.leaf_hole_fill"))
                                 .setName(Component.literal("Leaf Hole Filling"))
                                 .setTooltip(Component.literal("Fills transparent gaps in distant tree canopies to prevent shimmering and thin silhouettes."))
                                 .setDefaultValue(true)
                                 .setImpact(OptionImpact.LOW)
                                 .setStorageHandler(saveHandler)
-                                .setBinding(cfg::setEnableLeafHoleFill, cfg::isEnableLeafHoleFill))
-                        .addOption(builder.createBooleanOption(id("lod.fluid_side_faces"))
-                                .setName(Component.literal("Preserve Fluid Side Faces"))
-                                .setTooltip(Component.literal("Keeps vertical side faces on waterfalls, streams, and stepped rivers in distant LOD meshes."))
-                                .setDefaultValue(true)
-                                .setImpact(OptionImpact.LOW)
-                                .setStorageHandler(saveHandler)
-                                .setBinding(cfg::setEnableFluidSideFacePreservation, cfg::isEnableFluidSideFacePreservation))
-                        .addOption(builder.createEnumOption(id("lod.meshlet_density"), MeshletDensity.class)
-                                .setName(Component.literal("Meshlet Density"))
-                                .setTooltip(Component.literal("Maximum quads packed per Vulkan meshlet (32 default, 16 finer culling granularity)."))
-                                .setElementNameProvider(MeshletDensity::label)
-                                .setDefaultValue(MeshletDensity.STANDARD_32)
-                                .setImpact(OptionImpact.LOW)
-                                .setStorageHandler(saveHandler)
-                                .setBinding(v -> cfg.setMeshletMaxQuads(v.maxQuads()),
-                                        () -> MeshletDensity.fromQuads(cfg.getMeshletMaxQuads())))
-                        .addOption(builder.createBooleanOption(id("lod.rdna4_wave32"))
-                                .setName(Component.literal("Force Wave32 on RDNA 4"))
-                                .setTooltip(Component.literal("Forces Wave32 subgroup execution on AMD RDNA 4 GPUs (RX 9070 XT) for optimal mesh shader occupancy."))
-                                .setDefaultValue(true)
-                                .setImpact(OptionImpact.LOW)
-                                .setStorageHandler(saveHandler)
-                                .setBinding(cfg::setForceWave32OnRdna4, cfg::isForceWave32OnRdna4)))
+                                .setBinding(cfg::setEnableLeafHoleFill, cfg::isEnableLeafHoleFill)))
                 .addOptionGroup(builder.createOptionGroup()
                         .setName(Component.literal("Performance & Storage"))
                         .addOption(builder.createIntegerOption(id("lod.mesher_threads"))
-                                .setName(Component.literal("Mesher Threads"))
-                                .setTooltip(Component.literal("Background worker threads dedicated to parallel greedy LOD meshing."))
+                                .setName(Component.literal("LOD Threads"))
+                                .setTooltip(Component.literal("Background threads that turn chunks into LODs. Takes effect after a restart."))
                                 .setRange(1, maxThreads, 1)
                                 .setDefaultValue(Math.max(2, maxThreads / 2))
                                 .setValueFormatter(v -> Component.literal(v + (v == 1 ? " Thread" : " Threads")))

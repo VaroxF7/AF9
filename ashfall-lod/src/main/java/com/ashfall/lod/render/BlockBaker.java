@@ -157,7 +157,7 @@ final class BlockBaker {
                     if (!translucent) {
                         pixel = pixel & 0xFFFFFF | (tint != 0 ? 0xFF000000 : 0);
                     }
-                    pixels[b * T + a] = side && translucent && b >= Math.round(height * T) ? 0 : pixel;
+                    pixels[b * T + a] = pixel;
                 }
             }
             int inset = face == BlockFaces.UP ? Math.round((1f - height) * 64f) : 0;
