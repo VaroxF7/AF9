@@ -7,11 +7,13 @@ package com.ashfall.lod.render;
  * @param occludes   a full opaque cube that hides its neighbours' faces
  * @param mergesSelf faces between two of these blocks are not drawn (glass, leaves, fluids)
  * @param fluid      equal, non-zero numbers mean the same fluid
+ * @param darkens    darkens the corners of the faces around it, as full blocks do with smooth lighting
+ * @param darkened   whether its own faces get darker next to such blocks
  */
-record BakedBlock(Face[] faces, boolean occludes, boolean mergesSelf, int fluid) {
+record BakedBlock(Face[] faces, boolean occludes, boolean mergesSelf, int fluid, boolean darkens, boolean darkened) {
 
     static final int TILE = 16;
-    static final BakedBlock NOTHING = new BakedBlock(new Face[BlockFaces.COUNT], false, false, 0);
+    static final BakedBlock NOTHING = new BakedBlock(new Face[BlockFaces.COUNT], false, false, 0, false, false);
 
     /**
      * @param pixels   256 ARGB values, index {@code b * 16 + a}. On opaque faces alpha is the share of the biome tint

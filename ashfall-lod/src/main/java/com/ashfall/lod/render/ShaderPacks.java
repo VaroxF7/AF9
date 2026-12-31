@@ -2,6 +2,7 @@ package com.ashfall.lod.render;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
@@ -25,14 +26,17 @@ final class ShaderPacks {
      *
      * @param blockIds the pack's number for block states, {@code null} if it has none
      * @param shaded   whether faces get the usual darkening by direction, which most packs do themselves
+     * @param cornerDarkness  how much darker a corner gets for each block next to it
+     * @param darknessInAlpha whether the pack wants that in the alpha of the colour instead of in the colour
      */
-    record Look(@Nullable Object2IntMap<BlockState> blockIds, boolean shaded) {
+    record Look(@Nullable Object2IntMap<BlockState> blockIds, boolean shaded, float cornerDarkness, boolean darknessInAlpha) {
         int blockId(BlockState state) {
             return blockIds != null ? blockIds.getOrDefault(state, -1) : -1;
         }
 
         boolean same(@Nullable Look other) {
-            return other != null && other.blockIds == blockIds && other.shaded == shaded;
+            return other != null && other.blockIds == blockIds && other.shaded == shaded
+                    && other.cornerDarkness == cornerDarkness && other.darknessInAlpha == darknessInAlpha;
         }
     }
 
@@ -41,6 +45,8 @@ final class ShaderPacks {
     private static @Nullable Object settings;
     private static Method blockIds;
     private static Method unshaded;
+    private static Method darknessLevel;
+    private static Method darknessInAlpha;
     private static boolean ready;
 
     static {
@@ -69,6 +75,8 @@ final class ShaderPacks {
                 Class<?> type = Class.forName("net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings");
                 blockIds = type.getMethod("getBlockStateIds");
                 unshaded = type.getMethod("shouldDisableDirectionalShading");
+                darknessLevel = type.getMethod("getAmbientOcclusionLevel");
+                darknessInAlpha = type.getMethod("shouldUseSeparateAo");
                 settings = type.getField("INSTANCE").get(null);
             } catch (ReflectiveOperationException e) {
                 LOGGER.warn("This version of Iris does not tell the block numbers of shader packs, water and plants in the LOD may look plain", e);
@@ -96,13 +104,15 @@ final class ShaderPacks {
 
     @SuppressWarnings("unchecked")
     static Look look() {
+        float darkness = Minecraft.getInstance().options.ambientOcclusion().get() ? ColumnMesher.CORNER_DARKNESS : 0f;
         if (settings == null) {
-            return new Look(null, false);
+            return new Look(null, false, darkness, false);
         }
         try {
-            return new Look((Object2IntMap<BlockState>) blockIds.invoke(settings), !(boolean) unshaded.invoke(settings));
+            return new Look((Object2IntMap<BlockState>) blockIds.invoke(settings), !(boolean) unshaded.invoke(settings),
+                    darkness * (float) darknessLevel.invoke(settings), (boolean) darknessInAlpha.invoke(settings));
         } catch (ReflectiveOperationException e) {
-            return new Look(null, false);
+            return new Look(null, false, darkness, false);
         }
     }
 }

@@ -128,6 +128,8 @@ final class LodRenderer implements AutoCloseable {
 
     private final QuadArena arena;
     private GpuBuffer quads;
+    /** One byte per quad, see {@link ColumnMesher}. {@code null} for shader packs, whose vertices contain it. */
+    private @Nullable GpuBuffer corners;
     private int mostQuads;
     private final int bytesPerQuad;
     private final TileAtlas atlas;
@@ -192,12 +194,18 @@ final class LodRenderer implements AutoCloseable {
                 : (int) Math.min(MOST_BYTES / bytesPerQuad, RenderSystem.getDevice().getDeviceInfo().limits().maxTexelBufferElements());
         this.arena = new QuadArena(Math.min(FIRST_BYTES / COMPACT_BYTES, mostQuads));
         this.quads = createQuadBuffer(arena.capacity());
+        this.corners = look == null ? createCornerBuffer(arena.capacity()) : null;
         world.setListener((level, x, z) -> changes.add(SectionKey.pack(level, x, 0, z)));
     }
 
     private GpuBuffer createQuadBuffer(int capacity) {
         return RenderSystem.getDevice().createBuffer(() -> "Ashfall LOD quads",
                 (look != null ? GpuBuffer.USAGE_VERTEX : GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER) | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC, (long) capacity * bytesPerQuad);
+    }
+
+    private static GpuBuffer createCornerBuffer(int capacity) {
+        return RenderSystem.getDevice().createBuffer(() -> "Ashfall LOD corners",
+                GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC, capacity);
     }
 
     LodWorld world() {
@@ -277,6 +285,11 @@ final class LodRenderer implements AutoCloseable {
                 upload.limit(size);
                 RenderSystem.getDevice().createCommandEncoder()
                         .writeToBuffer(quads.slice((long) start * bytesPerQuad, size), upload);
+                if (corners != null) {
+                    upload.clear();
+                    upload.put(0, mesh.corners(), 0, mesh.count()).limit(mesh.count());
+                    RenderSystem.getDevice().createCommandEncoder().writeToBuffer(corners.slice(start, mesh.count()), upload);
+                }
                 bytes += size;
             }
             release(column);
@@ -301,10 +314,15 @@ final class LodRenderer implements AutoCloseable {
     }
 
     private void grow(int capacity) {
-        GpuBuffer larger;
+        GpuBuffer larger = null;
+        GpuBuffer largerCorners = null;
         try {
             larger = createQuadBuffer(capacity);
+            largerCorners = corners != null ? createCornerBuffer(capacity) : null;
         } catch (RuntimeException e) {
+            if (larger != null) {
+                larger.close();
+            }
             LOGGER.warn("No memory for more than {} MB of LOD, distant terrain keeps less detail", (long) arena.capacity() * bytesPerQuad >> 20, e);
             mostQuads = arena.capacity();
             return;
@@ -313,6 +331,11 @@ final class LodRenderer implements AutoCloseable {
         RenderSystem.getDevice().createCommandEncoder().copyToBuffer(quads.slice(0, used), larger.slice(0, used));
         quads.close();
         quads = larger;
+        if (corners != null) {
+            RenderSystem.getDevice().createCommandEncoder().copyToBuffer(corners.slice(0, arena.capacity()), largerCorners.slice(0, arena.capacity()));
+            corners.close();
+            corners = largerCorners;
+        }
         arena.grow(capacity);
     }
 
@@ -766,7 +789,7 @@ final class LodRenderer implements AutoCloseable {
         Std140Builder.intoBuffer(out)
                 .putMat4f(view)
                 .putVec4(light.up(), light.down(), light.south(), light.north())
-                .putVec4(light.east(), light.west(), 0f, 0f)
+                .putVec4(light.east(), light.west(), Minecraft.getInstance().options.ambientOcclusion().get() ? ColumnMesher.CORNER_DARKNESS : 0f, 0f)
                 .putIVec4((int) Math.floor(camera.pos.x) >> 4, (int) Math.floor(camera.pos.y) >> 4, (int) Math.floor(camera.pos.z) >> 4,
                         circularRange ? renderDistance * 16 : -renderDistance)
                 .putIVec4(mask.size() - 1, mask.words(), mask.minSectionY(), 1)
@@ -809,6 +832,7 @@ final class LodRenderer implements AutoCloseable {
         RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         pass.setUniform("LodFrame", frameData.gpu().slice(0, FRAME_BYTES));
         pass.setUniform("LodQuads", quads.slice());
+        pass.setUniform("LodCorners", corners.slice());
         pass.setUniform("LodFaces", faces.gpu().slice());
         pass.setUniform("LodBiomes", biomes.gpu().slice());
         pass.setUniform("LodMask", maskBits.gpu().slice());
@@ -877,6 +901,9 @@ final class LodRenderer implements AutoCloseable {
         world.setListener((level, x, z) -> {});
         finished.clear();
         quads.close();
+        if (corners != null) {
+            corners.close();
+        }
         atlas.close();
         if (packDraws != null) {
             packDraws.close();

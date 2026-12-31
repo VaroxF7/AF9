@@ -91,13 +91,13 @@ final class PackMesher implements MeshBuilder {
             int at = section.first();
             for (int group = 0; group < section.counts().length; group++) {
                 for (int n = section.counts()[group]; n > 0; n--, at++) {
-                    cut(work, compact.quads()[at * 2], compact.quads()[at * 2 + 1], group, level, originX, section.y() * span, originZ);
+                    cut(work, compact.quads()[at * 2], compact.quads()[at * 2 + 1], compact.corners()[at], group, level, originX, section.y() * span, originZ);
                 }
             }
             collect(work);
             sections[i] = new ColumnMesh.Section(section.y(), first, work.counts.clone(), Arrays.copyOf(work.cells, work.cellInts));
         }
-        return new ColumnMesh(Arrays.copyOf(work.all, work.allCount * QUAD_INTS), work.allCount, sections);
+        return new ColumnMesh(Arrays.copyOf(work.all, work.allCount * QUAD_INTS), new byte[0], work.allCount, sections);
     }
 
     /** Appends the quads of a section to the mesh, ordered by group and cell. */
@@ -136,7 +136,7 @@ final class PackMesher implements MeshBuilder {
         }
     }
 
-    private void cut(Workspace work, int first, int second, int group, int level, int originX, int originY, int originZ) {
+    private void cut(Workspace work, int first, int second, int corners, int group, int level, int originX, int originY, int originZ) {
         int x = first & 31;
         int z = first >> 5 & 31;
         int y = first >> 10 & 31;
@@ -183,9 +183,9 @@ final class PackMesher implements MeshBuilder {
                 int cell = cell(voxelX * scale >> 4, voxelY * scale >> 4, voxelZ * scale >> 4);
                 float left = originX + voxelX * scale;
                 float back = originZ + voxelZ * scale;
-                add(work, target, cell, face, left, low, back, high, scale, inset, picture.overlay() < 0 ? tinted : plain, kind, picture.tile());
+                add(work, target, cell, face, left, low, back, high, scale, inset, picture.overlay() < 0 ? tinted : plain, corners, kind, picture.tile());
                 if (picture.overlay() >= 0) {
-                    add(work, CUTOUT + face, cell, face, left, low, back, high, scale, inset, tinted, kind, picture.overlay());
+                    add(work, CUTOUT + face, cell, face, left, low, back, high, scale, inset, tinted, corners, kind, picture.overlay());
                 }
             }
         }
@@ -218,8 +218,17 @@ final class PackMesher implements MeshBuilder {
         return 0xFF000000 | b << 16 | g << 8 | r;
     }
 
-    private static void add(Workspace work, int group, int cell, int face, float left, float low, float back, float high, int scale, float inset,
-                            int color, int kind, int tile) {
+    /** @param blocks how many blocks darken the corner, see {@link ColumnMesher} */
+    private int darken(int color, int blocks) {
+        if (blocks == 0 || look.cornerDarkness() == 0f) {
+            return color;
+        }
+        float light = 1f - blocks * look.cornerDarkness();
+        return look.darknessInAlpha() ? color & 0xFFFFFF | Math.round(light * 255f) << 24 : color(color, light);
+    }
+
+    private void add(Workspace work, int group, int cell, int face, float left, float low, float back, float high, int scale, float inset,
+                            int color, int corners, int kind, int tile) {
         int index = work.counts[group]++;
         int[] out = work.quads[group];
         if (out == null || (index + 1) * QUAD_INTS > out.length) {
@@ -258,7 +267,7 @@ final class PackMesher implements MeshBuilder {
             out[at++] = Float.floatToRawIntBits(px);
             out[at++] = Float.floatToRawIntBits(py);
             out[at++] = Float.floatToRawIntBits(pz);
-            out[at++] = color;
+            out[at++] = darken(color, corners >> (alongA ? 2 : 0) + (alongB ? 4 : 0) & 3);
             out[at++] = TileAtlas.packPlace(tile, alongA ? 1f : 0f, alongB ? 1f : 0f);
             out[at++] = kind;
             out[at++] = middle;

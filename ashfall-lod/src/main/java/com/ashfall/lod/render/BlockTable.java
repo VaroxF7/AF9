@@ -77,7 +77,7 @@ final class BlockTable {
         BakedBlock.Face lid = new BakedBlock.Face(pixels, 0, BlockFaces.LAYER_OPAQUE, 0, true, 0);
         BakedBlock.Face[] lids = new BakedBlock.Face[BlockFaces.COUNT];
         Arrays.fill(lids, lid);
-        publish(0, new BakedBlock(lids, false, false, 0));
+        publish(0, new BakedBlock(lids, false, false, 0, false, false));
     }
 
     BakedBlock get(int model) {

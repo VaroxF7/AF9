@@ -11,7 +11,7 @@ layout(location = 0) in ivec4 SectionOrigin;
 
 layout(std140) uniform LodFrame {
     mat4 LodModelView;
-    // Brightness of a face by direction: up, down, south, north | east, west
+    // Brightness of a face by direction: up, down, south, north | east, west, darkness per block next to a corner
     vec4 ShadeVertical;
     vec4 ShadeSideways;
     // Chunk of the camera, and the distance in blocks up to which built chunks are really drawn
@@ -25,6 +25,8 @@ layout(std140) uniform LodFrame {
 uniform sampler2D Sampler2;
 // One quad per texel, see ColumnMesher
 uniform usamplerBuffer LodQuads;
+// How many blocks darken each corner of a quad, two bits per corner
+uniform usamplerBuffer LodCorners;
 // One face of one block per texel, see BlockTable
 uniform usamplerBuffer LodFaces;
 // 16 colours per biome
@@ -37,6 +39,8 @@ layout(location = 3) out vec2 tileCoord;
 layout(location = 4) flat out vec4 biomeTint;
 layout(location = 5) flat out int tileIndex;
 layout(location = 6) out vec3 insidePosition;
+layout(location = 7) out vec2 inQuad;
+layout(location = 8) flat out vec4 cornerLight;
 
 void main() {
     uvec2 quad = texelFetch(LodQuads, gl_VertexIndex >> 2).rg;
@@ -106,4 +110,8 @@ void main() {
     biomeTint = tint == 0 ? vec4(1.0, 1.0, 1.0, 0.0) : vec4(texelFetch(LodBiomes, biome * 16 + tint).rgb, 1.0);
     tileIndex = int(look & 0xFFFFu);
     tileCoord = spread;
+
+    uint corners = texelFetch(LodCorners, gl_VertexIndex >> 2).r;
+    cornerLight = 1.0 - vec4(corners & 3u, corners >> 2u & 3u, corners >> 4u & 3u, corners >> 6u & 3u) * ShadeSideways.z;
+    inQuad = along;
 }

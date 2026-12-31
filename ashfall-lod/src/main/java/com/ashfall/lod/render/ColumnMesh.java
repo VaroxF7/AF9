@@ -4,10 +4,11 @@ package com.ashfall.lod.render;
  * Finished quads of one column: all sections of one level that stand on each other.
  *
  * @param quads    two ints per quad, see {@link ColumnMesher}, or {@link PackMesher#QUAD_INTS} for shader packs
+ * @param corners  darkness of the corners of each quad, see {@link ColumnMesher}. Empty for shader packs, whose vertices contain it
  * @param count    number of quads
  * @param sections the sections in {@code quads}, in order
  */
-record ColumnMesh(int[] quads, int count, Section[] sections) {
+record ColumnMesh(int[] quads, byte[] corners, int count, Section[] sections) {
 
     /**
      * Opaque and cutout quads are grouped by direction, translucent ones are one group. Then come two times four groups

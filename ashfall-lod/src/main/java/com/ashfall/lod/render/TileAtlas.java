@@ -20,6 +20,14 @@ final class TileAtlas implements AutoCloseable {
     static final int LEVELS = 5;
     private static final int T = BakedBlock.TILE;
     private static final int FIRST_ROWS = 32;
+    private static final float[] LINEAR = new float[256];
+
+    static {
+        for (int i = 0; i < LINEAR.length; i++) {
+            float value = i / 255f;
+            LINEAR[i] = value <= 0.04045f ? value / 12.92f : (float) Math.pow((value + 0.055) / 1.055, 2.4);
+        }
+    }
     /** Size of the atlas for shader packs. It never grows, because the places in it are part of the meshes. */
     private static final int PACK_ROWS = 256;
     static final int PACK_TILES = PACK_ROWS * PER_ROW;
@@ -114,32 +122,40 @@ final class TileAtlas implements AutoCloseable {
         }
     }
 
-    /** Averages 2x2 texels. Where alpha means a hole, empty texels do not darken the colour of the others. */
+    /**
+     * Averages 2x2 texels by the light they give, as the game does for its own smaller pictures. Where alpha means a hole, empty texels do not darken the colour of the others.
+     */
     static int[] half(int[] in, int edge, boolean cutout) {
         int target = edge / 2;
         int[] out = new int[target * target];
         for (int y = 0; y < target; y++) {
             for (int x = 0; x < target; x++) {
                 int a = 0;
-                int r = 0;
-                int g = 0;
-                int b = 0;
+                float r = 0;
+                float g = 0;
+                float b = 0;
                 int weights = 0;
                 for (int i = 0; i < 4; i++) {
                     int color = in[(y * 2 + (i >> 1)) * edge + x * 2 + (i & 1)];
                     int weight = cutout ? color >>> 24 : 1;
                     a += color >>> 24;
-                    r += (color >> 16 & 255) * weight;
-                    g += (color >> 8 & 255) * weight;
-                    b += (color & 255) * weight;
+                    r += LINEAR[color >> 16 & 255] * weight;
+                    g += LINEAR[color >> 8 & 255] * weight;
+                    b += LINEAR[color & 255] * weight;
                     weights += weight;
                 }
                 if (weights > 0) {
-                    out[y * target + x] = (a + 2) / 4 << 24 | r / weights << 16 | g / weights << 8 | b / weights;
+                    out[y * target + x] = (a + 2) / 4 << 24 | shown(r / weights) << 16
+                            | shown(g / weights) << 8 | shown(b / weights);
                 }
             }
         }
         return out;
+    }
+
+    /** @return the colour value, 0..255, that gives this much light */
+    private static int shown(float light) {
+        return (int) Math.round(255 * (light <= 0.0031308f ? light * 12.92 : 1.055 * Math.pow(light, 1 / 2.4) - 0.055));
     }
 
     @Override

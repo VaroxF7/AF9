@@ -194,6 +194,7 @@ public final class LodWorld {
                 listener.columnChanged(0, x, z);
                 listener.columnChanged(0, (chunkX & 1) == 0 ? x - 1 : x + 1, z);
                 listener.columnChanged(0, x, (chunkZ & 1) == 0 ? z - 1 : z + 1);
+                listener.columnChanged(0, (chunkX & 1) == 0 ? x - 1 : x + 1, (chunkZ & 1) == 0 ? z - 1 : z + 1);
             }
             return true;
         } finally {
@@ -347,6 +348,7 @@ public final class LodWorld {
         listener.columnChanged(level, x, z);
         listener.columnChanged(level, offsetX == 0 ? x - 1 : x + 1, z);
         listener.columnChanged(level, x, offsetZ == 0 ? z - 1 : z + 1);
+        listener.columnChanged(level, offsetX == 0 ? x - 1 : x + 1, offsetZ == 0 ? z - 1 : z + 1);
         if (SectionKey.hasParent(parentKey)) {
             queueMip(parentKey);
         }

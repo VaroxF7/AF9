@@ -130,7 +130,16 @@ final class BlockBaker {
             cube &= faces[face] != null && faces[face].layer() == BlockFaces.LAYER_OPAQUE && faces[face].inset() == 0;
             seeThrough |= faces[face] != null && faces[face].layer() == BlockFaces.LAYER_TRANSLUCENT;
         }
-        return new BakedBlock(faces, cube, seeThrough || leaves || state.skipRendering(state, Direction.UP), 0);
+        return new BakedBlock(faces, cube, seeThrough || leaves || state.skipRendering(state, Direction.UP), 0,
+                state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 1f, !parts.isEmpty() && isDarkened(parts.getFirst(), state));
+    }
+
+    private static boolean isDarkened(BlockStateModelPart part, BlockState state) {
+        return switch (part.ambientOcclusion()) {
+            case TRUE -> true;
+            case FALSE -> false;
+            case DEFAULT -> state.getLightEmission(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) == 0;
+        };
     }
 
     private BakedBlock bakeFluid(BlockState state) {
@@ -164,7 +173,7 @@ final class BlockBaker {
             faces[face] = new BakedBlock.Face(pixels, inset, translucent ? BlockFaces.LAYER_TRANSLUCENT : BlockFaces.LAYER_OPAQUE,
                     tint, true, 0);
         }
-        return new BakedBlock(faces, false, true, 1 + BuiltInRegistries.FLUID.getId(sourceOf(fluid)));
+        return new BakedBlock(faces, false, true, 1 + BuiltInRegistries.FLUID.getId(sourceOf(fluid)), false, false);
     }
 
     private static net.minecraft.world.level.material.Fluid sourceOf(FluidState fluid) {
@@ -333,7 +342,7 @@ final class BlockBaker {
         boolean holes = covered < T * T;
         int[] pixels = canvas.color;
         if (holes && fillHoles && !canvas.translucent) {
-            // Dense leaves: a gap shows the shaded inside of the tree instead of the sky behind it.
+            // Dense leaves: a gap shows the dark inside of the tree instead of the sky behind it.
             int inside = shade(red / covered) << 16 | shade(green / covered) << 8 | shade(blue / covered);
             for (int i = 0; i < T * T; i++) {
                 if (canvas.depth[i] == Float.MAX_VALUE) {
@@ -357,7 +366,7 @@ final class BlockBaker {
     }
 
     private static int shade(long channel) {
-        return (int) (channel * 11 / 16);
+        return (int) (channel / 4);
     }
 
     private static int multiply(int color, int by) {

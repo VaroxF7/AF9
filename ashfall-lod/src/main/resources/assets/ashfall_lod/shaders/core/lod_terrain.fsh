@@ -29,6 +29,8 @@ layout(location = 3) in vec2 tileCoord;
 layout(location = 4) flat in vec4 biomeTint;
 layout(location = 5) flat in int tileIndex;
 layout(location = 6) in vec3 insidePosition;
+layout(location = 7) in vec2 inQuad;
+layout(location = 8) flat in vec4 cornerLight;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -89,7 +91,13 @@ void main() {
     int sharp = int(level);
     vec2 inTile = fract(tileCoord);
     ivec2 tile = ivec2(tileIndex % AtlasLayout.x, tileIndex / AtlasLayout.x);
-    vec4 color = mix(sampleTile(inTile, tile, sharp), sampleTile(inTile, tile, min(sharp + 1, 4)), level - float(sharp));
+    vec4 fine = sampleTile(inTile, tile, sharp);
+    vec4 coarse = sampleTile(inTile, tile, min(sharp + 1, 4));
+    vec4 color = mix(fine, coarse, level - float(sharp));
+    #ifdef ALPHA_CUTOUT
+    // Holes have no colour, and must not darken the plant around them.
+    color.rgb = mix(fine.rgb * fine.a, coarse.rgb * coarse.a, level - float(sharp)) / max(color.a, 1.0E-3);
+    #endif
 
     #ifdef SEE_THROUGH
     color.rgb *= biomeTint.rgb;
@@ -105,7 +113,9 @@ void main() {
     color.rgb *= mix(vec3(1.0), biomeTint.rgb, color.a * biomeTint.a);
     color.a = 1.0;
     #endif
-    color.rgb *= faceLight;
+    // Between the four corners, so that the two triangles of a quad never show.
+    vec2 lowHigh = mix(cornerLight.xz, cornerLight.yw, inQuad.x);
+    color.rgb *= faceLight * mix(lowHigh.x, lowHigh.y, inQuad.y);
 
     float environmental = linear_fog_value(sphericalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd);
     float distant = linear_fog_value(cylindricalVertexDistance, FogRenderDistanceStart, FogRenderDistanceEnd);

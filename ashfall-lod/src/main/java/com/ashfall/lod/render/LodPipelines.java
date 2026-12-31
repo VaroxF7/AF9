@@ -26,6 +26,7 @@ final class LodPipelines {
 
     static final VertexFormat DRAW_DATA = VertexFormat.builder(1).addAttribute("SectionOrigin", GpuFormat.RGBA32_SINT).build();
     static final GpuFormat QUAD_FORMAT = GpuFormat.RG32_UINT;
+    static final GpuFormat CORNER_FORMAT = GpuFormat.R8_UINT;
     static final GpuFormat FACE_FORMAT = GpuFormat.R32_UINT;
     static final GpuFormat BIOME_FORMAT = GpuFormat.RGBA8_UNORM;
     static final GpuFormat MASK_FORMAT = GpuFormat.R32_UINT;
@@ -48,6 +49,7 @@ final class LodPipelines {
     private static final BindGroupLayout TERRAIN = BindGroupLayout.builder()
             .withUniform("LodFrame", UniformType.UNIFORM_BUFFER)
             .withUniform("LodQuads", UniformType.TEXEL_BUFFER, QUAD_FORMAT)
+            .withUniform("LodCorners", UniformType.TEXEL_BUFFER, CORNER_FORMAT)
             .withUniform("LodFaces", UniformType.TEXEL_BUFFER, FACE_FORMAT)
             .withUniform("LodBiomes", UniformType.TEXEL_BUFFER, BIOME_FORMAT)
             .withUniform("LodAtlas", UniformType.COMBINED_IMAGE_SAMPLER)
@@ -89,7 +91,8 @@ final class LodPipelines {
                 .withDepthStencilState(DepthStencilState.DEFAULT)
                 .withColorTargetState(kind == Kind.TRANSLUCENT ? new ColorTargetState(BlendFunction.TRANSLUCENT) : ColorTargetState.DEFAULT)
                 // Next to the game's own chunks the LOD is cut open, so its inside has to be closed as well.
-                .withCull(!masked);
+                // Not that of plants: the dark lower side of flat ones, like leaf litter, would show through the upper one.
+                .withCull(!masked || kind == Kind.CUTOUT);
         if (masked) {
             builder.withBindGroupLayout(MASK).withShaderDefine("VANILLA_MASK");
         }
@@ -117,7 +120,7 @@ final class LodPipelines {
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 .withDepthStencilState(DepthStencilState.DEFAULT)
                 .withColorTargetState(kind == Kind.TRANSLUCENT ? new ColorTargetState(BlendFunction.TRANSLUCENT) : ColorTargetState.DEFAULT)
-                .withCull(!masked);
+                .withCull(!masked || kind == Kind.CUTOUT);
         if (kind == Kind.CUTOUT) {
             builder.withShaderDefine("ALPHA_CUTOUT", 0.5f);
         }
