@@ -1,74 +1,62 @@
 package com.gregtechceu.gtceu.client.model.pipe;
 
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.*;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
-import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import com.gregtechceu.gtceu.client.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.GTModelBaking;
+import com.gregtechceu.gtceu.client.model.GTUnbakedGeometry;
+import com.gregtechceu.gtceu.client.model.machine.variant.MultiVariantModel;
 
-import lombok.Getter;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.client.renderer.block.dispatch.ModelState;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvedModel;
+import net.minecraft.client.resources.model.UnbakedGeometry;
+import net.minecraft.client.resources.model.cuboid.MissingCuboidModel;
+import net.minecraft.core.Direction;
+import net.neoforged.neoforge.client.model.AbstractUnbakedModel;
+import net.neoforged.neoforge.client.model.StandardModelParameters;
+
 import org.jetbrains.annotations.Nullable;
 
-import java.util.IdentityHashMap;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Function;
 
-import static com.gregtechceu.gtceu.client.model.machine.MachineModelLoader.MISSING_MARKER;
+public class UnbakedPipeModel extends AbstractUnbakedModel implements GTUnbakedGeometry {
 
-public class UnbakedPipeModel implements IUnbakedGeometry<UnbakedPipeModel> {
+    /** The pipe by side, with the center at null. */
+    private final Map<@Nullable Direction, MultiVariantModel> parts;
+    private final Map<Direction, MultiVariantModel> restrictors;
 
-    @Getter
-    private final Map<@Nullable Direction, UnbakedModel> parts;
-    @Getter
-    private final Map<@NotNull Direction, UnbakedModel> restrictors;
-
-    public UnbakedPipeModel(Map<@Nullable Direction, UnbakedModel> parts,
-                            Map<@NotNull Direction, UnbakedModel> restrictors) {
+    public UnbakedPipeModel(StandardModelParameters parameters,
+                            Map<@Nullable Direction, MultiVariantModel> parts,
+                            Map<Direction, MultiVariantModel> restrictors) {
+        super(parameters);
         this.parts = parts;
         this.restrictors = restrictors;
     }
 
     @Override
-    public BakedModel bake(IGeometryBakingContext context, ModelBaker baker,
-                           Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState,
-                           ItemOverrides overrides) {
-        Map<Direction, BakedModel> bakedParts = new IdentityHashMap<>();
-        this.parts.forEach((direction, unbaked) -> {
-            bakedParts.put(direction, unbaked.bake(baker, spriteGetter, modelState));
-        });
-        Map<Direction, BakedModel> bakedRestrictors = new IdentityHashMap<>();
-        this.restrictors.forEach((direction, unbaked) -> {
-            bakedRestrictors.put(direction, unbaked.bake(baker, spriteGetter, modelState));
-        });
-        return new BakedPipeModel(bakedParts, bakedRestrictors);
+    public UnbakedGeometry geometry() {
+        return this;
     }
 
     @Override
-    public void resolveParents(Function<Identifier, UnbakedModel> resolver, IGeometryBakingContext context) {
-        UnbakedModel missingModel = resolver.apply(ModelBakery.MISSING_MODEL_LOCATION);
+    public void resolveDependencies(Resolver resolver) {
+        this.parts.values().forEach(model -> model.resolveDependencies(resolver));
+        this.restrictors.values().forEach(model -> model.resolveDependencies(resolver));
+    }
 
-        Map<Direction, UnbakedModel> copy = new IdentityHashMap<>(this.parts);
-        copy.forEach((side, variant) -> {
-            if (variant == null || variant == MISSING_MARKER) {
-                // replace null & markers with the actual missing model
-                this.parts.put(side, missingModel);
-            } else {
-                variant.resolveParents(resolver);
-                this.parts.put(side, variant);
-            }
-        });
-        copy = new IdentityHashMap<>(this.restrictors);
-        copy.forEach((side, variant) -> {
-            if (variant == null || variant == MISSING_MARKER) {
-                // replace null & markers with the actual missing model
-                this.restrictors.put(side, missingModel);
-            } else {
-                variant.resolveParents(resolver);
-                this.restrictors.put(side, variant);
-            }
-        });
+    @Override
+    public BakedModel bakeDynamic(ResolvedModel model, ModelBaker baker, ModelState modelState) {
+        BakedModel missing = GTModelBaking.bake(baker, MissingCuboidModel.LOCATION, modelState);
+        Map<Direction, BakedModel> bakedParts = new HashMap<>();
+        Map<Direction, BakedModel> bakedRestrictors = new HashMap<>();
+        bakedParts.put(null, missing);
+        for (Direction side : Direction.values()) {
+            bakedParts.put(side, missing);
+            bakedRestrictors.put(side, missing);
+        }
+        this.parts.forEach((side, unbaked) -> bakedParts.put(side, unbaked.bake(baker, modelState)));
+        this.restrictors.forEach((side, unbaked) -> bakedRestrictors.put(side, unbaked.bake(baker, modelState)));
+
+        return new BakedPipeModel(bakedParts, bakedRestrictors, model.getTopTransforms());
     }
 }

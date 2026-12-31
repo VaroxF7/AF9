@@ -767,7 +767,7 @@ public interface IGTTool extends IUIHolder<PlayerInventoryGuiData<?>>, ItemLike 
             Material material = item.getMaterial();
             // TODO switch around main and secondary color once new textures are added
             return switch (index) {
-                case 0, -101 -> {
+                case 0 -> {
                     if (item.getToolClasses(stack).contains(GTToolType.CROWBAR)) {
                         if (stack.has(DataComponents.DYED_COLOR)) {
                             // noinspection DataFlowIssue

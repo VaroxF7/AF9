@@ -1,19 +1,11 @@
 package com.gregtechceu.gtceu.client.particle;
 
-
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 import lombok.Getter;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * A custom particle implementation with framework for more advanced rendering capabilities.
- * <p/>
- * GTParticle instances are managed by {@link GTParticleManager}. GTParticle instances with same {@link IRenderSetup}s
- * will be drawn together as a batch.
  */
 public abstract class GTParticle {
 
@@ -46,8 +38,7 @@ public abstract class GTParticle {
 
     public boolean shouldRender(EffectRenderContext context) {
         if (squaredRenderRange < 0) return true;
-        return context.getRenderViewEntity().getEyePosition(context.partialTicks())
-                .distanceToSqr(posX, posY, posZ) <= squaredRenderRange;
+        return context.cameraPos().distanceToSqr(posX, posY, posZ) <= squaredRenderRange;
     }
 
     public final boolean isAlive() {
@@ -58,15 +49,6 @@ public abstract class GTParticle {
         if (this.expired) return;
         this.expired = true;
         onExpired();
-    }
-
-    /**
-     * @return {@code true} to render the particle with
-     *         {@link com.mojang.blaze3d.systems.RenderSystem#depthMask(boolean) depth mask} feature disabled; in
-     *         other words, render the particle without modifying depth buffer.
-     */
-    public boolean shouldDisableDepth() {
-        return false;
     }
 
     /**
@@ -93,21 +75,11 @@ public abstract class GTParticle {
     protected void onExpired() {}
 
     /**
-     * Render the particle. If this particle has non-null {@link #getRenderSetup()} associated, this method will be
-     * called between a {@link IRenderSetup#preDraw(BufferBuilder)} call and a
-     * {@link IRenderSetup#postDraw(BufferBuilder)} call.
+     * Draws the particle. The pose stack is at the origin of the world.
      *
      * @param poseStack pose stack
-     * @param buffer    buffer builder
+     * @param buffers   hands out the buffers to draw into
      * @param context   render context
      */
-    @OnlyIn(Dist.CLIENT)
-    public void renderParticle(PoseStack poseStack, BufferBuilder buffer, EffectRenderContext context) {}
-
-    /**
-     * @return Render setup for this particle, if exists
-     */
-    public @Nullable IRenderSetup getRenderSetup() {
-        return null;
-    }
+    public void renderParticle(PoseStack poseStack, MultiBufferSource buffers, EffectRenderContext context) {}
 }

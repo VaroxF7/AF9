@@ -11,6 +11,7 @@ import java.util.TreeSet;
 /** Writes the {@code items/*.json} files, which tell the game what model an item uses. */
 public final class ItemDefinitions {
 
+    public static final Identifier MODEL = Identifier.withDefaultNamespace("model");
     public static final Identifier COLOR = Identifier.fromNamespaceAndPath("registrate", "item_color");
     public static final Identifier PROPERTY = Identifier.fromNamespaceAndPath("registrate", "item_property");
 
@@ -20,18 +21,18 @@ public final class ItemDefinitions {
     private ItemDefinitions() {}
 
     /** An item which always uses the given model. */
-    public static JsonObject simple(Identifier model, boolean tinted) {
+    public static JsonObject simple(Identifier type, Identifier model, boolean tinted) {
         JsonObject root = new JsonObject();
-        root.add("model", model(model, tinted));
+        root.add("model", model(type, model, tinted));
         return root;
     }
 
     /** An item which picks a model by the overrides of the builder, or its own model if none apply. */
-    public static JsonObject of(ItemModelBuilder builder, boolean tinted) {
+    public static JsonObject of(Identifier type, ItemModelBuilder builder, boolean tinted) {
         JsonObject root = new JsonObject();
         List<ItemModelBuilder.OverrideBuilder> overrides = builder.getOverrides();
         if (overrides.isEmpty()) {
-            return simple(builder.getLocation(), tinted);
+            return simple(type, builder.getLocation(), tinted);
         }
         Set<String> keys = new TreeSet<>();
         overrides.forEach(o -> o.getPredicates().keySet().forEach(k -> keys.add(k.toString())));
@@ -42,12 +43,12 @@ public final class ItemDefinitions {
         dispatch.addProperty("type", "minecraft:range_dispatch");
         dispatch.addProperty("property", PROPERTY.toString());
         dispatch.addProperty("key", keys.iterator().next());
-        dispatch.add("fallback", model(builder.getLocation(), tinted));
+        dispatch.add("fallback", model(type, builder.getLocation(), tinted));
         JsonArray entries = new JsonArray();
         for (ItemModelBuilder.OverrideBuilder override : overrides) {
             JsonObject entry = new JsonObject();
             entry.addProperty("threshold", override.getPredicates().values().iterator().next());
-            entry.add("model", model(override.getModel().getLocation(), tinted));
+            entry.add("model", model(type, override.getModel().getLocation(), tinted));
             entries.add(entry);
         }
         dispatch.add("entries", entries);
@@ -55,9 +56,9 @@ public final class ItemDefinitions {
         return root;
     }
 
-    private static JsonObject model(Identifier model, boolean tinted) {
+    private static JsonObject model(Identifier type, Identifier model, boolean tinted) {
         JsonObject json = new JsonObject();
-        json.addProperty("type", "minecraft:model");
+        json.addProperty("type", type.toString());
         json.addProperty("model", model.toString());
         if (tinted) {
             JsonArray tints = new JsonArray();

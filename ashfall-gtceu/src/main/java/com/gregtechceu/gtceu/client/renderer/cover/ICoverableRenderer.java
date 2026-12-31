@@ -11,7 +11,6 @@ import com.gregtechceu.gtceu.common.cover.FacadeCover;
 import com.gregtechceu.gtceu.utils.GTUtil;
 
 import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -21,7 +20,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.model.data.ModelData;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -63,7 +61,7 @@ public interface ICoverableRenderer {
             // noinspection DataFlowIssue
             ICoverRenderer coverRenderer = cover.getCoverRenderer().get();
 
-            if (renderType == RenderType.cutoutMipped() && thickness > 0 &&
+            if (thickness > 0 &&
                     cover.shouldRenderPlate() && coverRenderer.shouldRenderBackPlateForSide(cover, pos, level, side)) {
                 // All faces are slightly under a full block's size to never show the beginning of
                 // the second row of pixels of the block's texture and to combat Z-fighting.
@@ -79,14 +77,7 @@ public interface ICoverableRenderer {
 
             ModelData coverData = coverModelData != null ? coverModelData.getOrDefault(face, ModelData.EMPTY) :
                     ModelData.EMPTY;
-            ChunkRenderTypeSet coverRenderTypes = coverRenderer.getRenderTypes(cover, pos, level, rand, coverData);
-            if (thickness <= 0 && cover instanceof FacadeCover facade &&
-                    FacadeCoverRenderer.rendersDynamically(facade, coverRenderTypes)) {
-                continue;
-            }
-            if (renderType == null || coverRenderTypes.contains(renderType)) {
-                coverRenderer.renderCover(quads, side, rand, cover, pos, level, coverData, renderType);
-            }
+            coverRenderer.renderCover(quads, side, rand, cover, pos, level, coverData);
         }
     }
 
@@ -101,9 +92,7 @@ public interface ICoverableRenderer {
             RandomSource rand = RandomSource.create(facade.getFacadeState().getSeed(pos));
             ModelData coverData = coverModelData != null ?
                     coverModelData.getOrDefault(face, ModelData.EMPTY) : ModelData.EMPTY;
-            ChunkRenderTypeSet facadeRenderTypes = cover.getCoverRenderer().get()
-                    .getRenderTypes(cover, pos, level, rand, coverData);
-            if (FacadeCoverRenderer.occludesFullBlockFace(facade, facadeRenderTypes)) {
+            if (FacadeCoverRenderer.occludesFullBlockFace(facade, pos, level, rand, coverData)) {
                 opaqueFacadeFaces.add(face);
             }
         }
@@ -123,13 +112,8 @@ public interface ICoverableRenderer {
     default void renderDynamicCovers(MetaMachine machine, float partialTick, PoseStack poseStack,
                                      MultiBufferSource buffer, int packedLight, int packedOverlay) {
         ICoverable coverable = machine.getCoverContainer();
-        boolean fullBlockHolder = coverable.getCoverPlateThickness() <= 0;
         for (Direction face : GTUtil.DIRECTIONS) {
             CoverBehavior cover = coverable.getCoverAtSide(face);
-            if (fullBlockHolder && cover instanceof FacadeCover facade) {
-                FacadeCoverRenderer.INSTANCE.renderDynamicFullBlockFacade(facade, machine.getBlockPos(),
-                        machine.getLevel(), poseStack, buffer, packedOverlay);
-            }
             IDynamicCoverRenderer renderer = cover != null ? cover.getDynamicRenderer().get() : null;
             if (renderer != null) {
                 poseStack.pushPose();
@@ -140,31 +124,5 @@ public interface ICoverableRenderer {
                 poseStack.popPose();
             }
         }
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    default ChunkRenderTypeSet getCoverRenderTypes(ICoverable coverable, BlockPos pos, BlockAndTintGetter level,
-                                                   RandomSource rand, ModelData modelData) {
-        Map<Direction, ModelData> coverModelData = modelData.get(GTModelProperties.COVER_MODEL_DATA);
-
-        Set<ChunkRenderTypeSet> renderTypeSets = new HashSet<>();
-        renderTypeSets.add(ChunkRenderTypeSet.of(RenderType.cutoutMipped()));
-
-        for (Direction side : GTUtil.DIRECTIONS) {
-            CoverBehavior cover = coverable.getCoverAtSide(side);
-            if (cover == null) continue;
-
-            // it won't ever be null on the client
-            // noinspection DataFlowIssue
-            ChunkRenderTypeSet renderTypes = cover.getCoverRenderer().get()
-                    .getRenderTypes(cover, pos, level, rand, coverModelData.get(side));
-            if (coverable.getCoverPlateThickness() <= 0 && cover instanceof FacadeCover facade &&
-                    FacadeCoverRenderer.rendersDynamically(facade, renderTypes)) {
-                continue;
-            }
-            renderTypeSets.add(renderTypes);
-        }
-
-        return ChunkRenderTypeSet.union(renderTypeSets);
     }
 }

@@ -15,10 +15,10 @@ import com.gregtechceu.gtceu.client.model.TextureOverrideModel;
 import com.gregtechceu.gtceu.client.model.ctm.CTMMeshBuilder;
 import com.gregtechceu.gtceu.client.model.machine.multipart.MultiPartBakedModel;
 import com.gregtechceu.gtceu.client.model.quad.StaticFaceBakery;
-import com.gregtechceu.gtceu.client.renderer.cover.FacadeCoverRenderer;
 import com.gregtechceu.gtceu.client.renderer.cover.ICoverableRenderer;
 import com.gregtechceu.gtceu.client.renderer.machine.DynamicRender;
 import com.gregtechceu.gtceu.client.util.RenderUtil;
+import com.gregtechceu.gtceu.core.util.extensions.BakedQuadExt;
 import com.gregtechceu.gtceu.common.data.models.GTModels;
 import com.gregtechceu.gtceu.common.machine.trait.AutoOutputTrait;
 import com.gregtechceu.gtceu.utils.GTUtil;
@@ -92,10 +92,6 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
 
     @Getter
     private final ItemTransforms transforms;
-    private final Transformation rootTransform;
-    private final ModelState modelState;
-    @Getter
-    private final boolean isGui3d;
     @Accessors(fluent = true)
     @Getter
     private final boolean usesBlockLight, useAmbientOcclusion;
@@ -111,17 +107,13 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
                         Map<MachineRenderState, BakedModel> modelsByState,
                         @Nullable MultiPartBakedModel multiPart,
                         List<DynamicRender<?, ?>> dynamicRenders,
-                        ItemTransforms transforms, Transformation rootTransform, ModelState modelState,
-                        boolean isGui3d, boolean usesBlockLight, boolean useAmbientOcclusion) {
+                        ItemTransforms transforms, boolean usesBlockLight, boolean useAmbientOcclusion) {
         this.definition = definition;
         this.modelsByState = modelsByState;
         this.multiPart = multiPart;
         this.dynamicRenders = dynamicRenders;
 
         this.transforms = transforms;
-        this.rootTransform = rootTransform;
-        this.modelState = modelState;
-        this.isGui3d = isGui3d;
         this.usesBlockLight = usesBlockLight;
         this.useAmbientOcclusion = useAmbientOcclusion;
 
@@ -147,8 +139,7 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
         } else if (!modelsByState.isEmpty()) {
             return modelsByState.get(getDefinition().defaultRenderState()).getParticleIcon();
         } else {
-            return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS)
-                    .apply(MissingTextureAtlasSprite.getLocation());
+            return super.getParticleIcon();
         }
     }
 
@@ -211,44 +202,8 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
     }
 
     @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData modelData) {
-        BlockAndTintGetter level = modelData.get(GTModelProperties.LEVEL);
-        BlockPos pos = modelData.get(GTModelProperties.POS);
-
-        MetaMachine machine = (level == null || pos == null) ? null : MetaMachine.getMachine(level, pos);
-        MachineRenderState renderState = machine != null ? machine.getRenderState() : definition.defaultRenderState();
-
-        Set<ChunkRenderTypeSet> renderTypeSets = new HashSet<>();
-        renderTypeSets.add(super.getRenderTypes(state, rand, modelData));
-
-        if (multiPart != null) {
-            renderTypeSets.add(multiPart.getRenderTypes(state, rand, modelData));
-        }
-        if (modelsByState.containsKey(renderState)) {
-            renderTypeSets.add(modelsByState.get(renderState).getRenderTypes(state, rand, modelData));
-        }
-
-        if (machine != null) {
-            var coverRenderTypes = ICoverableRenderer.super.getCoverRenderTypes(machine.getCoverContainer(),
-                    pos, level, rand, modelData);
-            renderTypeSets.add(coverRenderTypes);
-        }
-
-        return ChunkRenderTypeSet.union(renderTypeSets);
-    }
-
-    @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side,
                                     RandomSource rand, ModelData modelData) {
-        // If there is a root transform, undo the ModelState transform, apply it,
-        // then re-apply the ModelState transform.
-        // This is necessary because of things like UV locking, which should only respond to the ModelState,
-        // and as such that is the only transform that should be applied during face bake.
-        var postTransform = QuadTransformers.empty();
-        if (!rootTransform.isIdentity()) {
-            postTransform = UnbakedGeometryHelper.applyRootTransform(modelState, rootTransform);
-        }
-
         boolean blockRender = modelData.has(GTModelProperties.LEVEL) && modelData.has(GTModelProperties.POS);
         List<BakedQuad> quads;
         if (blockRender) {
@@ -258,7 +213,6 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
             quads = renderMachine(null, null, null, state, side, rand, modelData);
         }
         FaceLayerCompositor.compose(quads);
-        postTransform.processInPlace(quads);
         return quads;
     }
 
@@ -274,29 +228,27 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
             return quads;
         }
 
-        if (renderType == null || renderType == RenderType.solid()) {
-            // render output overlays
-            var outputTrait = machine.getTrait(AutoOutputTrait.class);
-            if (outputTrait != null && outputTrait.supportsAutoOutputItems()) {
-                var itemFace = outputTrait.getItemOutputDirection();
-                if (itemFace != null && side == itemFace) {
-                    quads.add(StaticFaceBakery.bakeFace(StaticFaceBakery.OUTPUT_OVERLAY, side, pipeOverlaySprite)
-                            .gtceu$setFaceLayer(FaceLayer.MACHINE_FACE));
-                    if (outputTrait.isAutoOutputItems()) {
-                        quads.add(StaticFaceBakery.bakeFace(StaticFaceBakery.AUTO_OUTPUT_OVERLAY, side,
-                                itemOutputOverlaySprite).gtceu$setFaceLayer(FaceLayer.MACHINE_FACE));
-                    }
+        // render output overlays
+        var outputTrait = machine.getTrait(AutoOutputTrait.class);
+        if (outputTrait != null && outputTrait.supportsAutoOutputItems()) {
+            var itemFace = outputTrait.getItemOutputDirection();
+            if (itemFace != null && side == itemFace) {
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(
+                            StaticFaceBakery.OUTPUT_OVERLAY, side, pipeOverlaySprite), FaceLayer.MACHINE_FACE));
+                if (outputTrait.isAutoOutputItems()) {
+                    quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(
+                            StaticFaceBakery.AUTO_OUTPUT_OVERLAY, side, itemOutputOverlaySprite), FaceLayer.MACHINE_FACE));
                 }
             }
-            if (outputTrait != null && outputTrait.supportsAutoOutputFluids()) {
-                var fluidFace = outputTrait.getFluidOutputDirection();
-                if (fluidFace != null && side == fluidFace) {
-                    quads.add(StaticFaceBakery.bakeFace(StaticFaceBakery.OUTPUT_OVERLAY, side, pipeOverlaySprite)
-                            .gtceu$setFaceLayer(FaceLayer.MACHINE_FACE));
-                    if (outputTrait.isAutoOutputFluids()) {
-                        quads.add(StaticFaceBakery.bakeFace(StaticFaceBakery.AUTO_OUTPUT_OVERLAY, side,
-                                fluidOutputOverlaySprite).gtceu$setFaceLayer(FaceLayer.MACHINE_FACE));
-                    }
+        }
+        if (outputTrait != null && outputTrait.supportsAutoOutputFluids()) {
+            var fluidFace = outputTrait.getFluidOutputDirection();
+            if (fluidFace != null && side == fluidFace) {
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(
+                            StaticFaceBakery.OUTPUT_OVERLAY, side, pipeOverlaySprite), FaceLayer.MACHINE_FACE));
+                if (outputTrait.isAutoOutputFluids()) {
+                    quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(
+                            StaticFaceBakery.AUTO_OUTPUT_OVERLAY, side, fluidOutputOverlaySprite), FaceLayer.MACHINE_FACE));
                 }
             }
         }
@@ -312,7 +264,7 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
                                          @Nullable BlockPos pos, @Nullable BlockState blockState,
                                          @Nullable Direction side, RandomSource rand,
                                          ModelData modelData) {
-        List<BakedQuad> quads = new LinkedList<>();
+        List<BakedQuad> quads = new ArrayList<>();
 
         MachineRenderState renderState = machine != null ? machine.getRenderState() : definition.defaultRenderState();
         renderBaseModel(quads, renderState, blockState, side, rand, modelData);
@@ -341,10 +293,7 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
         }
         if (modelsByState.containsKey(renderState)) {
             BakedModel model = modelsByState.get(renderState);
-            if (renderType == null || blockState == null ||
-                    model.getRenderTypes(blockState, rand, modelData).contains(renderType)) {
-                quads.addAll(model.getQuads(blockState, side, rand, modelData));
-            }
+            quads.addAll(model.getQuads(blockState, side, rand, modelData));
         }
     }
 
@@ -415,8 +364,7 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
 
         // parse out valid overrides
         Map<String, String> remaps = new IdentityHashMap<>();
-        final TextureAtlasSprite missingno = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(MissingTextureAtlasSprite.getLocation());
+        final TextureAtlasSprite missingno = RenderUtil.getMissingBlockSprite();
         final Map<String, TextureAtlasSprite> finalOverrides = overrides;
         overrides = finalOverrides.keySet().stream()
                 .flatMap(key -> {
@@ -436,11 +384,6 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
         return quads;
     }
 
-    @Override
-    public boolean isCustomRenderer() {
-        return true;
-    }
-
     @SuppressWarnings({ "rawtypes", "unchecked" })
     @Override
     public void render(MetaMachine machine, float partialTick,
@@ -452,13 +395,18 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
                 packedOverlay);
         if (dynamicRenders.isEmpty()) return;
 
-        Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Vec3 cameraPos = Minecraft.getInstance().gameRenderer.mainCamera().position();
         for (DynamicRender model : dynamicRenders) {
             if (!model.shouldRender(machine, cameraPos)) {
                 continue;
             }
             model.render(machine, partialTick, poseStack, buffer, packedLight, packedOverlay);
         }
+    }
+
+    @Override
+    public boolean rendersItem() {
+        return !dynamicRenders.isEmpty();
     }
 
     @Override
@@ -502,7 +450,6 @@ public final class MachineModel extends BaseBakedModel implements ICoverableRend
     public boolean shouldRender(MetaMachine machine, Vec3 cameraPos) {
         if (machine.getDefinition() != getDefinition()) return false;
         if (machine.getCoverContainer().hasDynamicCovers()) return true;
-        if (FacadeCoverRenderer.hasDynamicFullBlockFacade(machine)) return true;
         if (dynamicRenders.isEmpty()) return false;
 
         for (DynamicRender model : dynamicRenders) {

@@ -2,15 +2,9 @@ package com.gregtechceu.gtceu.client.util;
 
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.client.model.ctm.GTTextureMetadata;
-import com.gregtechceu.gtceu.client.util.quad.transformers.GTQuadTransformers;
-import com.gregtechceu.gtceu.config.ConfigHolder;
-import com.gregtechceu.gtceu.utils.TriState;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.resources.Identifier;
 
 import lombok.experimental.UtilityClass;
@@ -43,10 +37,6 @@ public class TextureMetadataHelper {
         return getMetadata(spriteToAbsolute(sprite.contents().name()));
     }
 
-    public static Optional<GTTextureMetadata> getMetadata(Material material) {
-        return getMetadata(spriteToAbsolute(material.texture()));
-    }
-
     public static Optional<GTTextureMetadata> getMetadataFromRelativeLocation(Identifier relativeLocation) {
         return getMetadata(spriteToAbsolute(relativeLocation));
     }
@@ -59,41 +49,6 @@ public class TextureMetadataHelper {
             sprite = sprite.withSuffix(".png");
         }
         return sprite;
-    }
-
-    public static boolean hasBloom(BakedQuad quad, int[] ambientPackedLights) {
-        var metadata = getMetadata(quad.materialInfo().sprite());
-        if (metadata.isPresent()) {
-            TriState bloomValue = metadata.get().bloom();
-            if (bloomValue == TriState.TRUE) return true;
-            // Explicitly disable bloom if it's set to FALSE in the metadata
-            else if (bloomValue == TriState.FALSE) return false;
-
-            // fall through to emissivity config check if default
-        }
-
-        if (ConfigHolder.INSTANCE.client.bloom.emissiveTexturesHaveBloom) {
-            return isEmissive(quad, ambientPackedLights);
-        }
-
-        return false;
-    }
-
-    public static boolean isEmissive(BakedQuad quad, int[] ambientPackedLights) {
-        int[] quadPackedLights = GTQuadTransformers.getPackedLights(quad);
-
-        for (int i = 0; i < 4; i++) {
-            int quadLight = quadPackedLights[i];
-            int qBlock = LightCoordsUtil.block(quadLight), qSky = LightCoordsUtil.sky(quadLight);
-
-            int ambientLight = ambientPackedLights[i];
-            int aBlock = LightCoordsUtil.block(ambientLight), aSky = LightCoordsUtil.sky(ambientLight);
-
-            if (qBlock > aBlock || qSky > aSky) {
-                return true;
-            }
-        }
-        return false;
     }
 
     static void invalidateCaches() {

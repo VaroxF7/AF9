@@ -1,67 +1,47 @@
 package com.gregtechceu.gtceu.client.model.machine.variant;
 
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.*;
-import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.SimpleModelState;
+import com.gregtechceu.gtceu.client.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.GTModelBaking;
+import com.gregtechceu.gtceu.client.model.WeightedBakedModel;
 
-import com.google.gson.*;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.renderer.block.dispatch.ModelState;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvableModel;
+import net.minecraft.util.random.WeightedList;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonDeserializationContext;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-public record MultiVariantModel(List<VariantState> variants) implements UnbakedModel {
+/** One or more variants, one of which is picked at random. */
+public record MultiVariantModel(List<VariantState> variants) implements ResolvableModel {
 
-    public boolean equals(Object other) {
-        if (this == other) {
-            return true;
-        } else if (other instanceof MultiVariantModel model) {
-            return this.variants.equals(model.variants);
-        } else {
-            return false;
+    @Override
+    public void resolveDependencies(Resolver resolver) {
+        for (VariantState variant : this.variants) {
+            GTModelBaking.resolveDependencies(variant.model(), resolver);
         }
     }
 
-    public @NotNull Collection<Identifier> getDependencies() {
-        return this.variants.stream()
-                .map(VariantState::getModel)
-                .flatMap(either -> either.map(Stream::of, model -> model.getDependencies().stream()))
-                .collect(Collectors.toSet());
-    }
-
-    public void resolveParents(@NotNull Function<Identifier, UnbakedModel> resolver) {
-        this.variants.forEach((variant) -> {
-            UnbakedModel model = variant.getModel().map(resolver, Function.identity());
-            variant.setResolvedModel(model);
-            model.resolveParents(resolver);
-        });
-    }
-
-    public @Nullable BakedModel bake(@NotNull ModelBaker baker,
-                                     @NotNull Function<Material, TextureAtlasSprite> spriteGetter,
-                                     @NotNull ModelState state) {
-        if (this.variants.isEmpty()) {
-            return null;
-        } else {
-            WeightedBakedModel.Builder weightedBuilder = new WeightedBakedModel.Builder();
-
-            for (VariantState variant : this.variants) {
-                // rotate the transform by both the variant and the original blockstate rotation
-                var actualRotation = state.getRotation().compose(variant.getRotation());
-                var actualState = new SimpleModelState(actualRotation, variant.isUvLocked());
-
-                BakedModel baked = variant.getResolvedModel().bake(baker, spriteGetter, actualState);
-                weightedBuilder.add(baked, variant.getWeight());
-            }
-            return weightedBuilder.build();
+    public BakedModel bake(ModelBaker baker, ModelState state) {
+        if (this.variants.size() == 1) {
+            return bake(baker, state, this.variants.getFirst());
         }
+        WeightedList.Builder<BakedModel> models = WeightedList.builder();
+        for (VariantState variant : this.variants) {
+            models.add(bake(baker, state, variant), variant.weight());
+        }
+        return new WeightedBakedModel(models.build());
+    }
+
+    private static BakedModel bake(ModelBaker baker, ModelState state, VariantState variant) {
+        return GTModelBaking.bake(baker, variant.model(), variant.apply(state));
     }
 
     public static class Deserializer implements JsonDeserializer<MultiVariantModel> {

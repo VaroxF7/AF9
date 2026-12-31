@@ -6,7 +6,6 @@
   },
   "children": {
     "base_stone": {
-      "render_type": "solid"
     },
     "ore_texture": {
       "parent": "block/block",
@@ -15,7 +14,6 @@
         "layer1": "gtceu:block/material_sets/quartz/ore_layer2",
         "particle": "#layer0"
       },
-      "render_type": "translucent",
       "elements": [
         {
           "from": [0,  0,  0 ],

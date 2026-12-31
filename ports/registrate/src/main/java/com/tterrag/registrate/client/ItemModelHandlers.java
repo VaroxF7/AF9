@@ -21,6 +21,9 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
+import java.util.function.Function;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -41,7 +44,26 @@ public final class ItemModelHandlers {
     private static final Table<Item, Identifier, PropertyFunction> PROPERTIES = HashBasedTable.create();
     private static final AtomicBoolean REGISTERED = new AtomicBoolean();
 
+    private static final List<Function<Item, @Nullable Identifier>> MODEL_TYPES = new CopyOnWriteArrayList<>();
+
     private ItemModelHandlers() {}
+
+    /**
+     * Lets items use another item model type than {@code minecraft:model} in their generated definitions. The type has
+     * to read the same fields. The function returns null for items that it does not care about.
+     */
+    public static void registerModelTypes(Function<Item, @Nullable Identifier> types) {
+        MODEL_TYPES.add(types);
+    }
+
+    /** The item model type that definitions of the item should use. */
+    public static Identifier getModelType(Item item) {
+        for (Function<Item, @Nullable Identifier> types : MODEL_TYPES) {
+            Identifier type = types.apply(item);
+            if (type != null) return type;
+        }
+        return ItemDefinitions.MODEL;
+    }
 
     /** Registers the tint source and property types on the given mod bus, once per game. */
     public static void registerTypes(IEventBus bus) {

@@ -1,26 +1,24 @@
 package com.gregtechceu.gtceu.client.particle;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
 import com.gregtechceu.gtceu.client.util.RenderBufferHelper;
 import com.gregtechceu.gtceu.client.util.RenderUtil;
 import com.gregtechceu.gtceu.common.blockentity.CableBlockEntity;
 
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * @author brachy84
  */
-public class GTOverheatParticle extends GTBloomParticle {
+public class GTOverheatParticle extends GTParticle {
 
     /**
      * <a href="http://www.vendian.org/mncharity/dir3/blackbody/">Source</a>
@@ -218,36 +216,16 @@ public class GTOverheatParticle extends GTBloomParticle {
 
     @Override
     public boolean shouldRender(EffectRenderContext context) {
-        return this.shouldRenderBloomEffect(context);
+        return !insulated && alpha > 0 && context.frustum().isVisible(pipeBounds);
     }
 
     @Override
-    public boolean shouldRenderBloomEffect(EffectRenderContext context) {
-        if (this.insulated) return false;
-        return context.frustum().isVisible(pipeBounds);
-    }
-
-    @Override
-    public IRenderSetup getRenderSetup() {
-        return NO_BLOOM_SETUP;
-    }
-
-    @Override
-    protected IRenderSetup getBloomRenderSetup() {
-        return BLOOM_SETUP;
-    }
-
-    @Override
-    public void renderParticle(PoseStack poseStack, BufferBuilder buffer, EffectRenderContext context) {
-        renderBloomEffect(poseStack, buffer, context);
-    }
-
-    @Override
-    public void renderBloomEffect(PoseStack poseStack, BufferBuilder buffer, EffectRenderContext context) {
+    public void renderParticle(PoseStack poseStack, MultiBufferSource buffers, EffectRenderContext context) {
         float red = ((color >> 16) & 0xFF) / 255f;
         float green = ((color >> 8) & 0xFF) / 255f;
         float blue = (color & 0xFF) / 255f;
 
+        VertexConsumer buffer = buffers.getBuffer(RenderTypes.debugQuads());
         poseStack.pushPose();
         poseStack.translate(posX, posY, posZ);
         pipeShape.forAllBoxes((x1, y1, z1, x2, y2, z2) -> {
@@ -258,37 +236,4 @@ public class GTOverheatParticle extends GTBloomParticle {
         });
         poseStack.popPose();
     }
-
-    private static final IRenderSetup NO_BLOOM_SETUP = new IRenderSetup() {
-
-        @Override
-        @OnlyIn(Dist.CLIENT)
-        public BufferBuilder preDraw() {
-            RenderStateShard.TRANSLUCENT_TRANSPARENCY.setupRenderState();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-
-            return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        }
-
-        @Override
-        @OnlyIn(Dist.CLIENT)
-        public void postDraw(BufferBuilder buffer) {
-            IRenderSetup.super.postDraw(buffer);
-            RenderStateShard.TRANSLUCENT_TRANSPARENCY.clearRenderState();
-        }
-    };
-
-    private static final IRenderSetup BLOOM_SETUP = new IRenderSetup() {
-
-        @Override
-        @OnlyIn(Dist.CLIENT)
-        public BufferBuilder preDraw() {
-            RenderSystem.disableBlend();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            RenderSystem.setShaderColor(1, 1, 1, 1);
-
-            return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        }
-    };
 }

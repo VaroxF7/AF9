@@ -1,124 +1,64 @@
 package com.gregtechceu.gtceu.client.util.quad.transformers;
 
-import net.minecraft.client.renderer.FaceInfo;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import com.gregtechceu.gtceu.core.util.extensions.BakedQuadExt;
+
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.client.model.IQuadTransformer;
-import net.neoforged.neoforge.client.model.QuadTransformers;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.client.model.quad.MutableQuad;
 
-import java.lang.reflect.Array;
-
+/** Changed copies of baked quads. All of them keep GregTech's quad tags ({@link BakedQuadExt}). */
 public final class GTQuadTransformers {
 
-    public static IQuadTransformer offset(float by) {
-        return offset(by, by, by);
-    }
-
-    public static IQuadTransformer offset(float xOffset, float yOffset, float zOffset) {
-        if (xOffset == 0.0f && yOffset == 0.0f && zOffset == 0.0f) return QuadTransformers.empty();
-
-        return quad -> {
-            int[] vertices = quad.getVertices();
-            Direction direction = quad.getDirection();
-            FaceInfo faceInfo = FaceInfo.fromFacing(direction);
-
-            for (int i = 0; i < 4; i++) {
-                FaceInfo.VertexInfo normal = faceInfo.getVertexInfo(i);
-                int xNormal = Direction.from3DDataValue(normal.xFace).getStepX();
-                int yNormal = Direction.from3DDataValue(normal.yFace).getStepY();
-                int zNormal = Direction.from3DDataValue(normal.zFace).getStepZ();
-
-                int offset = i * IQuadTransformer.STRIDE + IQuadTransformer.POSITION;
-                float x = Float.intBitsToFloat(vertices[offset]);
-                float y = Float.intBitsToFloat(vertices[offset + 1]);
-                float z = Float.intBitsToFloat(vertices[offset + 2]);
-
-                x += xOffset * xNormal;
-                y += yOffset * yNormal;
-                z += zOffset * zNormal;
-
-                vertices[offset] = Float.floatToRawIntBits(x);
-                vertices[offset + 1] = Float.floatToRawIntBits(y);
-                vertices[offset + 2] = Float.floatToRawIntBits(z);
-            }
-        };
-    }
-
+    /** Swaps the texture, keeping the part of it that is shown. */
     public static BakedQuad setSprite(BakedQuad quad, TextureAtlasSprite sprite) {
-        TextureAtlasSprite oldSprite = quad.materialInfo().sprite();
-        int[] vertices = quad.getVertices().clone();
-
-        for (int i = 0; i < 4; i++) {
-            int offset = i * IQuadTransformer.STRIDE + IQuadTransformer.UV0;
-            float u = Float.intBitsToFloat(vertices[offset]);
-            float v = Float.intBitsToFloat(vertices[offset + 1]);
-
-            u = sprite.getU(oldSprite.getUOffset(u));
-            v = sprite.getV(oldSprite.getVOffset(v));
-
-            vertices[offset] = Float.floatToRawIntBits(u);
-            vertices[offset + 1] = Float.floatToRawIntBits(v);
-        }
-        return new BakedQuad(vertices, quad.materialInfo().tintIndex(), quad.direction(),
-                sprite, quad.isShade(), quad.hasAmbientOcclusion())
-                .gtceu$setTextureKey(quad.gtceu$getTextureKey())
-                .gtceu$setFaceLayer(quad.gtceu$getFaceLayer());
+        MutableQuad mutable = new MutableQuad().setFrom(quad);
+        mutable.setSpriteAndMoveUv(new Material.Baked(sprite, false));
+        return BakedQuadExt.copyTags(quad, mutable.toBakedQuad());
     }
 
+    /** Multiplies the vertex colours by {@code argbColor}. */
     public static BakedQuad setColor(BakedQuad quad, int argbColor, boolean clearTintIndex) {
-        int[] vertices = quad.getVertices().clone();
-        BakedQuad copy = new BakedQuad(vertices, clearTintIndex ? -1 : quad.materialInfo().tintIndex(), quad.direction(),
-                quad.materialInfo().sprite(), quad.isShade(), quad.hasAmbientOcclusion())
-                .gtceu$setTextureKey(quad.gtceu$getTextureKey())
-                .gtceu$setFaceLayer(quad.gtceu$getFaceLayer());
-
-        QuadTransformers.applyingColor(argbColor).processInPlace(copy);
-        return copy;
-    }
-
-    public static IQuadTransformer derotate() {
-        return quad -> {
-            int[] vertices = quad.getVertices();
-
-            int start = 0;
-            float minU = Float.MAX_VALUE, minV = Float.MAX_VALUE;
-            int[][] uvs = (int[][]) Array.newInstance(int.class, 4, 2);
-
-            for (int i = 0; i < 4; i++) {
-                int offset = i * IQuadTransformer.STRIDE + IQuadTransformer.UV0;
-                System.arraycopy(vertices, offset, uvs[i], 0, 2);
-
-                float u = Float.intBitsToFloat(uvs[i][0]);
-                float v = Float.intBitsToFloat(uvs[i][1]);
-                if (u <= minU && v <= minV) {
-                    minU = Math.min(minU, u);
-                    minV = Math.min(minV, v);
-                    start = i;
-                }
-            }
-            for (int i = 0; i < 4; i++) {
-                int offset = i * IQuadTransformer.STRIDE + IQuadTransformer.UV0;
-                System.arraycopy(uvs[(i + start) % 4], 0, vertices, offset, 2);
-            }
-        };
-    }
-
-    public static BakedQuad copy(BakedQuad quad) {
-        return new BakedQuad(quad.getVertices().clone(), quad.materialInfo().tintIndex(), quad.direction(),
-                quad.materialInfo().sprite(), quad.isShade(), quad.hasAmbientOcclusion())
-                .gtceu$setTextureKey(quad.gtceu$getTextureKey())
-                .gtceu$setFaceLayer(quad.gtceu$getFaceLayer());
-    }
-
-    public static int[] getPackedLights(BakedQuad quad) {
-        int[] vertices = quad.getVertices();
-
-        int[] lights = new int[4];
+        MutableQuad mutable = new MutableQuad().setFrom(quad);
         for (int i = 0; i < 4; i++) {
-            lights[i] = vertices[i * IQuadTransformer.STRIDE + IQuadTransformer.UV2];
+            mutable.setColor(i, ARGB.multiply(mutable.color(i), argbColor));
         }
-        return lights;
+        if (clearTintIndex) {
+            mutable.setTintIndex(-1);
+        }
+        return BakedQuadExt.copyTags(quad, mutable.toBakedQuad());
+    }
+
+    /** Moves the whole quad onto a plane that is parallel to a block face. */
+    public static BakedQuad flattenTo(BakedQuad quad, Direction.Axis axis, float coordinate) {
+        MutableQuad mutable = new MutableQuad().setFrom(quad);
+        for (int i = 0; i < 4; i++) {
+            mutable.setPosition(i,
+                    axis == Direction.Axis.X ? coordinate : mutable.x(i),
+                    axis == Direction.Axis.Y ? coordinate : mutable.y(i),
+                    axis == Direction.Axis.Z ? coordinate : mutable.z(i));
+        }
+        return BakedQuadExt.copyTags(quad, mutable.toBakedQuad());
+    }
+
+    /**
+     * Pushes every corner of the quad into {@code bounds}. The texture is cut, not squeezed, wherever the quad gets
+     * smaller inside its own plane.
+     */
+    public static BakedQuad clampTo(BakedQuad quad, AABB bounds) {
+        MutableQuad mutable = new MutableQuad().setFrom(quad);
+        QuadUvMapping uvs = QuadUvMapping.of(mutable);
+        for (int i = 0; i < 4; i++) {
+            float x = Math.clamp(mutable.x(i), (float) bounds.minX, (float) bounds.maxX);
+            float y = Math.clamp(mutable.y(i), (float) bounds.minY, (float) bounds.maxY);
+            float z = Math.clamp(mutable.z(i), (float) bounds.minZ, (float) bounds.maxZ);
+            mutable.setPosition(i, x, y, z);
+        }
+        uvs.apply(mutable);
+        return BakedQuadExt.copyTags(quad, mutable.toBakedQuad());
     }
 
     private GTQuadTransformers() {}

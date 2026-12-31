@@ -4,21 +4,20 @@ import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.client.model.machine.MachineModelLoader;
 import com.gregtechceu.gtceu.client.model.machine.variant.MultiVariantModel;
 
-import net.minecraft.client.resources.model.UnbakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
-import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
+import net.neoforged.neoforge.client.model.StandardModelParameters;
+import net.neoforged.neoforge.client.model.UnbakedModelLoader;
 
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-public class PipeModelLoader implements IGeometryLoader<UnbakedPipeModel> {
+public class PipeModelLoader implements UnbakedModelLoader<UnbakedPipeModel> {
 
     public static final PipeModelLoader INSTANCE = new PipeModelLoader();
     public static final Identifier ID = GTCEu.id("pipe");
@@ -26,10 +25,9 @@ public class PipeModelLoader implements IGeometryLoader<UnbakedPipeModel> {
     public static final Set<String> CENTER_KEYS = Set.of(PRIMARY_CENTER_KEY, "core", "null", "none");
 
     @Override
-    public @Nullable UnbakedPipeModel read(JsonObject json,
-                                           JsonDeserializationContext context) throws JsonParseException {
+    public UnbakedPipeModel read(JsonObject json, JsonDeserializationContext context) throws JsonParseException {
         // load the inner models
-        final Map<Direction, UnbakedModel> parts = new HashMap<>();
+        final Map<Direction, MultiVariantModel> parts = new HashMap<>();
         if (json.has("parts")) {
             JsonObject variantsJson = GsonHelper.getAsJsonObject(json, "parts");
             for (Map.Entry<String, JsonElement> entry : variantsJson.entrySet()) {
@@ -45,7 +43,7 @@ public class PipeModelLoader implements IGeometryLoader<UnbakedPipeModel> {
             }
         }
         // and the restrictors
-        final Map<Direction, UnbakedModel> restrictors = new HashMap<>();
+        final Map<Direction, MultiVariantModel> restrictors = new HashMap<>();
         if (json.has("restrictors")) {
             JsonObject variantsJson = GsonHelper.getAsJsonObject(json, "restrictors");
             for (Map.Entry<String, JsonElement> entry : variantsJson.entrySet()) {
@@ -57,6 +55,6 @@ public class PipeModelLoader implements IGeometryLoader<UnbakedPipeModel> {
             }
         }
 
-        return new UnbakedPipeModel(parts, restrictors);
+        return new UnbakedPipeModel(StandardModelParameters.parse(json, context), parts, restrictors);
     }
 }

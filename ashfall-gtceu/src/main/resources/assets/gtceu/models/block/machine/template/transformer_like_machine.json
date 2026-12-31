@@ -50,8 +50,8 @@
       }
     },
     {
-      "neoforge_data": { "block_light": 15, "sky_light": 15 },
-      "shade": false,
+      "neoforge_data": { "light_emission": 15 },
+      "shade_direction_override": "up",
       "from": [0, 0, 0],
       "to": [16, 16, 16],
       "faces": {
@@ -60,8 +60,8 @@
       }
     },
     {
-      "neoforge_data": { "block_light": 15, "sky_light": 15 },
-      "shade": false,
+      "neoforge_data": { "light_emission": 15 },
+      "shade_direction_override": "up",
       "from": [0, 0, 0],
       "to": [16, 16, 16],
       "faces": {
@@ -70,8 +70,8 @@
       }
     },
     {
-      "neoforge_data": { "block_light": 15, "sky_light": 15 },
-      "shade": false,
+      "neoforge_data": { "light_emission": 15 },
+      "shade_direction_override": "up",
       "from": [0, 0, 0],
       "to": [16, 16, 16],
       "faces": {

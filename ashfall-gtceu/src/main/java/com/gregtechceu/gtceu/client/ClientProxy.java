@@ -146,11 +146,8 @@ public class ClientProxy {
     }
 
     @SubscribeEvent
-    public static void registerModelLoaders(ModelEvent.RegisterGeometryLoaders event) {
-        event.register(MachineModelLoader.ID, MachineModelLoader.INSTANCE);
-        event.register(PipeModelLoader.ID, PipeModelLoader.INSTANCE);
-        event.register(GTCEu.id("facade"), FacadeUnbakedModel.Loader.INSTANCE);
-        event.register(CustomItemRendererWrapperModel.ID, CustomItemRendererWrapperModel.Loader.INSTANCE);
+    public static void registerModelTypes(RegisterEvent event) {
+        event.register(ClientRegistries.UNBAKED_MODEL_LOADER, helper -> {});
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

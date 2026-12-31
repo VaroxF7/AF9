@@ -1,25 +1,25 @@
 package com.gregtechceu.gtceu.client.particle;
 
 import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.client.renderer.buffer.SubmitBufferSource;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
-import org.jetbrains.annotations.Nullable;
+import com.mojang.blaze3d.vertex.PoseStack;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Queue;
 
 /**
  * Singleton class responsible for managing, updating and rendering {@link GTParticle} instances.
@@ -28,9 +28,9 @@ public final class GTParticleManager {
 
     public static final GTParticleManager INSTANCE = new GTParticleManager();
 
-    private final Map<@Nullable IRenderSetup, Queue<GTParticle>> depthEnabledParticles = new Object2ObjectLinkedOpenHashMap<>();
-    private final Map<@Nullable IRenderSetup, Queue<GTParticle>> depthDisabledParticles = new Object2ObjectLinkedOpenHashMap<>();
+    private static final int MAX_PARTICLES = 6000;
 
+    private final Queue<GTParticle> particles = new ArrayDeque<>();
     private final List<GTParticle> newParticleQueue = new ArrayList<>();
 
     private GTParticleManager() {}
@@ -40,140 +40,64 @@ public final class GTParticleManager {
     }
 
     public void updateEffects() {
-        if (!this.depthEnabledParticles.isEmpty()) {
-            updateQueue(this.depthEnabledParticles);
-        }
-        if (!this.depthDisabledParticles.isEmpty()) {
-            updateQueue(this.depthDisabledParticles);
-        }
-
-        if (!newParticleQueue.isEmpty()) {
-            for (GTParticle particle : newParticleQueue) {
-                var queue = particle.shouldDisableDepth() ? this.depthDisabledParticles : this.depthEnabledParticles;
-
-                Queue<GTParticle> particles = queue.computeIfAbsent(particle.getRenderSetup(),
-                        setup -> new ArrayDeque<>());
-
-                if (particles.size() > 6000) {
-                    particles.remove().setExpired();
+        Iterator<GTParticle> iterator = particles.iterator();
+        while (iterator.hasNext()) {
+            GTParticle particle = iterator.next();
+            if (particle.isAlive()) {
+                try {
+                    particle.onUpdate();
+                } catch (RuntimeException exception) {
+                    GTCEu.LOGGER.error("Particle update error: {}", particle, exception);
+                    particle.setExpired();
                 }
-                particles.add(particle);
+                if (particle.isAlive()) continue;
             }
-
-            newParticleQueue.clear();
+            iterator.remove();
         }
-    }
 
-    private void updateQueue(Map<@Nullable IRenderSetup, Queue<GTParticle>> renderQueue) {
-        Iterator<Queue<GTParticle>> it = renderQueue.values().iterator();
-        while (it.hasNext()) {
-            Queue<GTParticle> particlesForSetup = it.next();
-
-            Iterator<GTParticle> particles = particlesForSetup.iterator();
-            while (particles.hasNext()) {
-                GTParticle particle = particles.next();
-
-                if (particle.isAlive()) {
-                    try {
-                        particle.onUpdate();
-                    } catch (RuntimeException exception) {
-                        GTCEu.LOGGER.error("Particle update error: {}", particle, exception);
-                        particle.setExpired();
-                    }
-                    if (particle.isAlive()) continue;
-                }
-
-                particles.remove();
+        for (GTParticle particle : newParticleQueue) {
+            if (particles.size() >= MAX_PARTICLES) {
+                particles.remove().setExpired();
             }
-
-            if (particlesForSetup.isEmpty()) {
-                it.remove();
-            }
+            particles.add(particle);
         }
+        newParticleQueue.clear();
     }
 
     public void clearAllEffects(boolean cleanNewQueue) {
         if (cleanNewQueue) {
-            for (GTParticle particle : this.newParticleQueue) {
-                particle.setExpired();
-            }
-            this.newParticleQueue.clear();
+            newParticleQueue.forEach(GTParticle::setExpired);
+            newParticleQueue.clear();
         }
-        for (Queue<GTParticle> particles : this.depthEnabledParticles.values()) {
-            for (GTParticle particle : particles) {
-                particle.setExpired();
-            }
-        }
-        for (Queue<GTParticle> particles : this.depthDisabledParticles.values()) {
-            for (GTParticle particle : particles) {
-                particle.setExpired();
-            }
-        }
-        this.depthEnabledParticles.clear();
-        this.depthDisabledParticles.clear();
+        particles.forEach(GTParticle::setExpired);
+        particles.clear();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public void renderParticles(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        if (this.depthEnabledParticles.isEmpty() && this.depthDisabledParticles.isEmpty()) return;
+    public void renderParticles(SubmitCustomGeometryEvent event) {
+        if (particles.isEmpty()) return;
 
-        Camera camera = event.getCamera();
+        var camera = event.getLevelRenderState().cameraRenderState;
+        Vec3 cameraPos = camera.pos;
+        float partialTicks = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        EffectRenderContext context = new EffectRenderContext(cameraPos, camera.cullFrustum, partialTicks);
 
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
-        poseStack.translate(-camera.position().x, -camera.position().y, -camera.position().z);
-
-        EffectRenderContext instance = EffectRenderContext.getInstance()
-                .update(camera, event.getFrustum(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
-
-        if (!this.depthDisabledParticles.isEmpty()) {
-            RenderSystem.depthMask(false);
-            renderParticlesInLayer(poseStack, this.depthDisabledParticles, instance);
-            RenderSystem.depthMask(true);
-        }
-        renderParticlesInLayer(poseStack, this.depthEnabledParticles, instance);
-
-        poseStack.popPose();
-    }
-
-    private static void renderParticlesInLayer(PoseStack poseStack,
-                                               Map<@Nullable IRenderSetup, Queue<GTParticle>> renderQueue,
-                                               EffectRenderContext context) {
-        for (var entry : renderQueue.entrySet()) {
-            Queue<GTParticle> particles = entry.getValue();
-            if (particles.isEmpty()) continue;
-
-            IRenderSetup handler = entry.getKey();
-            boolean initialized = false;
-            BufferBuilder buffer = null;
-
+        poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
+        try (SubmitBufferSource buffers = new SubmitBufferSource(event.getSubmitNodeCollector())) {
             for (GTParticle particle : particles) {
-                if (!particle.shouldRender(context)) {
-                    continue;
-                }
                 try {
-                    if (!initialized) {
-                        initialized = true;
-                        if (handler != null) {
-                            buffer = handler.preDraw();
-                        }
-                        if (buffer == null) {
-                            buffer = Tesselator.getInstance()
-                                    .begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-                        }
+                    if (particle.shouldRender(context)) {
+                        particle.renderParticle(poseStack, buffers, context);
                     }
-                    particle.renderParticle(poseStack, buffer, context);
-
-                } catch (Throwable throwable) {
-                    GTCEu.LOGGER.error("Particle render error: {}", particle, throwable);
+                } catch (RuntimeException exception) {
+                    GTCEu.LOGGER.error("Particle render error: {}", particle, exception);
                     particle.setExpired();
                 }
             }
-            if (initialized && handler != null) {
-                handler.postDraw(buffer);
-            }
         }
+        poseStack.popPose();
     }
 
     @SubscribeEvent
@@ -182,7 +106,7 @@ public final class GTParticleManager {
             return;
         }
         if (Minecraft.getInstance().level != null) {
-            INSTANCE.updateEffects();
+            updateEffects();
         }
     }
 
@@ -202,21 +126,5 @@ public final class GTParticleManager {
         if (event.getPlayer() != null) {
             this.clearAllEffects(true);
         }
-    }
-
-    @SubscribeEvent
-    public void debugOverlay(CustomizeGuiOverlayEvent.DebugText event) {
-        List<String> gameInfo = event.getLeft();
-        if (gameInfo.size() >= 5) {
-            String countStatsLine = gameInfo.get(4);
-            countStatsLine += ". " + ChatFormatting.GOLD +
-                    "P-BACK: " + count(this.depthEnabledParticles) +
-                    " P-FRONT: " + count(this.depthDisabledParticles);
-            gameInfo.set(4, countStatsLine);
-        }
-    }
-
-    private static int count(Map<@Nullable IRenderSetup, Queue<GTParticle>> renderQueue) {
-        return renderQueue.values().stream().mapToInt(Queue::size).sum();
     }
 }

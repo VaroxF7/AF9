@@ -1,6 +1,7 @@
 package com.gregtechceu.gtceu.core.mixins.client;
 
 import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.client.util.ModelEventHelper;
 import com.gregtechceu.gtceu.data.pack.event.RegisterDynamicResourcesEvent;
 
 import net.minecraft.client.resources.model.ModelManager;
@@ -22,6 +23,7 @@ public abstract class ModelManagerMixin {
     private void gtceu$loadDynamicModels(PreparableReloadListener.SharedState currentReload, Executor taskExecutor,
                                          PreparableReloadListener.PreparationBarrier preparationBarrier,
                                          Executor reloadExecutor, CallbackInfoReturnable<CompletableFuture<Void>> cir) {
+        ModelEventHelper.onReloadStarted();
         if (ModLoader.hasErrors()) {
             GTCEu.LOGGER.warn("GregTech Model loading CANCELLED because loading errors have been encountered");
             return;

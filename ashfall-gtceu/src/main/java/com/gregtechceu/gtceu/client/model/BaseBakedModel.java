@@ -1,48 +1,15 @@
 package com.gregtechceu.gtceu.client.model;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.model.IDynamicBakedModel;
+import com.gregtechceu.gtceu.client.util.RenderUtil;
 
-public abstract class BaseBakedModel implements IDynamicBakedModel {
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+
+public abstract class BaseBakedModel implements BakedModel {
 
     public BaseBakedModel() {}
 
     @Override
-    public boolean useAmbientOcclusion() {
-        return true;
-    }
-
-    @Override
-    public boolean isGui3d() {
-        return true;
-    }
-
-    @Override
-    public boolean usesBlockLight() {
-        return true;
-    }
-
-    @Override
-    public boolean isCustomRenderer() {
-        return false;
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public ItemOverrides getOverrides() {
-        return ItemOverrides.EMPTY;
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
     public TextureAtlasSprite getParticleIcon() {
-        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(MissingTextureAtlasSprite.getLocation());
+        return RenderUtil.getMissingBlockSprite();
     }
 }

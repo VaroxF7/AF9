@@ -45,7 +45,7 @@ public class RegistrateItemModelProvider extends ItemModelProvider implements Re
             if (!location.getPath().startsWith("item/")) continue;
             Identifier id = location.withPath(p -> p.substring("item/".length()));
             BuiltInRegistries.ITEM.getOptional(id).ifPresent(item -> futures.add(DataProvider.saveStable(cache,
-                    ItemDefinitions.of(model, ItemModelHandlers.hasColor(item)), paths.json(id))));
+                    ItemDefinitions.of(ItemModelHandlers.getModelType(item), model, ItemModelHandlers.hasColor(item)), paths.json(id))));
         }
         return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
     }

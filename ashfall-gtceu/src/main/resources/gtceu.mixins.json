@@ -16,17 +16,13 @@
         "client.BlockElementFaceMixin",
         "client.ClientLevelAccessor",
         "client.FaceBakeryMixin",
-        "client.GuiGraphicsAccessor",
         "client.GuiGraphicsMixin",
         "client.ItemEntityMixin",
-        "client.LevelRendererMixin",
         "client.LocalPlayerMixin",
         "client.MinecraftAccessor",
-        "client.ModelBakerImplMixin",
         "client.ModelManagerMixin",
         "client.MultiPlayerGameModeMixin",
         "client.PlayerSkinAccessor",
-        "client.TextureAtlasMixin",
         "dev.client.KeyboardHandlerMixin"
     ],
     "mixins": [

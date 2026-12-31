@@ -45,11 +45,11 @@
       "faces": { "south": { "uv": [0, 0, 16, 16], "texture": "#overlay_pump", "cullface": "south", "gtceu:face_layer": "machine_face" } }
     },
     {
-      "neoforge_data": { "block_light": 15, "sky_light": 15 },
-      "shade": false,
+      "neoforge_data": { "light_emission": 15 },
+      "shade_direction_override": "up",
       "from": [0, 0, 0],
       "to": [16, 16, 16],
-      "faces": { "up": { "uv": [0, 0, 16, 16], "texture": "#overlay_screen_emissive", "cullface": "up", "tintindex": -101, "gtceu:face_layer": "emissive" } }
+      "faces": { "up": { "uv": [0, 0, 16, 16], "texture": "#overlay_screen_emissive", "cullface": "up", "tintindex": 0, "gtceu:face_layer": "emissive" } }
     }
   ]
 }

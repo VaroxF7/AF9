@@ -38,20 +38,12 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
-public class MachineModelLoader implements IGeometryLoader<UnbakedMachineModel> {
+public class MachineModelLoader implements UnbakedModelLoader<UnbakedMachineModel> {
 
     public static final MachineModelLoader INSTANCE = new MachineModelLoader();
     public static final Identifier ID = GTCEu.id("machine");
+    /** Reads the variants and multipart selectors inside of machine and pipe models. */
     public static final Gson GSON = new GsonBuilder()
-            .registerTypeAdapter(BlockModel.class, new ExtendedBlockModelDeserializer())
-            .registerTypeAdapter(CuboidModelElement.class, new CuboidModelElement.Deserializer())
-            .registerTypeAdapter(CuboidFace.class, new CuboidFace.Deserializer())
-            .registerTypeAdapter(BlockFaceUV.class, new BlockFaceUV.Deserializer())
-            .registerTypeAdapter(ItemTransform.class, new ItemTransform.Deserializer())
-            .registerTypeAdapter(ItemTransforms.class, new ItemTransforms.Deserializer())
-            .registerTypeAdapter(ItemOverride.class, new ItemOverride.Deserializer())
-            .registerTypeAdapter(Transformation.class, new TransformationHelper.Deserializer())
-
             .registerTypeAdapter(MultiVariantModel.class, new MultiVariantModel.Deserializer())
             .registerTypeAdapter(VariantState.class, new VariantState.Deserializer())
             .registerTypeAdapter(MultiPartSelector.class, new MultiPartSelector.Deserializer())
@@ -60,20 +52,19 @@ public class MachineModelLoader implements IGeometryLoader<UnbakedMachineModel> 
 
     private static final Splitter COMMA_SPLITTER = Splitter.on(',');
     private static final Splitter EQUAL_SPLITTER = Splitter.on('=').limit(2);
-    public static final UnbakedModel MISSING_MARKER = new BasicUnbakedModel();
 
     private MachineModelLoader() {}
 
     @SuppressWarnings("NullableProblems")
     @Override
-    public @Nullable UnbakedMachineModel read(JsonObject json,
+    public UnbakedMachineModel read(JsonObject json,
                                               JsonDeserializationContext context) throws JsonParseException {
         Identifier machineId = Identifier.parse(GsonHelper.getAsString(json, "machine"));
         MachineDefinition definition = GTRegistries.MACHINES.getValue(machineId);
-        if (definition == null) return null;
+        if (definition == null) throw new JsonParseException("Unknown machine " + machineId);
 
         // load the inner models
-        final Map<String, UnbakedModel> variants = new HashMap<>();
+        final Map<String, MultiVariantModel> variants = new HashMap<>();
         if (json.has("variants")) {
             JsonObject variantsJson = GsonHelper.getAsJsonObject(json, "variants");
             for (Map.Entry<String, JsonElement> entry : variantsJson.entrySet()) {
@@ -87,7 +78,7 @@ public class MachineModelLoader implements IGeometryLoader<UnbakedMachineModel> 
         } else {
             multiPart = null;
         }
-        if (variants.isEmpty() && (multiPart == null || multiPart.getModels().isEmpty())) {
+        if (variants.isEmpty() && (multiPart == null || multiPart.selectors().isEmpty())) {
             throw new JsonParseException("Model for machine %s doesn't have 'variants' or 'multipart' defined"
                     .formatted(machineId));
         }
@@ -95,44 +86,35 @@ public class MachineModelLoader implements IGeometryLoader<UnbakedMachineModel> 
         // resolve the state -> variant map
         StateDefinition<MachineDefinition, MachineRenderState> stateDefinition = definition.getStateDefinition();
         ImmutableList<MachineRenderState> possibleStates = stateDefinition.getPossibleStates();
-        Map<MachineRenderState, UnbakedModel> statesToModels = new IdentityHashMap<>();
-        if (multiPart != null) {
-            possibleStates.forEach((state) -> statesToModels.put(state, multiPart));
-        }
 
-        Map<ModelResourceLocation, MachineRenderState> modelsToStates = new HashMap<>();
-        possibleStates.forEach((state) -> {
-            modelsToStates.put(stateToModelLocation(machineId, state), state);
+        // states with a null model get the missing model
+        Map<MachineRenderState, MultiVariantModel> statesToModels = new IdentityHashMap<>();
+        variants.forEach((key, curModel) -> {
+            try {
+                possibleStates.stream().filter(predicate(stateDefinition, key)).forEach((state) -> {
+                    MultiVariantModel prevModel = statesToModels.put(state, curModel);
+                    if (prevModel != null) {
+                        statesToModels.put(state, null);
+                        throw new IllegalStateException(
+                                "Overlapping definition with: " + variants.entrySet().stream()
+                                        .filter((entry) -> entry.getValue() == prevModel)
+                                        .findFirst()
+                                        .map(Map.Entry::getKey)
+                                        .orElse("Invalid key? This shouldn't happen"));
+                    }
+                });
+            } catch (Exception e) {
+                LOGGER.warn("Exception loading model for machine: '{}' for variant: '{}'", machineId, key, e);
+            }
         });
-
-        try {
-            variants.forEach((key, curModel) -> {
-                try {
-                    possibleStates.stream().filter(predicate(stateDefinition, key)).forEach((state) -> {
-                        UnbakedModel prevModel = statesToModels.put(state, curModel);
-                        if (prevModel != null && prevModel != multiPart) {
-                            statesToModels.put(state, MISSING_MARKER);
-                            throw new IllegalStateException(
-                                    "Overlapping definition with: " + variants.entrySet().stream()
-                                            .filter((entry) -> entry.getValue() == prevModel)
-                                            .findFirst()
-                                            .map(Map.Entry::getKey)
-                                            .orElse("Invalid key? This shouldn't happen"));
-                        }
-                    });
-                } catch (Exception e) {
-                    LOGGER.warn("Exception loading model for machine: '{}' for variant: '{}': {}", machineId, key, e);
-                }
-            });
-        } finally {
-            modelsToStates.forEach((modelLoc, state) -> {
-                UnbakedModel unbaked = statesToModels.get(state);
-                if (unbaked == null) {
+        if (multiPart == null) {
+            for (MachineRenderState state : possibleStates) {
+                if (statesToModels.get(state) == null) {
                     LOGGER.warn("Exception loading model for machine: '{}' missing model for variant: '{}'", machineId,
-                            modelLoc);
-                    statesToModels.put(state, MISSING_MARKER);
+                            state);
+                    statesToModels.put(state, null);
                 }
-            });
+            }
         }
 
         // load dynamic renders
@@ -164,28 +146,8 @@ public class MachineModelLoader implements IGeometryLoader<UnbakedMachineModel> 
             }
         }
 
-        return new UnbakedMachineModel(definition, statesToModels, multiPart, dynamicRenders,
+        return new UnbakedMachineModel(StandardModelParameters.parse(json, context), definition, statesToModels, multiPart, dynamicRenders,
                 replaceableTextures, textureOverrides);
-    }
-
-    protected static void resolveStateModels(UnbakedMachineModel model,
-                                             Function<Identifier, UnbakedModel> resolver) {
-        UnbakedModel missingModel = resolver.apply(ModelBakery.MISSING_MODEL_LOCATION);
-
-        final MultiPartUnbakedModel multiPart = model.getMultiPart();
-        if (multiPart != null) {
-            multiPart.resolveParents(resolver);
-        }
-        Map<MachineRenderState, UnbakedModel> modelsCopy = new IdentityHashMap<>(model.getModels());
-        modelsCopy.forEach((state, variant) -> {
-            if (variant == null || variant == MISSING_MARKER) {
-                // replace null & markers with the actual missing model
-                model.getModels().put(state, missingModel);
-            } else {
-                variant.resolveParents(resolver);
-                model.getModels().put(state, variant);
-            }
-        });
     }
 
     private static Predicate<MachineRenderState> predicate(StateDefinition<MachineDefinition, MachineRenderState> container,
@@ -231,17 +193,13 @@ public class MachineModelLoader implements IGeometryLoader<UnbakedMachineModel> 
         return property.getValue(value).orElse(null);
     }
 
-    public static ModelResourceLocation stateToModelLocation(Identifier location, MachineRenderState state) {
-        return new ModelResourceLocation(location, BlockModelShaper.statePropertiesToString(state.getValues()));
-    }
-
     public static Either<Identifier, UnbakedModel> parseVariant(JsonElement value,
                                                                       JsonDeserializationContext context) throws JsonParseException {
         if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
             String modelName = value.getAsString();
             return Either.left(Identifier.parse(modelName));
         } else {
-            return Either.right(context.deserialize(value, BlockModel.class));
+            return Either.right(CuboidModel.GSON.fromJson(value, UnbakedModel.class));
         }
     }
 }

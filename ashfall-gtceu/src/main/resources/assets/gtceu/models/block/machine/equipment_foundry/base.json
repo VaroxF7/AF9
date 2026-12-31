@@ -1,6 +1,5 @@
 {
   "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout",
   "textures": {
     "down": "gtceu:block/equipment_foundry/bottom",
     "up": "gtceu:block/equipment_foundry/top",
@@ -28,14 +27,14 @@
     {
       "from": [0, 0, 0],
       "to": [16, 16, 16],
-      "shade": false,
-      "neoforge_data": { "block_light": 15, "sky_light": 15 },
+      "shade_direction_override": "up",
+      "neoforge_data": { "light_emission": 15 },
       "faces": {
         "up": {
           "uv": [0, 0, 16, 16],
           "texture": "#top_emissive",
           "cullface": "up",
-          "tintindex": -101,
+          "tintindex": 0,
           "gtceu:face_layer": "emissive"
         }
       }

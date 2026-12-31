@@ -17,7 +17,6 @@ import net.minecraft.world.level.material.FluidState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import org.jetbrains.annotations.ApiStatus;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -27,17 +26,23 @@ import java.util.Map;
 /**
  * The baked quads of all visible blocks and fluids of a schema.
  */
-@ApiStatus.Internal
 public final class SchemaMesh {
 
     private final Map<ChunkSectionLayer, List<Quad>> quads = new EnumMap<>(ChunkSectionLayer.class);
     private final List<BlockEntity> blockEntities = new ArrayList<>();
 
     public static SchemaMesh build(RenderLevel level, Iterable<BlockPos> positions) {
+        return build(level, positions, true);
+    }
+
+    /**
+     * @param cull whether to leave out the sides that are hidden by other blocks
+     */
+    public static SchemaMesh build(RenderLevel level, Iterable<BlockPos> positions, boolean cull) {
         SchemaMesh mesh = new SchemaMesh();
         Minecraft mc = Minecraft.getInstance();
         BlockStateModelSet models = mc.getModelManager().getBlockStateModelSet();
-        ModelBlockRenderer blockRenderer = new ModelBlockRenderer(mc.options.ambientOcclusion().get(), true,
+        ModelBlockRenderer blockRenderer = new ModelBlockRenderer(mc.options.ambientOcclusion().get(), cull,
                 mc.getBlockColors());
         FluidRenderer fluidRenderer = new FluidRenderer(mc.getModelManager().getFluidStateModelSet());
         BlockQuadOutput output = (x, y, z, quad, instance) -> mesh.add(quad.materialInfo().layer(), x, y, z, quad,
@@ -83,11 +88,23 @@ public final class SchemaMesh {
     }
 
     public void render(ChunkSectionLayer layer, PoseStack.Pose basePose, VertexConsumer buffer) {
+        render(layer, basePose, buffer, 1);
+    }
+
+    /**
+     * @param scale the size of each block, they stay centered in their position
+     */
+    public void render(ChunkSectionLayer layer, PoseStack.Pose basePose, VertexConsumer buffer, float scale) {
         PoseStack poseStack = new PoseStack();
         poseStack.last().set(basePose);
         for (Quad quad : this.quads.getOrDefault(layer, List.of())) {
             poseStack.pushPose();
             poseStack.translate(quad.x, quad.y, quad.z);
+            if (scale != 1) {
+                poseStack.translate(0.5f, 0.5f, 0.5f);
+                poseStack.scale(scale, scale, scale);
+                poseStack.translate(-0.5f, -0.5f, -0.5f);
+            }
             buffer.putBakedQuad(poseStack.last(), quad.quad, quad.instance);
             poseStack.popPose();
         }

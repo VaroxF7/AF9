@@ -25,6 +25,11 @@ public interface IBlockEntityRendererBakedModel<T extends BlockEntity> extends B
     void render(T blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                 int packedLight, int packedOverlay);
 
+    /** Whether {@link #renderByItem} draws anything. */
+    default boolean rendersItem() {
+        return false;
+    }
+
     default void renderByItem(ItemStack stack, ItemDisplayContext displayContext,
                               PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {}
 

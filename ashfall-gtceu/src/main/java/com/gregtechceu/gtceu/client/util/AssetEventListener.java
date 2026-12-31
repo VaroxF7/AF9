@@ -1,48 +1,10 @@
 package com.gregtechceu.gtceu.client.util;
 
-import com.gregtechceu.gtceu.client.model.BakedModel;
-import net.minecraft.client.resources.model.ModelBakery;
-import net.minecraft.client.resources.model.ModelResourceLocation;
-import net.minecraft.client.resources.model.UnbakedModel;
-import net.neoforged.bus.api.Event;
-import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 
-import org.jetbrains.annotations.Nullable;
-
+/** Called whenever the sprites of a texture atlas were (re)loaded. */
 @FunctionalInterface
-public interface AssetEventListener<T extends Event> {
+public interface AssetEventListener {
 
-    void accept(T event);
-
-    default @Nullable Class<T> eventClass() {
-        return null;
-    }
-
-    @FunctionalInterface
-    interface AtlasStitched extends AssetEventListener<TextureAtlasStitchedEvent> {
-
-        @Override
-        @Nullable
-        default Class<TextureAtlasStitchedEvent> eventClass() {
-            return TextureAtlasStitchedEvent.class;
-        }
-    }
-
-    @FunctionalInterface
-    interface BakedModelReplacement {
-
-        BakedModel modifyBakedModel(ModelResourceLocation modelLocation, BakedModel model,
-                                    @Nullable UnbakedModel rootModel, ModelBakery modelBakery);
-    }
-
-    @FunctionalInterface
-    interface RegisterAdditional extends AssetEventListener<ModelEvent.RegisterAdditional> {
-
-        @Override
-        @Nullable
-        default Class<ModelEvent.RegisterAdditional> eventClass() {
-            return ModelEvent.RegisterAdditional.class;
-        }
-    }
+    void accept(TextureAtlas atlas);
 }

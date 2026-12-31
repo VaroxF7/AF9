@@ -6,14 +6,21 @@ import net.minecraft.client.resources.model.cuboid.CuboidFace;
 
 import org.jetbrains.annotations.ApiStatus;
 
+/** The {@link FaceLayer} a model file gives to one face of an element. */
 public interface BlockElementFaceExt {
 
     @ApiStatus.Internal
-    default CuboidFace gtceu$setFaceLayer(FaceLayer layer) {
-        throw new AssertionError("Mixin didn't apply");
+    void gtceu$setFaceLayer(FaceLayer layer);
+
+    @ApiStatus.Internal
+    FaceLayer gtceu$getFaceLayer();
+
+    static FaceLayer getFaceLayer(CuboidFace face) {
+        return ((BlockElementFaceExt) (Object) face).gtceu$getFaceLayer();
     }
 
-    default FaceLayer gtceu$getFaceLayer() {
-        throw new AssertionError("Mixin didn't apply");
+    static CuboidFace setFaceLayer(CuboidFace face, FaceLayer layer) {
+        ((BlockElementFaceExt) (Object) face).gtceu$setFaceLayer(layer);
+        return face;
     }
 }

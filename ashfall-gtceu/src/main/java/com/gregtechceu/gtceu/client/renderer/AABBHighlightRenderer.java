@@ -1,19 +1,13 @@
 package com.gregtechceu.gtceu.client.renderer;
 
-import net.minecraft.client.Camera;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LevelRenderer;
+import com.gregtechceu.gtceu.client.util.RenderBufferHelper;
 import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -32,29 +26,16 @@ public class AABBHighlightRenderer {
 
     private final List<AABBHighlight> highlights = new ObjectArrayList<>();
 
-    public void tick(PoseStack stack, MultiBufferSource.BufferSource bufferSource, Camera camera) {
-        if (GameRenderer.getPositionColorShader() == null || !camera.isInitialized()) return;
-        Vec3 offset = camera.position().reverse();
-
-        RenderSystem.disableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        RenderSystem.disableCull();
-
-        stack.pushPose();
-        stack.translate(offset.x, offset.y, offset.z);
-        VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
-
+    /**
+     * @param stack a pose stack at the origin of the world
+     */
+    public void render(PoseStack stack, MultiBufferSource bufferSource) {
+        if (highlights.isEmpty()) return;
         long time = System.currentTimeMillis();
-        highlights.forEach(h -> h.render(buffer, stack, time));
+        highlights.removeIf(highlight -> highlight.isExpired(time));
 
-        stack.popPose();
-
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        VertexConsumer buffer = GTRenderTypes.colored(bufferSource.getBuffer(GTRenderTypes.seeThroughColor()));
+        highlights.forEach(highlight -> highlight.render(buffer, stack, time));
     }
 
     public void addHighlight(AABBHighlight highlight) {
@@ -65,24 +46,31 @@ public class AABBHighlightRenderer {
                                 long startMillis, long durationMillis, long phaseMillis,
                                 double thickness) {
 
-        public void render(VertexConsumer buffer, PoseStack poseStack, long currentTimeMillis) {
-            if (currentTimeMillis - startMillis >= durationMillis) {
-                this.remove();
-                return;
-            }
-            if (currentTimeMillis < startMillis) return;
-            if ((currentTimeMillis - startMillis) / phaseMillis % 2 == 1) return;
-
-            LevelRenderer.renderLineBox(poseStack, buffer, aabb,
-                    ARGB.red(colorARGB),
-                    ARGB.green(colorARGB),
-                    ARGB.blue(colorARGB),
-                    ARGB.alpha(colorARGB));
+        public boolean isExpired(long currentTimeMillis) {
+            return currentTimeMillis - startMillis >= durationMillis;
         }
 
-        public void remove() {
-            // FIXME CME inbound here!
-            AABBHighlightRenderer.INSTANCE.highlights.remove(this);
+        public void render(VertexConsumer buffer, PoseStack poseStack, long currentTimeMillis) {
+            if (currentTimeMillis < startMillis || isExpired(currentTimeMillis)) return;
+            if ((currentTimeMillis - startMillis) / phaseMillis % 2 == 1) return;
+
+            float red = ARGB.redFloat(colorARGB), green = ARGB.greenFloat(colorARGB);
+            float blue = ARGB.blueFloat(colorARGB), alpha = ARGB.alphaFloat(colorARGB);
+            // the twelve edges of the box
+            for (int i = 0; i < 4; i++) {
+                double x = (i & 1) == 0 ? aabb.minX : aabb.maxX;
+                double y = (i & 1) == 0 ? aabb.minY : aabb.maxY, y2 = (i & 2) == 0 ? aabb.minY : aabb.maxY;
+                double z = (i & 2) == 0 ? aabb.minZ : aabb.maxZ;
+                AABB alongX = new AABB(aabb.minX, y, z, aabb.maxX, y, z);
+                AABB alongY = new AABB(x, aabb.minY, z, x, aabb.maxY, z);
+                AABB alongZ = new AABB(x, y2, aabb.minZ, x, y2, aabb.maxZ);
+                RenderBufferHelper.renderColorCube(poseStack, buffer, alongX.inflate(thickness),
+                        red, green, blue, alpha, false);
+                RenderBufferHelper.renderColorCube(poseStack, buffer, alongY.inflate(thickness),
+                        red, green, blue, alpha, false);
+                RenderBufferHelper.renderColorCube(poseStack, buffer, alongZ.inflate(thickness),
+                        red, green, blue, alpha, false);
+            }
         }
     }
 

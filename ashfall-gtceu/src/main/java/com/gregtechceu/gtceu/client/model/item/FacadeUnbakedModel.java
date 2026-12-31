@@ -1,46 +1,108 @@
 package com.gregtechceu.gtceu.client.model.item;
 
+import com.gregtechceu.gtceu.client.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.GTModelBaking;
+import com.gregtechceu.gtceu.client.model.GTUnbakedGeometry;
 import com.gregtechceu.gtceu.client.renderer.cover.FacadeCoverRenderer;
+import com.gregtechceu.gtceu.common.item.behavior.FacadeItemBehaviour;
 
-import net.minecraft.client.renderer.block.model.BlockModel;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.dispatch.ModelState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.*;
-import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
-import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
-import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvedModel;
+import net.minecraft.client.resources.model.UnbakedGeometry;
+import net.minecraft.client.resources.model.UnbakedModel;
+import net.minecraft.client.resources.model.cuboid.CuboidModel;
+import net.minecraft.client.resources.model.cuboid.ItemTransforms;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.model.AbstractUnbakedModel;
+import net.neoforged.neoforge.client.model.StandardModelParameters;
+import net.neoforged.neoforge.client.model.UnbakedModelLoader;
+import net.neoforged.neoforge.model.data.ModelData;
 
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import org.jetbrains.annotations.NotNull;
+import com.mojang.datafixers.util.Either;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.function.Function;
+import java.util.ArrayList;
+import java.util.List;
 
-public class FacadeUnbakedModel implements IUnbakedGeometry<FacadeUnbakedModel> {
+/** The model of the facade item: a plate with the front of the block that is stored in the stack. */
+public class FacadeUnbakedModel extends AbstractUnbakedModel implements GTUnbakedGeometry {
 
-    private final @NotNull BlockModel defaultModel;
+    private final UnbakedModel defaultModel;
 
-    private FacadeUnbakedModel(@NotNull BlockModel defaultModel) {
+    private FacadeUnbakedModel(StandardModelParameters parameters, UnbakedModel defaultModel) {
+        super(parameters);
         this.defaultModel = defaultModel;
     }
 
     @Override
-    public BakedModel bake(IGeometryBakingContext context, ModelBaker baker,
-                           Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState,
-                           ItemOverrides overrides) {
-        BakedModel bakedParent = defaultModel.bake(baker, defaultModel, spriteGetter, modelState, true);
-        return new FacadeCoverRenderer(bakedParent);
+    public UnbakedGeometry geometry() {
+        return this;
     }
 
     @Override
-    public void resolveParents(Function<Identifier, UnbakedModel> modelGetter,
-                               IGeometryBakingContext context) {
-        defaultModel.resolveParents(modelGetter);
+    public void resolveDependencies(Resolver resolver) {
+        GTModelBaking.resolveDependencies(Either.right(this.defaultModel), resolver);
     }
 
-    public static class Loader implements IGeometryLoader<FacadeUnbakedModel> {
+    @Override
+    public BakedModel bakeDynamic(ResolvedModel model, ModelBaker baker, ModelState modelState) {
+        return new Baked(GTModelBaking.bake(baker, Either.right(this.defaultModel), modelState));
+    }
+
+    private record Baked(BakedModel plate) implements BakedModel {
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand,
+                                        ModelData modelData) {
+            return plate.getQuads(state, side, rand, modelData);
+        }
+
+        @Override
+        public List<BakedQuad> getItemQuads(ItemStack stack) {
+            List<BakedQuad> quads = new ArrayList<>(plate.getItemQuads(stack));
+            BlockState facadeState = FacadeItemBehaviour.getFacadeStateNullable(stack);
+            if (facadeState != null) {
+                quads.addAll(FacadeCoverRenderer.createItemQuads(facadeState));
+            }
+            return quads;
+        }
+
+        @Override
+        public @Nullable Object getItemQuadsKey(ItemStack stack) {
+            return FacadeItemBehaviour.getFacadeStateNullable(stack);
+        }
+
+        @Override
+        public boolean useAmbientOcclusion() {
+            return plate.useAmbientOcclusion();
+        }
+
+        @Override
+        public boolean usesBlockLight() {
+            return plate.usesBlockLight();
+        }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() {
+            return plate.getParticleIcon();
+        }
+
+        @Override
+        public ItemTransforms getTransforms() {
+            return plate.getTransforms();
+        }
+    }
+
+    public static class Loader implements UnbakedModelLoader<FacadeUnbakedModel> {
 
         public static final Loader INSTANCE = new Loader();
 
@@ -48,7 +110,8 @@ public class FacadeUnbakedModel implements IUnbakedGeometry<FacadeUnbakedModel> 
 
         @Override
         public FacadeUnbakedModel read(JsonObject json, JsonDeserializationContext context) throws JsonParseException {
-            return new FacadeUnbakedModel(context.deserialize(json.get("default_model"), BlockModel.class));
+            return new FacadeUnbakedModel(StandardModelParameters.parse(json, context),
+                    CuboidModel.GSON.fromJson(json.get("default_model"), UnbakedModel.class));
         }
     }
 }

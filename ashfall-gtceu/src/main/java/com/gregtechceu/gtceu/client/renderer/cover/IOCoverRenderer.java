@@ -7,16 +7,17 @@ import com.gregtechceu.gtceu.api.cover.IIOCover;
 import com.gregtechceu.gtceu.client.model.FaceLayer;
 import com.gregtechceu.gtceu.client.model.quad.StaticFaceBakery;
 import com.gregtechceu.gtceu.client.util.ModelEventHelper;
+import com.gregtechceu.gtceu.core.util.extensions.BakedQuadExt;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -46,8 +47,7 @@ public class IOCoverRenderer implements ICoverRenderer {
                            @Nullable Identifier invertedOverlay,
                            @Nullable Identifier emissiveOverlay,
                            @Nullable Identifier invertedEmissiveOverlay) {
-        ModelEventHelper.registerAtlasStitchedEventListener(false, InventoryMenu.BLOCK_ATLAS, event -> {
-            var atlas = event.getAtlas();
+        ModelEventHelper.registerAtlasStitchedEventListener(TextureAtlas.LOCATION_BLOCKS, atlas -> {
 
             if (overlay != null) {
                 overlaySprite = atlas.getSprite(overlay);
@@ -73,20 +73,18 @@ public class IOCoverRenderer implements ICoverRenderer {
             boolean isInverted = ioCover.getIo() != IO.OUT;
 
             if (isInverted && invertedOverlaySprite != null) {
-                quads.add(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
-                        invertedOverlaySprite).gtceu$setFaceLayer(FaceLayer.COVER));
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
+                        invertedOverlaySprite), FaceLayer.COVER));
             } else if (overlaySprite != null) {
-                quads.add(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
-                        overlaySprite).gtceu$setFaceLayer(FaceLayer.COVER));
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
+                        overlaySprite), FaceLayer.COVER));
             }
             if (isInverted && invertedEmissiveOverlaySprite != null) {
-                quads.add(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
-                        invertedEmissiveOverlaySprite, BlockModelRotation.X0_Y0, -101, 15, true, false)
-                        .gtceu$setFaceLayer(FaceLayer.COVER_EMISSIVE));
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
+                        invertedEmissiveOverlaySprite, BlockModelRotation.IDENTITY, -1, 15, true, false), FaceLayer.COVER_EMISSIVE));
             } else if (emissiveOverlaySprite != null) {
-                quads.add(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
-                        emissiveOverlaySprite, BlockModelRotation.X0_Y0, -101, 15, true, false)
-                        .gtceu$setFaceLayer(FaceLayer.COVER_EMISSIVE));
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
+                        emissiveOverlaySprite, BlockModelRotation.IDENTITY, -1, 15, true, false), FaceLayer.COVER_EMISSIVE));
             }
         }
     }

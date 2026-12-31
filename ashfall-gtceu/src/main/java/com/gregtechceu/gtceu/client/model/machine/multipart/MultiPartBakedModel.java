@@ -33,18 +33,17 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 import static com.gregtechceu.gtceu.api.machine.MetaMachine.*;
 
-public class MultiPartBakedModel implements IDynamicBakedModel {
+public class MultiPartBakedModel implements BakedModel {
 
     private static final ModelProperty<Map<BakedModel, ModelData>> MULTI_PART_DATA_PROPERTY = new ModelProperty<>();
 
     private final List<Pair<Predicate<MachineRenderState>, BakedModel>> selectors;
     protected final boolean hasAmbientOcclusion;
-    @Getter
-    protected final boolean isGui3d;
     @Accessors(fluent = true)
     @Getter
     protected final boolean usesBlockLight;
@@ -52,10 +51,7 @@ public class MultiPartBakedModel implements IDynamicBakedModel {
     protected final TextureAtlasSprite particleIcon;
     @Getter
     protected final ItemTransforms transforms;
-    @Getter
-    protected final ItemOverrides overrides;
-    private final Map<MachineRenderState, BitSet> selectorCache = new Object2ObjectOpenCustomHashMap<>(
-            IdentityStrategy.IDENTITY);
+    private final Map<MachineRenderState, BitSet> selectorCache = new ConcurrentHashMap<>();
     private final BakedModel defaultModel;
 
     @SuppressWarnings("deprecation")
@@ -64,28 +60,22 @@ public class MultiPartBakedModel implements IDynamicBakedModel {
         BakedModel defaultModel = selectors.getFirst().getRight();
         this.defaultModel = defaultModel;
         this.hasAmbientOcclusion = defaultModel.useAmbientOcclusion();
-        this.isGui3d = defaultModel.isGui3d();
         this.usesBlockLight = defaultModel.usesBlockLight();
         this.particleIcon = defaultModel.getParticleIcon();
         this.transforms = defaultModel.getTransforms();
-        this.overrides = defaultModel.getOverrides();
     }
 
-    public BitSet getSelectors(@Nullable MachineRenderState state) {
-        BitSet bitset = this.selectorCache.get(state);
-        if (bitset == null) {
-            bitset = new BitSet();
-
+    public BitSet getSelectors(MachineRenderState state) {
+        // chunks are built on several threads at once
+        return this.selectorCache.computeIfAbsent(state, renderState -> {
+            BitSet bitset = new BitSet();
             for (int i = 0; i < this.selectors.size(); ++i) {
-                Pair<Predicate<MachineRenderState>, BakedModel> pair = this.selectors.get(i);
-                if (pair.getLeft().test(state)) {
+                if (this.selectors.get(i).getLeft().test(renderState)) {
                     bitset.set(i);
                 }
             }
-
-            this.selectorCache.put(state, bitset);
-        }
-        return bitset;
+            return bitset;
+        });
     }
 
     @Override
@@ -108,36 +98,11 @@ public class MultiPartBakedModel implements IDynamicBakedModel {
                 var model = this.selectors.get(j).getRight();
 
                 ModelData partData = resolveMultipartData(modelData, model);
-                if (renderType == null || model.getRenderTypes(blockState, random, partData).contains(renderType)) {
-                    quads.addAll(model.getQuads(blockState, direction, RandomSource.create(k), partData, renderType));
-                }
+                quads.addAll(model.getQuads(blockState, direction, RandomSource.create(k), partData));
             }
         }
 
         return quads;
-    }
-
-    @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData modelData) {
-        BlockAndTintGetter level = modelData.get(GTModelProperties.LEVEL);
-        BlockPos pos = modelData.get(GTModelProperties.POS);
-
-        var machine = (level == null || pos == null) ? null : MetaMachine.getMachine(level, pos);
-        // When machine is null (BE not loaded yet), use the default model's render types
-        // to ensure we still render something instead of being invisible
-        if (machine == null) return defaultModel.getRenderTypes(state, rand, modelData);
-
-        var renderTypeSets = new LinkedList<ChunkRenderTypeSet>();
-        var selectors = getSelectors(machine.getRenderState());
-        for (int i = 0; i < selectors.length(); i++) {
-            if (selectors.get(i)) {
-                BakedModel model = this.selectors.get(i).getRight();
-
-                ModelData partData = resolveMultipartData(modelData, model);
-                renderTypeSets.add(model.getRenderTypes(state, rand, partData));
-            }
-        }
-        return ChunkRenderTypeSet.union(renderTypeSets);
     }
 
     @Override
@@ -184,16 +149,6 @@ public class MultiPartBakedModel implements IDynamicBakedModel {
     }
 
     @Override
-    public TriState useAmbientOcclusion(BlockState state, ModelData data) {
-        return this.defaultModel.useAmbientOcclusion(state, data);
-    }
-
-    @Override
-    public boolean isCustomRenderer() {
-        return false;
-    }
-
-    @Override
     public TextureAtlasSprite getParticleIcon(ModelData modelData) {
         BlockAndTintGetter level = modelData.get(GTModelProperties.LEVEL);
         BlockPos pos = modelData.get(GTModelProperties.POS);
@@ -214,12 +169,6 @@ public class MultiPartBakedModel implements IDynamicBakedModel {
             }
         }
         return this.defaultModel.getParticleIcon(modelData);
-    }
-
-    @Override
-    public BakedModel applyTransform(ItemDisplayContext transformType, PoseStack poseStack,
-                                     boolean applyLeftHandTransform) {
-        return this.defaultModel.applyTransform(transformType, poseStack, applyLeftHandTransform);
     }
 
     public static ModelData resolveMultipartData(ModelData modelData, BakedModel model) {

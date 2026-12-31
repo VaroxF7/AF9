@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.renderer;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.gregtechceu.gtceu.api.blockentity.PipeBlockEntity;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.ICoverable;
@@ -15,11 +16,8 @@ import com.gregtechceu.gtceu.common.item.behavior.CoverPlaceBehavior;
 import com.gregtechceu.gtceu.common.item.tool.rotation.CustomBlockRotations;
 import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
 
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.LightCoordsUtil;
 import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -33,8 +31,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 import brachy.modularui.drawable.UITexture;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionfc;
@@ -49,15 +47,14 @@ import static com.gregtechceu.gtceu.utils.GTMatrixUtils.*;
 @OnlyIn(Dist.CLIENT)
 public class BlockHighlightRenderer {
 
-    public static void renderBlockHighlight(PoseStack poseStack, Camera camera, BlockHitResult target,
-                                            MultiBufferSource multiBufferSource, float partialTick) {
+    public static void renderBlockHighlight(PoseStack poseStack, Vec3 cameraPos, BlockHitResult target,
+                                            MultiBufferSource multiBufferSource) {
         var mc = Minecraft.getInstance();
         var level = mc.level;
         var player = mc.player;
         if (level != null && player != null) {
             ItemStack held = player.getMainHandItem();
             BlockPos blockPos = target.getBlockPos();
-            Vec3 cameraPos = camera.position();
             Vector3f blockCenter = new Vector3f(
                     (float) (blockPos.getX() + 0.5 - cameraPos.x()),
                     (float) (blockPos.getY() + 0.5 - cameraPos.y()),
@@ -107,9 +104,6 @@ public class BlockHighlightRenderer {
                     Direction facing = target.getDirection();
                     var texture = gridHighlight.sideTips(player, blockPos, state, toolType, held, facing);
                     if (texture != null) {
-                        RenderSystem.disableDepthTest();
-                        RenderSystem.enableBlend();
-                        RenderSystem.defaultBlendFunc();
 
                         poseStack.translate(facing.getStepX() * 0.01f, facing.getStepY() * 0.01f,
                                 facing.getStepZ() * 0.01f);
@@ -126,8 +120,6 @@ public class BlockHighlightRenderer {
                         drawOverlayTexture(poseStack, multiBufferSource, texture, 0xffffffff,
                                 4, 4, 8, 8);
 
-                        RenderSystem.disableBlend();
-                        RenderSystem.enableDepthTest();
                     }
                 }
                 poseStack.popPose();
@@ -230,8 +222,7 @@ public class BlockHighlightRenderer {
 
         poseStack.pushPose();
 
-        VertexConsumer buffer = bufferSource.getBuffer(RenderType.lines());
-        RenderSystem.lineWidth(3);
+        VertexConsumer buffer = bufferSource.getBuffer(RenderTypes.lines());
         PoseStack.Pose pose = poseStack.last();
         // straight top bottom lines
         drawLine(pose, buffer, new Vector3f(topRight).sub(shiftX), new Vector3f(bottomRight).sub(shiftX));
@@ -240,9 +231,6 @@ public class BlockHighlightRenderer {
         drawLine(pose, buffer, new Vector3f(topLeft).sub(shiftY), new Vector3f(topRight).sub(shiftY));
         drawLine(pose, buffer, new Vector3f(bottomLeft).add(shiftY), new Vector3f(bottomRight).add(shiftY));
 
-        RenderSystem.disableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
 
         poseStack.pushPose();
         poseStack.translate(front.getStepX() * 0.01f, front.getStepY() * 0.01f, front.getStepZ() * 0.01f);
@@ -282,36 +270,36 @@ public class BlockHighlightRenderer {
             drawOverlayTextureWithMargin(poseStack, bufferSource, backBlocked, color, 0, 12, MARGIN);
             drawOverlayTextureWithMargin(poseStack, bufferSource, backBlocked, color, 12, 12, MARGIN);
         }
-        RenderSystem.disableBlend();
-        RenderSystem.enableDepthTest();
 
         poseStack.popPose();
         poseStack.popPose();
     }
 
     private static void drawLine(PoseStack.Pose pose, VertexConsumer buffer, Vector3fc from, Vector3fc to) {
-        Vector3f normal = from.sub(to, new Vector3f());
+        Vector3f normal = to.sub(from, new Vector3f()).normalize();
 
         buffer.addVertex(pose.pose(), from.x(), from.y(), from.z())
                 .setColor(rColour, gColour, bColour, 1f)
-                .setNormal(normal.x(), normal.y(), normal.z());
+                .setNormal(pose, normal.x(), normal.y(), normal.z())
+                .setLineWidth(3f);
         buffer.addVertex(pose.pose(), to.x(), to.y(), to.z())
                 .setColor(rColour, gColour, bColour, 1f)
-                .setNormal(normal.x(), normal.y(), normal.z());
+                .setNormal(pose, normal.x(), normal.y(), normal.z())
+                .setLineWidth(3f);
     }
 
     private static void drawOverlayTexture(PoseStack poseStack, MultiBufferSource bufferSource,
                                            UITexture texture, int color,
                                            float x, float y, float w, float h) {
-        VertexConsumer consumer = bufferSource.getBuffer(RenderType.text(texture.location));
+        VertexConsumer consumer = bufferSource.getBuffer(GTRenderTypes.seeThrough(texture.location));
         var pose = poseStack.last().pose();
         float u0 = texture.u0, v0 = texture.v0;
         float u1 = texture.u1, v1 = texture.v1;
         // spotless:off
-        consumer.addVertex(pose, x, y + h, 0).setColor(color).setUv(u0, v0 + v1).setLight(LightCoordsUtil.FULL_BRIGHT);
-        consumer.addVertex(pose, x + w, y + h, 0).setColor(color).setUv(u0 + u1, v0 + v1).setLight(LightCoordsUtil.FULL_BRIGHT);
-        consumer.addVertex(pose, x + w, y, 0).setColor(color).setUv(u0 + u1, v0).setLight(LightCoordsUtil.FULL_BRIGHT);
-        consumer.addVertex(pose, x, y, 0).setColor(color).setUv(u0, v0).setLight(LightCoordsUtil.FULL_BRIGHT);
+        consumer.addVertex(pose, x, y + h, 0).setColor(color).setUv(u0, v0 + v1);
+        consumer.addVertex(pose, x + w, y + h, 0).setColor(color).setUv(u0 + u1, v0 + v1);
+        consumer.addVertex(pose, x + w, y, 0).setColor(color).setUv(u0 + u1, v0);
+        consumer.addVertex(pose, x, y, 0).setColor(color).setUv(u0, v0);
         // spotless:on
     }
 

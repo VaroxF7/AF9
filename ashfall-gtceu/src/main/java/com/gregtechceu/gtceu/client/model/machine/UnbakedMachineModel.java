@@ -1,45 +1,54 @@
 package com.gregtechceu.gtceu.client.model.machine;
 
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
+import com.gregtechceu.gtceu.client.model.BakedModel;
+import com.gregtechceu.gtceu.client.model.GTModelBaking;
+import com.gregtechceu.gtceu.client.model.GTUnbakedGeometry;
 import com.gregtechceu.gtceu.client.model.machine.multipart.MultiPartBakedModel;
 import com.gregtechceu.gtceu.client.model.machine.multipart.MultiPartUnbakedModel;
+import com.gregtechceu.gtceu.client.model.machine.variant.MultiVariantModel;
 import com.gregtechceu.gtceu.client.renderer.machine.DynamicRender;
 
-import net.minecraft.client.renderer.block.model.*;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.block.dispatch.ModelState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.*;
+import net.minecraft.client.resources.model.cuboid.MissingCuboidModel;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvedModel;
+import net.minecraft.client.resources.model.UnbakedGeometry;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.resources.model.sprite.TextureSlots;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
-import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import net.neoforged.neoforge.client.model.AbstractUnbakedModel;
+import net.neoforged.neoforge.client.model.StandardModelParameters;
 
-import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
-import java.util.function.Function;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
-public class UnbakedMachineModel implements IUnbakedGeometry<UnbakedMachineModel> {
+public class UnbakedMachineModel extends AbstractUnbakedModel implements GTUnbakedGeometry {
 
-    @Getter
     private final MachineDefinition definition;
-    @Getter
-    private final Map<MachineRenderState, UnbakedModel> models;
-    @Nullable
-    @Getter
-    private final MultiPartUnbakedModel multiPart;
-    @Getter
+    /** The models by state. The value is null if the model file has no valid model for a state. */
+    private final Map<MachineRenderState, @Nullable MultiVariantModel> models;
+    private final @Nullable MultiPartUnbakedModel multiPart;
     private final List<DynamicRender<?, ?>> dynamicRenders;
+
     private final Set<String> replaceableTextures;
     private final Map<String, Identifier> textureOverrides;
 
-    public UnbakedMachineModel(MachineDefinition definition,
-                               Map<MachineRenderState, UnbakedModel> models,
+    public UnbakedMachineModel(StandardModelParameters parameters,
+                               MachineDefinition definition,
+                               Map<MachineRenderState, @Nullable MultiVariantModel> models,
                                @Nullable MultiPartUnbakedModel multiPart,
                                List<DynamicRender<?, ?>> dynamicRenders,
-
                                Set<String> replaceableTextures,
                                Map<String, Identifier> textureOverrides) {
+        super(parameters);
         this.definition = definition;
         this.models = models;
         this.multiPart = multiPart;
@@ -49,36 +58,43 @@ public class UnbakedMachineModel implements IUnbakedGeometry<UnbakedMachineModel
     }
 
     @Override
-    public BakedModel bake(IGeometryBakingContext context, ModelBaker baker,
-                           Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState,
-                           ItemOverrides overrides) {
-        Map<String, TextureAtlasSprite> textureOverrides = new HashMap<>();
-        for (var entry : this.textureOverrides.entrySet()) {
-            Material material = new Material(TextureAtlas.LOCATION_BLOCKS, entry.getValue());
-            textureOverrides.put(entry.getKey(), spriteGetter.apply(material));
+    public UnbakedGeometry geometry() {
+        return this;
+    }
+
+    @Override
+    public void resolveDependencies(Resolver resolver) {
+        if (this.multiPart != null) {
+            this.multiPart.resolveDependencies(resolver);
         }
+        this.models.values().stream().filter(Objects::nonNull).distinct()
+                .forEach(model -> model.resolveDependencies(resolver));
+    }
 
+    @Override
+    public BakedModel bakeDynamic(ResolvedModel resolved, ModelBaker baker, ModelState modelState) {
+        Map<String, TextureAtlasSprite> textureOverrides = new HashMap<>();
+        this.textureOverrides.forEach((key, texture) -> textureOverrides.put(key,
+                baker.materials().get(new Material(texture), resolved).sprite()));
+
+        // the states of a machine that look the same share one model
+        Map<MultiVariantModel, BakedModel> bakedModels = new IdentityHashMap<>();
         Map<MachineRenderState, BakedModel> baseModels = new IdentityHashMap<>();
-        models.forEach((machineState, unbaked) -> {
-            baseModels.put(machineState, unbaked.bake(baker, spriteGetter, modelState));
-        });
-        MultiPartBakedModel multiPart = this.multiPart == null ? null :
-                this.multiPart.bake(baker, spriteGetter, modelState);
+        this.models.forEach((machineState, unbaked) -> baseModels.put(machineState, unbaked == null ?
+                GTModelBaking.bake(baker, MissingCuboidModel.LOCATION, modelState) :
+                bakedModels.computeIfAbsent(unbaked, model -> model.bake(baker, modelState))));
 
-        MachineModel model = new MachineModel(this.getDefinition(), baseModels, multiPart, this.dynamicRenders,
-                context.getTransforms(), context.getRootTransform(), modelState,
-                context.isGui3d(), context.useBlockLight(), context.useAmbientOcclusion());
+        MultiPartBakedModel multiPart = this.multiPart == null ? null : this.multiPart.bake(baker, modelState);
 
-        if (context.hasMaterial("particle")) {
-            model.setParticleIcon(spriteGetter.apply(context.getMaterial("particle")));
+        MachineModel model = new MachineModel(this.definition, baseModels, multiPart, this.dynamicRenders,
+                resolved.getTopTransforms(), resolved.getTopGuiLight().lightLikeBlock(),
+                resolved.getTopAmbientOcclusion());
+        TextureSlots textures = resolved.getTopTextureSlots();
+        if (textures.getMaterial(PARTICLE_TEXTURE_REFERENCE) != null) {
+            model.setParticleIcon(resolved.resolveParticleMaterial(textures, baker).sprite());
         }
         model.setReplaceableTextures(this.replaceableTextures);
         model.setTextureOverrides(textureOverrides);
         return model;
-    }
-
-    @Override
-    public void resolveParents(Function<Identifier, UnbakedModel> resolver, IGeometryBakingContext context) {
-        MachineModelLoader.resolveStateModels(this, resolver);
     }
 }

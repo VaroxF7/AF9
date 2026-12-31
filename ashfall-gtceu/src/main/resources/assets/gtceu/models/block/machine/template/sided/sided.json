@@ -50,33 +50,33 @@
       }
     },
     {
-      "neoforge_data": { "block_light": 15, "sky_light": 15 },
-      "shade": false,
+      "neoforge_data": { "light_emission": 15 },
+      "shade_direction_override": "up",
       "from": [0, 0, 0],
       "to": [16, 16, 16],
       "faces": {
-        "west": { "uv": [0, 0, 16, 16], "texture": "#overlay_side_emissive", "cullface": "west", "tintindex": -101, "gtceu:face_layer": "emissive" },
-        "east": { "uv": [0, 0, 16, 16], "texture": "#overlay_side_emissive", "cullface": "east", "tintindex": -101, "gtceu:face_layer": "emissive" }
+        "west": { "uv": [0, 0, 16, 16], "texture": "#overlay_side_emissive", "cullface": "west", "tintindex": 0, "gtceu:face_layer": "emissive" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#overlay_side_emissive", "cullface": "east", "tintindex": 0, "gtceu:face_layer": "emissive" }
       }
     },
     {
-      "neoforge_data": { "block_light": 15, "sky_light": 15 },
-      "shade": false,
+      "neoforge_data": { "light_emission": 15 },
+      "shade_direction_override": "up",
       "from": [0, 0, 0],
       "to": [16, 16, 16],
       "faces": {
-        "up": { "uv": [0, 0, 16, 16], "texture": "#overlay_top_emissive", "cullface": "up", "tintindex": -101, "gtceu:face_layer": "emissive" },
-        "down": { "uv": [0, 0, 16, 16], "texture": "#overlay_bottom_emissive", "cullface": "down", "tintindex": -101, "gtceu:face_layer": "emissive" }
+        "up": { "uv": [0, 0, 16, 16], "texture": "#overlay_top_emissive", "cullface": "up", "tintindex": 0, "gtceu:face_layer": "emissive" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#overlay_bottom_emissive", "cullface": "down", "tintindex": 0, "gtceu:face_layer": "emissive" }
       }
     },
     {
-      "neoforge_data": { "block_light": 15, "sky_light": 15 },
-      "shade": false,
+      "neoforge_data": { "light_emission": 15 },
+      "shade_direction_override": "up",
       "from": [0, 0, 0],
       "to": [16, 16, 16],
       "faces": {
-        "north": { "uv": [0, 0, 16, 16], "texture": "#overlay_front_emissive", "cullface": "north", "tintindex": -101, "gtceu:face_layer": "emissive" },
-        "south": { "uv": [0, 0, 16, 16], "texture": "#overlay_back_emissive", "cullface": "south", "tintindex": -101, "gtceu:face_layer": "emissive" }
+        "north": { "uv": [0, 0, 16, 16], "texture": "#overlay_front_emissive", "cullface": "north", "tintindex": 0, "gtceu:face_layer": "emissive" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#overlay_back_emissive", "cullface": "south", "tintindex": 0, "gtceu:face_layer": "emissive" }
       }
     }
   ]

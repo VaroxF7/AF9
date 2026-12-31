@@ -23,8 +23,8 @@
         {
             "from": [  0,  0,  0 ],
             "to":   [ 16, 16,  0 ],
-            "neoforge_data": { "block_light": 15, "sky_light": 15 },
-            "shade": false,
+            "neoforge_data": { "light_emission": 15 },
+            "shade_direction_override": "up",
             "faces": {
                 "north": { "texture": "#overlay", "cullface": "north", "gtceu:face_layer": "machine_face" }
             }
@@ -32,10 +32,10 @@
         {
             "from": [  0,  0,  0 ],
             "to":   [ 16, 16,  0 ],
-            "neoforge_data": { "block_light": 15, "sky_light": 15 },
-            "shade": false,
+            "neoforge_data": { "light_emission": 15 },
+            "shade_direction_override": "up",
             "faces": {
-                "north": { "texture": "#overlay_emissive", "cullface": "north", "tintindex": -101, "gtceu:face_layer": "emissive" }
+                "north": { "texture": "#overlay_emissive", "cullface": "north", "tintindex": 0, "gtceu:face_layer": "emissive" }
             }
         }
     ]

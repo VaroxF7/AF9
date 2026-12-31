@@ -5,9 +5,10 @@ import com.gregtechceu.gtceu.client.model.machine.MachineModelLoader;
 import com.gregtechceu.gtceu.client.model.machine.MachineRenderState;
 import com.gregtechceu.gtceu.client.model.machine.variant.MultiVariantModel;
 
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.*;
 import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.block.dispatch.ModelState;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 import com.google.gson.*;
@@ -18,7 +19,7 @@ import java.util.stream.Collectors;
 
 public record MultiPartUnbakedModel(StateDefinition<MachineDefinition, MachineRenderState> definition,
                                     List<MultiPartSelector> selectors)
-        implements UnbakedModel {
+        implements ResolvableModel {
 
     public Set<MultiVariantModel> getModels() {
         Set<MultiVariantModel> set = new HashSet<>();
@@ -30,27 +31,14 @@ public record MultiPartUnbakedModel(StateDefinition<MachineDefinition, MachineRe
     }
 
     @Override
-    public Collection<Identifier> getDependencies() {
-        return this.selectors().stream()
-                .flatMap((selector) -> selector.getVariant().getDependencies().stream())
-                .collect(Collectors.toSet());
+    public void resolveDependencies(Resolver resolver) {
+        this.selectors().forEach(selector -> selector.getVariant().resolveDependencies(resolver));
     }
 
-    @Override
-    public void resolveParents(Function<Identifier, UnbakedModel> resolver) {
-        this.selectors().forEach((selector) -> selector.getVariant().resolveParents(resolver));
-    }
-
-    @Override
-    public MultiPartBakedModel bake(ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter,
-                                    ModelState state) {
+    public MultiPartBakedModel bake(ModelBaker baker, ModelState state) {
         MultiPartBakedModel.Builder builder = new MultiPartBakedModel.Builder();
-
         for (MultiPartSelector selector : this.selectors()) {
-            BakedModel bakedmodel = selector.getVariant().bake(baker, spriteGetter, state);
-            if (bakedmodel != null) {
-                builder.add(selector.getPredicate(this.definition), bakedmodel);
-            }
+            builder.add(selector.getPredicate(this.definition), selector.getVariant().bake(baker, state));
         }
         return builder.build();
     }

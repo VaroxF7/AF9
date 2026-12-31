@@ -50,54 +50,31 @@ public class RenderBufferHelper {
         Matrix4f mat = poseStack.last().pose();
         float sideDelta = (float) (2.0 * Math.PI / sides); // Subdivision angle of the "pipe"
         float ringDelta = (float) (2.0 * Math.PI / segments); // Subdivision angle of the ring
-        float theta = 0; // θ, sin(θ), cos(θ) Main angle
-        float cosTheta = 1.0F;
-        float sinTheta = 0.0F;
-
-        float phi, sinPhi, cosPhi; // φ, sin(φ), cos(φ) Side angle
-        float dist; // The distance from the point to the center of the ring pipe
-
-        // Iterate through each subdivision of the ring
         for (int i = 0; i < segments; i++) {
+            float theta = i * ringDelta; // Main angle
             float theta1 = theta + ringDelta;
-            float cosTheta1 = Mth.cos(theta1);
-            float sinTheta1 = Mth.sin(theta1);
-
-            // Iterate through each subdivision of the "pipe"
-            phi = 0;
-            for (int j = 0; j <= sides; j++) {
-                phi = phi + sideDelta;
-                cosPhi = Mth.cos(phi);
-                sinPhi = Mth.sin(phi);
-                dist = r + (tubeRadius * cosPhi);
-
-                switch (axis) {
-                    case Y:
-                        buffer.addVertex(mat, x + sinTheta * dist, y + tubeRadius * sinPhi, z + cosTheta * dist)
-                                .setColor(red, green, blue, alpha);
-                        buffer.addVertex(mat, x + sinTheta1 * dist, y + tubeRadius * sinPhi, z + cosTheta1 * dist)
-                                .setColor(red, green, blue, alpha);
-                        break;
-                    case X:
-                        buffer.addVertex(mat, x + tubeRadius * sinPhi, y + sinTheta * dist, z + cosTheta * dist)
-                                .setColor(red, green, blue, alpha);
-                        buffer.addVertex(mat, x + tubeRadius * sinPhi, y + sinTheta1 * dist, z + cosTheta1 * dist)
-                                .setColor(red, green, blue, alpha);
-                        break;
-                    case Z:
-                        buffer.addVertex(mat, x + cosTheta * dist, y + sinTheta * dist, z + tubeRadius * sinPhi)
-                                .setColor(red, green, blue, alpha);
-                        buffer.addVertex(mat, x + cosTheta1 * dist, y + sinTheta1 * dist, z + tubeRadius * sinPhi)
-                                .setColor(red, green, blue, alpha);
-                        break;
-                }
-
+            for (int j = 0; j < sides; j++) {
+                float phi = j * sideDelta; // Side angle
+                float phi1 = phi + sideDelta;
+                ringVertex(buffer, mat, x, y, z, r, tubeRadius, theta, phi, axis).setColor(red, green, blue, alpha);
+                ringVertex(buffer, mat, x, y, z, r, tubeRadius, theta1, phi, axis).setColor(red, green, blue, alpha);
+                ringVertex(buffer, mat, x, y, z, r, tubeRadius, theta1, phi1, axis).setColor(red, green, blue, alpha);
+                ringVertex(buffer, mat, x, y, z, r, tubeRadius, theta, phi1, axis).setColor(red, green, blue, alpha);
             }
-            theta = theta1;
-            cosTheta = cosTheta1;
-            sinTheta = sinTheta1;
-
         }
+    }
+
+    private static VertexConsumer ringVertex(VertexConsumer buffer, Matrix4f mat, float x, float y, float z,
+                                             float r, float tubeRadius, float theta, float phi, Direction.Axis axis) {
+        // The distance from the point to the center of the ring pipe
+        float dist = r + tubeRadius * Mth.cos(phi);
+        float height = tubeRadius * Mth.sin(phi);
+        float sin = Mth.sin(theta) * dist, cos = Mth.cos(theta) * dist;
+        return switch (axis) {
+            case Y -> buffer.addVertex(mat, x + sin, y + height, z + cos);
+            case X -> buffer.addVertex(mat, x + height, y + sin, z + cos);
+            case Z -> buffer.addVertex(mat, x + cos, y + sin, z + height);
+        };
     }
 
     public static void renderLine(VertexConsumer buf, PoseStack stack, BlockPos from, BlockPos to, float thickness,

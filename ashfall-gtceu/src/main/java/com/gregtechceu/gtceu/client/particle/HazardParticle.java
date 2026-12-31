@@ -11,13 +11,13 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 @OnlyIn(Dist.CLIENT)
-public class HazardParticle extends TextureSheetParticle {
+public class HazardParticle extends SingleQuadParticle {
 
     private final SpriteSet sprites;
 
     protected HazardParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed,
                              double zSpeed, HazardParticleOptions options, SpriteSet sprites) {
-        super(level, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites.first());
         this.friction = 0.96F;
         this.gravity = 0.0125F;
         this.speedUpWhenYMotionIsBlocked = true;
@@ -40,8 +40,8 @@ public class HazardParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected Layer getLayer() {
+        return Layer.OPAQUE;
     }
 
     @Override
@@ -65,8 +65,8 @@ public class HazardParticle extends TextureSheetParticle {
         }
 
         public Particle createParticle(HazardParticleOptions options, ClientLevel level, double x, double y, double z,
-                                       double xSpeed, double ySpeed, double zSpeed) {
-            RandomSource randomSource = level.getRandom();
+                                       double xSpeed, double ySpeed, double zSpeed,
+                                       RandomSource randomSource) {
             xSpeed += (double) randomSource.nextFloat() * -1.9 * (double) randomSource.nextFloat() * 0.1;
             ySpeed += (double) randomSource.nextFloat() * -0.5 * (double) randomSource.nextFloat() * 0.1 * 5.0;
             zSpeed += (double) randomSource.nextFloat() * -1.9 * (double) randomSource.nextFloat() * 0.1;

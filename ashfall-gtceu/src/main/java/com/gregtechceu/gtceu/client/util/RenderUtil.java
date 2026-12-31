@@ -1,5 +1,9 @@
 package com.gregtechceu.gtceu.client.util;
 
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
+import com.gregtechceu.gtceu.client.model.GTModelBaking;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.minecraft.client.renderer.block.FluidModel;
 import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
@@ -8,19 +12,13 @@ import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.content.Content;
 import com.gregtechceu.gtceu.common.data.item.GTDataComponents;
-import com.gregtechceu.gtceu.core.mixins.client.GuiGraphicsAccessor;
 import com.gregtechceu.gtceu.utils.GTMatrixUtils;
 import com.gregtechceu.gtceu.utils.ResearchManager;
 
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.LevelRenderer;
 import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import com.gregtechceu.gtceu.client.model.BakedModel;
 import net.minecraft.core.BlockPos;
@@ -37,7 +35,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.model.data.ModelData;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
@@ -53,7 +50,6 @@ import org.joml.*;
 import java.lang.Math;
 import java.util.*;
 
-import static net.minecraft.util.ARGB.ARGB32.*;
 
 @OnlyIn(Dist.CLIENT)
 public class RenderUtil {
@@ -75,6 +71,21 @@ public class RenderUtil {
                 case OVERLAY -> model.overlayMaterial() == null ? null : model.overlayMaterial().sprite();
             };
         }
+    }
+
+    /** The colour that a block gives to quads with the tint index, or -1 for none. The level may be missing. */
+    public static int getBlockTint(BlockState state, @Nullable BlockAndTintGetter level, @Nullable BlockPos pos,
+                                   int tintIndex) {
+        if (tintIndex < 0) return -1;
+        var source = Minecraft.getInstance().getBlockColors().getTintSource(state, tintIndex);
+        if (source == null) return -1;
+        return ARGB.opaque(level != null && pos != null ? source.colorInWorld(state, level, pos) : source.color(state));
+    }
+
+    /** The purple and black sprite, on the block atlas. */
+    public static TextureAtlasSprite getMissingBlockSprite() {
+        return Minecraft.getInstance().getModelManager().getBlockStateModelSet().missingModel()
+                .particleMaterial().sprite();
     }
 
     public static FluidModel getFluidModel(Fluid fluid) {
@@ -131,7 +142,8 @@ public class RenderUtil {
         if (level == null) level = Minecraft.getInstance().level;
         if (level == null) return 0;
 
-        return LevelRenderer.getLightColor(level, fluid.defaultFluidState().createLegacyBlock(), pos);
+        BlockState state = fluid.defaultFluidState().createLegacyBlock();
+        return LightCoordsUtil.getLightCoords(level, pos);
     }
 
     public static void vertex(PoseStack.Pose pose, VertexConsumer vertexConsumer,
@@ -218,54 +230,6 @@ public class RenderUtil {
     }
 
     /**
-     * Fills a rectangle with a gradient color from colorFrom to colorTo at the specified z-level using the given render
-     * type and coordinates as the boundaries.
-     *
-     * @param y2         the y-coordinate of the second corner of the rectangle.
-     * @param x2         the x-coordinate of the second corner of the rectangle.
-     * @param y1         the y-coordinate of the first corner of the rectangle.
-     * @param x1         the x-coordinate of the first corner of the rectangle.
-     * @param renderType the render type to use.
-     * @param z          the z-level of the rectangle.
-     * @param colorTo    the ending color of the gradient.
-     * @param colorFrom  the starting color of the gradient.
-     */
-    public static void fillHorizontalGradient(GuiGraphicsExtractor graphics, int x1, int y1, int x2,
-                                              int y2, int colorFrom, int colorTo, int z) {
-        VertexConsumer vertexconsumer = graphics.bufferSource().getBuffer(renderType);
-        fillHorizontalGradient(graphics, vertexconsumer, x1, y1, x2, y2, z, colorFrom, colorTo);
-        ((GuiGraphicsAccessor) graphics).callFlushIfUnmanaged();
-    }
-
-    /**
-     * The core `fillGradient` method.
-     * <p>
-     * Fills a rectangle with a gradient color from colorFrom to colorTo at the specified z-level using the given render
-     * type and coordinates as the boundaries.
-     *
-     * @param consumer  the {@linkplain VertexConsumer} object for drawing the vertices on screen.
-     * @param x1        the x-coordinate of the first corner of the rectangle.
-     * @param y1        the y-coordinate of the first corner of the rectangle.
-     * @param x2        the x-coordinate of the second corner of the rectangle.
-     * @param y2        the y-coordinate of the second corner of the rectangle.
-     * @param z         the z-level of the rectangle.
-     * @param colorFrom the starting color of the gradient.
-     * @param colorTo   the ending color of the gradient.
-     */
-    private static void fillHorizontalGradient(GuiGraphicsExtractor graphics, VertexConsumer consumer,
-                                               float x1, float y1, float x2, float y2, float z,
-                                               int colorFrom, int colorTo) {
-        int a1 = alpha(colorFrom), r1 = red(colorFrom), g1 = green(colorFrom), b1 = blue(colorFrom);
-        int a2 = alpha(colorTo), r2 = red(colorTo), g2 = green(colorTo), b2 = blue(colorTo);
-
-        Matrix4f pose = graphics.pose().last().pose();
-        consumer.addVertex(pose, x1, y1, z).setColor(r1, g1, b1, a1);
-        consumer.addVertex(pose, x1, y2, z).setColor(r1, g1, b1, a1);
-        consumer.addVertex(pose, x2, y2, z).setColor(r2, g2, b2, a2);
-        consumer.addVertex(pose, x2, y1, z).setColor(r2, g2, b2, a2);
-    }
-
-    /**
      * Converts an (A)RGB integer color into an array of floats, for use in GL calls
      *
      * @return float[]{R, G, B, A}
@@ -307,21 +271,24 @@ public class RenderUtil {
                 Math.fma(face.getStepZ(), 0.5f, z));
     }
 
+    /**
+     * The model of a block, also for blocks that aren't from GregTech.
+     */
     public static BakedModel getModelForState(BlockState state) {
-        return Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        return GTModelBaking.of(Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state));
     }
 
     public static void drawBlock(BlockAndTintGetter level, BlockPos pos, BlockState state,
                                  MultiBufferSource bufferSource, PoseStack poseStack) {
-        int packedLight = LevelRenderer.getLightColor(level, state, pos);
-
-        BlockRenderDispatcher blockRenderer = Minecraft.getInstance().getBlockRenderer();
-        BakedModel model = blockRenderer.getBlockModel(state);
-        ModelData modelData = model.getModelData(level, pos, state, ModelData.EMPTY);
-
-        // noinspection DataFlowIssue renderType is nullable, just not marked as such
-        blockRenderer.renderSingleBlock(state, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY,
-                modelData);
+        MovingBlockRenderState renderState = new MovingBlockRenderState();
+        renderState.randomSeedPos = pos;
+        renderState.blockPos = pos;
+        renderState.blockState = state;
+        renderState.cardinalLighting = level.cardinalLighting();
+        renderState.lightEngine = level.getLightEngine();
+        renderState.modelData = getModelForState(state).getModelData(level, pos, state, ModelData.EMPTY);
+        if (level instanceof LevelReader reader) renderState.biome = reader.getBiome(pos);
+        bufferSource.collector().submitMovingBlock(poseStack, renderState, 0);
     }
 
     /**
@@ -358,8 +325,8 @@ public class RenderUtil {
 
     public static boolean renderResearchItemContent(GuiGraphicsExtractor graphics, Operation<Void> originalMethod,
                                                     @Nullable LivingEntity entity, @Nullable Level level,
-                                                    ItemStack stack, int x, int y, int z, int seed) {
-        if (!Screen.hasShiftDown()) return false;
+                                                    ItemStack stack, int x, int y, int seed) {
+        if (!Minecraft.getInstance().hasShiftDown()) return false;
 
         ResearchManager.ResearchItem researchData = stack.get(GTDataComponents.RESEARCH_ITEM);
         if (researchData == null) return false;
@@ -375,7 +342,7 @@ public class RenderUtil {
                 if (items.length > 0) {
                     ItemStack output = items[0];
                     if (!output.isEmpty() && !ItemStack.isSameItemSameComponents(output, stack)) {
-                        originalMethod.call(entity, level, output, x, y, seed, z);
+                        originalMethod.call(entity, level, output, x, y, seed);
                         return true;
                     }
                 }
@@ -387,7 +354,7 @@ public class RenderUtil {
                 if (fluids.length != 0) {
                     FluidStack output = fluids[0];
                     if (!output.isEmpty()) {
-                        GuiDraw.drawFluidTexture(graphics, output, x, y, 0, 0, z);
+                        GuiDraw.drawFluidTexture(graphics, output, x, y, 16, 16, 0);
                         return true;
                     }
                 }

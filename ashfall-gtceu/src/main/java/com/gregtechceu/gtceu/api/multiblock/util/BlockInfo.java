@@ -1,7 +1,6 @@
 package com.gregtechceu.gtceu.api.multiblock.util;
 
 import com.gregtechceu.gtceu.GTCEu;
-import com.gregtechceu.gtceu.client.util.FakeBlockTintGetter;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -33,7 +32,6 @@ public class BlockInfo {
             .idMapper(Block.BLOCK_STATE_REGISTRY::byId, Block.BLOCK_STATE_REGISTRY::getId)
             .map(BlockInfo::fromBlockState, BlockInfo::getBlockState);
 
-    public static final FakeBlockTintGetter FAKE_LEVEL = new FakeBlockTintGetter();
 
     public static final BlockInfo EMPTY = new BlockInfo(Blocks.AIR);
 
@@ -64,7 +62,6 @@ public class BlockInfo {
         this.itemStack = itemStack;
         this.cachedBlockEntity = cachedBlockEntity;
 
-        FAKE_LEVEL.setState(blockState);
     }
 
     public BlockInfo withBlockState(BlockState state) {

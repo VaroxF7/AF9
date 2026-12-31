@@ -12,7 +12,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 
 @OnlyIn(Dist.CLIENT)
-public class MufflerParticle extends TextureSheetParticle {
+public class MufflerParticle extends SingleQuadParticle {
 
     private static final int COLOR = 0x1E1C1D;
 
@@ -21,7 +21,7 @@ public class MufflerParticle extends TextureSheetParticle {
     protected MufflerParticle(ClientLevel level,
                               double x, double y, double z, double xSpeed, double ySpeed, double zSpeed,
                               SimpleParticleType options, SpriteSet sprites) {
-        super(level, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites.first());
         this.speedUpWhenYMotionIsBlocked = true;
         this.sprites = sprites;
         this.xd *= 0.1F;
@@ -42,8 +42,8 @@ public class MufflerParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected Layer getLayer() {
+        return Layer.TRANSLUCENT;
     }
 
     @Override
@@ -79,8 +79,8 @@ public class MufflerParticle extends TextureSheetParticle {
 
         public Particle createParticle(@NotNull SimpleParticleType options, ClientLevel level,
                                        double x, double y, double z,
-                                       double xSpeed, double ySpeed, double zSpeed) {
-            RandomSource randomSource = level.getRandom();
+                                       double xSpeed, double ySpeed, double zSpeed,
+                                       RandomSource randomSource) {
             ySpeed += (double) randomSource.nextFloat() * -1.9 * (double) randomSource.nextFloat() * 0.1 * 5.0;
             return new MufflerParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, options, this.sprites);
         }

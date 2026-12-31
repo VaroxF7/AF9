@@ -7,11 +7,13 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.model.data.ModelData;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,6 +51,27 @@ public interface BakedModel {
 
     default TextureAtlasSprite getParticleIcon(ModelData modelData) {
         return getParticleIcon();
+    }
+
+    /** All quads that are drawn when an item uses this model. */
+    default List<BakedQuad> getItemQuads(ItemStack stack) {
+        List<BakedQuad> quads = new ArrayList<>();
+        RandomSource random = RandomSource.createThreadLocalInstance();
+        for (Direction side : Direction.values()) {
+            random.setSeed(42L);
+            quads.addAll(getQuads(null, side, random, ModelData.EMPTY));
+        }
+        random.setSeed(42L);
+        quads.addAll(getQuads(null, null, random, ModelData.EMPTY));
+        return quads;
+    }
+
+    /**
+     * What {@link #getItemQuads} looks at in the stack, or null if all stacks look the same. Must have an
+     * {@code equals} method.
+     */
+    default @Nullable Object getItemQuadsKey(ItemStack stack) {
+        return null;
     }
 
     default ItemTransforms getTransforms() {

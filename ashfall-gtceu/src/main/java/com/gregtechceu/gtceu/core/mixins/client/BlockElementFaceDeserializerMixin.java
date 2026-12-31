@@ -18,7 +18,7 @@ import java.lang.reflect.Type;
 @Mixin(CuboidFace.Deserializer.class)
 public class BlockElementFaceDeserializerMixin {
 
-    @ModifyReturnValue(method = "deserialize(Lcom/google/gson/JsonElement;Ljava/lang/reflect/Type;Lcom/google/gson/JsonDeserializationContext;)Lnet/minecraft/client/renderer/block/model/CuboidFace;",
+    @ModifyReturnValue(method = "deserialize(Lcom/google/gson/JsonElement;Ljava/lang/reflect/Type;Lcom/google/gson/JsonDeserializationContext;)Lnet/minecraft/client/resources/model/cuboid/CuboidFace;",
                        at = @At("RETURN"))
     private CuboidFace gtceu$readFaceLayer(CuboidFace face, JsonElement json, Type type,
                                                  JsonDeserializationContext context) {
@@ -30,7 +30,7 @@ public class BlockElementFaceDeserializerMixin {
         String name = GsonHelper.getAsString(object, FaceLayer.JSON_PROPERTY);
         try {
             FaceLayer layer = FaceLayer.fromSerializedName(name);
-            return ((BlockElementFaceExt) (Object) face).gtceu$setFaceLayer(layer);
+            return BlockElementFaceExt.setFaceLayer(face, layer);
         } catch (IllegalArgumentException exception) {
             throw new JsonParseException("Unknown GTCEu face layer: " + name, exception);
         }

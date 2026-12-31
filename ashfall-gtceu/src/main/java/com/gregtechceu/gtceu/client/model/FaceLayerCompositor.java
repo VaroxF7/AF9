@@ -1,10 +1,10 @@
 package com.gregtechceu.gtceu.client.model;
 
 import com.gregtechceu.gtceu.client.util.quad.transformers.GTQuadTransformers;
+import com.gregtechceu.gtceu.core.util.extensions.BakedQuadExt;
 
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
-import net.neoforged.neoforge.client.model.IQuadTransformer;
 
 import java.util.List;
 import java.util.ListIterator;
@@ -29,7 +29,7 @@ public final class FaceLayerCompositor {
     }
 
     private static FaceLayer getEffectiveLayer(BakedQuad quad) {
-        FaceLayer layer = quad.gtceu$getFaceLayer();
+        FaceLayer layer = BakedQuadExt.getFaceLayer(quad);
         if (layer != FaceLayer.UNCLASSIFIED) {
             return layer;
         }
@@ -41,25 +41,7 @@ public final class FaceLayerCompositor {
         float boundary = face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0F : 0.0F;
         float plane = boundary + face.getAxisDirection().getStep() * LAYER_DEPTH_STEP * layer.depthRank();
 
-        BakedQuad canonical = GTQuadTransformers.copy(quad);
-        int[] vertices = canonical.getVertices();
-        for (int vertex = 0; vertex < 4; vertex++) {
-            setCoordinate(vertices, vertex, face.getAxis(), plane);
-        }
-        return canonical;
-    }
-
-    private static void setCoordinate(int[] vertices, int vertex, Direction.Axis axis, float coordinate) {
-        int offset = vertex * IQuadTransformer.STRIDE + IQuadTransformer.POSITION + coordinateIndex(axis);
-        vertices[offset] = Float.floatToRawIntBits(coordinate);
-    }
-
-    private static int coordinateIndex(Direction.Axis axis) {
-        return switch (axis) {
-            case X -> 0;
-            case Y -> 1;
-            case Z -> 2;
-        };
+        return GTQuadTransformers.flattenTo(quad, face.getAxis(), plane);
     }
 
     private FaceLayerCompositor() {}

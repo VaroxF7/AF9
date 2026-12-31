@@ -24,7 +24,6 @@ import com.gregtechceu.gtceu.api.data.tag.TagPrefix;
 import com.gregtechceu.gtceu.api.item.PipeBlockItem;
 import com.gregtechceu.gtceu.api.machine.multiblock.IBatteryData;
 import com.gregtechceu.gtceu.api.pipenet.longdistance.LongDistancePipeBlock;
-import com.gregtechceu.gtceu.client.model.item.CustomItemRendererWrapperModel;
 import com.gregtechceu.gtceu.common.block.*;
 import com.gregtechceu.gtceu.common.block.explosive.IndustrialTNTBlock;
 import com.gregtechceu.gtceu.common.block.explosive.PowderbarrelBlock;
@@ -1390,8 +1389,7 @@ public class GTBlocks {
                             .tag(BlockTags.MINEABLE_WITH_PICKAXE)
                             .blockstate(GTModels.lampModel(dyeColor, true))
                             .item(LampBlockItem::new)
-                            .model((ctx, prov) -> prov.blockItem(ctx::get, "_on")
-                                    .customLoader(CustomItemRendererWrapperModel.Builder::begin).end())
+                            .model((ctx, prov) -> prov.blockItem(ctx::get, "_on"))
                             .build()
                             .register());
         }
@@ -1405,8 +1403,7 @@ public class GTBlocks {
                     .tag(BlockTags.MINEABLE_WITH_PICKAXE)
                     .blockstate(GTModels.lampModel(dyeColor, false))
                     .item(LampBlockItem::new)
-                    .model((ctx, prov) -> prov.blockItem(ctx::get, "_on")
-                            .customLoader(CustomItemRendererWrapperModel.Builder::begin).end())
+                    .model((ctx, prov) -> prov.blockItem(ctx::get, "_on"))
                     .build()
                     .register());
         }
