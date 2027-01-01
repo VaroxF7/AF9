@@ -1,5 +1,5 @@
 {
-    "ldlib": {
-        "connection": "ashfall:block/stainless_firebox_casing_ctm"
+    "gtceu": {
+        "connection_texture": "ashfall:block/stainless_firebox_casing_ctm"
     }
 }

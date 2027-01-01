@@ -1,9 +1,9 @@
 {
-  "animation": {
-    "frametime": 3,
-    "interpolate": true
-  },
-  "ldlib": {
-    "connection": "ashfall:block/ae2_machine_casing_active_emissive_ctm"
-  }
+    "animation": {
+        "frametime": 3,
+        "interpolate": true
+    },
+    "gtceu": {
+        "connection_texture": "ashfall:block/ae2_machine_casing_active_emissive_ctm"
+    }
 }

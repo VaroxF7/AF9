@@ -1,5 +1,5 @@
 {
-  "ldlib": {
-    "connection": "ashfall:block/ae2_machine_casing_ctm"
-  }
+    "gtceu": {
+        "connection_texture": "ashfall:block/ae2_machine_casing_ctm"
+    }
 }

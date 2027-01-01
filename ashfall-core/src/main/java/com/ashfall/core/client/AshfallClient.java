@@ -6,7 +6,9 @@ import com.ashfall.core.wireless.WirelessLink;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import com.ashfall.core.compat.powah.client.OrbMk2Client;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
@@ -17,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import com.ashfall.core.client.render.ServerRackRender;
 import com.ashfall.core.client.skin.OrbitalTowerRender;
+import com.ashfall.core.client.sky.PlanetSky;
 import com.ashfall.core.AshfallCore;
 import com.ashfall.core.client.render.BioVatRender;
 import com.ashfall.core.client.render.FiltrationBasinRender;
@@ -50,7 +53,9 @@ public final class AshfallClient {
         ForceFieldRender.register();
         ServerRackRender.register();
         OrbitalTowerRender.register();
+        PlanetSky.register(modBus);
         NeoForge.EVENT_BUS.addListener(AshfallClient::onTooltip);
+        if (ModList.get().isLoaded("powah")) OrbMk2Client.init(modBus);
     }
 
     /** Transistors per chip wafer; must match the wafers of the photolithography recipes. */

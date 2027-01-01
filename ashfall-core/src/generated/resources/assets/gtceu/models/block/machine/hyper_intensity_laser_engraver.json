@@ -18,7 +18,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "ashfall:block/laser_containment_casing"
+          "all": "ashfall:block/laser_containment_casing",
+          "overlay_front": "gtceu:block/multiblock/hile/overlay_front",
+          "overlay_front_emissive": "gtceu:block/multiblock/hile/overlay_front_emissive"
         }
       }
     },
@@ -26,7 +28,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "ashfall:block/laser_containment_casing"
+          "all": "ashfall:block/laser_containment_casing",
+          "overlay_front": "gtceu:block/multiblock/hile/overlay_front_paused",
+          "overlay_front_emissive": "gtceu:block/multiblock/hile/overlay_front_paused_emissive"
         }
       }
     },
@@ -34,7 +38,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "ashfall:block/laser_containment_casing"
+          "all": "ashfall:block/laser_containment_casing",
+          "overlay_front": "gtceu:block/multiblock/hile/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/hile/overlay_front_active_emissive"
         }
       }
     },
@@ -42,7 +48,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "ashfall:block/laser_containment_casing"
+          "all": "ashfall:block/laser_containment_casing",
+          "overlay_front": "gtceu:block/multiblock/hile/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/hile/overlay_front_active_emissive"
         }
       }
     }

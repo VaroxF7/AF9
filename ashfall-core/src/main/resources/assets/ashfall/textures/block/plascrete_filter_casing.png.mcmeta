@@ -1,5 +1,5 @@
 {
-    "ldlib": {
-        "connection": "ashfall:block/plascrete_filter_casing_ctm"
+    "gtceu": {
+        "connection_texture": "ashfall:block/plascrete_filter_casing_ctm"
     }
 }

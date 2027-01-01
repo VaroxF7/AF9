@@ -4,6 +4,7 @@ import com.ashfall.core.AshfallCore;
 
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import net.neoforged.fml.ModList;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
@@ -73,6 +74,11 @@ public class AshfallJeiPlugin implements IModPlugin {
     @Override
     public void registerCategories(mezz.jei.api.registration.IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new RackEnergyCategory(registration.getJeiHelpers().getGuiHelper()));
+    }
+
+    @Override
+    public void registerRecipeCatalysts(mezz.jei.api.registration.IRecipeCatalystRegistration registration) {
+        if (ModList.get().isLoaded("powah")) OrbJei.station(registration);
     }
 
     @Override

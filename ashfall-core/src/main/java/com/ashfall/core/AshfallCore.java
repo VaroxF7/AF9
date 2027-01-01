@@ -7,7 +7,9 @@ import com.ashfall.core.registry.AshfallDimensionMarkers;
 import com.ashfall.core.registry.AshfallItems;
 import com.ashfall.core.registry.AshfallMaterials;
 import com.ashfall.core.registry.AshfallRegistrate;
+import com.ashfall.core.compat.powah.OrbMk2;
 import com.ashfall.core.registry.AshfallTabs;
+import com.ashfall.core.registry.OldIds;
 import com.ashfall.core.registry.AshfallTagPrefixes;
 import com.ashfall.core.ai.MobTweaks;
 import com.ashfall.core.compat.MergedMods;
@@ -27,6 +29,7 @@ import com.ashfall.core.machine.QuantumLink;
 import com.ashfall.core.pattern.AshfallFilters;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 
@@ -66,6 +69,8 @@ public class AshfallCore {
         AshfallDimensionMarkers.register(modBus);
         AshfallSpace.register(modBus);
         AshfallTabs.register(modBus);
+        if (ModList.get().isLoaded("powah")) OrbMk2.register(modBus);
+        OldIds.register(modBus);
         SnowUnderTrees.register(modBus);
         MobTweaks.init();
         MergedMods.logLeftovers();

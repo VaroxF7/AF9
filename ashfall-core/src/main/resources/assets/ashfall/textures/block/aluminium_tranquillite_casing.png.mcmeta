@@ -1,5 +1,5 @@
 {
-  "ldlib": {
-    "connection": "ashfall:block/aluminium_tranquillite_casing_ctm"
-  }
+    "gtceu": {
+        "connection_texture": "ashfall:block/aluminium_tranquillite_casing_ctm"
+    }
 }

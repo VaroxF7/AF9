@@ -36,6 +36,7 @@ repositories {
             includeGroup('com.tterrag.registrate')
             includeGroup('brachy.modularui')
             includeGroup('com.gregtechceu.gtceu')
+            includeGroup('dev.technici4n')
         }
     }
     mavenCentral()
@@ -49,6 +50,10 @@ repositories {
     exclusiveContent {
         forRepository { maven { url = 'https://api.modrinth.com/maven/' } }
         filter { includeGroup('maven.modrinth') }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.shedaniel.me/' } }
+        filter { includeGroup('me.shedaniel.cloth') }
     }
     exclusiveContent {
         forRepository { maven { url = 'https://maven.theillusivec4.top/' } }
@@ -76,10 +81,14 @@ dependencies {
     compileOnly "maven.modrinth:jade:${jade_version}"
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
     compileOnly "maven.modrinth:ae2:${ae2_version}"
+    // the repository's own port (ports/powah, published to the local Maven repository)
+    compileOnly("dev.technici4n:Powah:${powah_version}") { transitive = false }
 
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     localRuntime "maven.modrinth:jade:${jade_version}"
     localRuntime "maven.modrinth:ae2:${ae2_version}"
+    localRuntime("dev.technici4n:Powah:${powah_version}") { transitive = false }
+    localRuntime "me.shedaniel.cloth:cloth-config-neoforge:${cloth_config_version}"
     localRuntime "maven.modrinth:guideme:${guideme_version}"
     localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
 }

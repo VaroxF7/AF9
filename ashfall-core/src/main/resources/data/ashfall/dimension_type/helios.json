@@ -16,6 +16,7 @@
         "translate": "block.minecraft.bed.no_sleep"
       }
     },
+    "minecraft:gameplay/respawn_anchor_works": false,
     "minecraft:gameplay/straw_bed_rule": {
       "can_set_spawn": "never",
       "can_sleep": "never",
@@ -23,9 +24,9 @@
         "translate": "block.minecraft.bed.no_sleep"
       }
     },
-    "minecraft:gameplay/respawn_anchor_works": false,
     "minecraft:visual/ambient_light_color": "#ffffff",
-    "minecraft:visual/star_brightness": 0.0
+    "minecraft:visual/star_brightness": 0.0,
+    "neoforge:custom_skybox": "ashfall:helios"
   },
   "coordinate_scale": 1.0,
   "default_clock": "minecraft:overworld",

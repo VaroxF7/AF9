@@ -8,6 +8,9 @@
       "radius": 9.6,
       "thickness": 0.25,
       "up": 0.0
+    },
+    {
+      "type": "ashfall:orbital_tower"
     }
   ],
   "loader": "gtceu:machine",

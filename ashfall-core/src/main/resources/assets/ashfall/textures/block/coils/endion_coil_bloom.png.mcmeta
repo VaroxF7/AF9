@@ -1,5 +1,5 @@
 {
-    "ldlib": {
-        "connection": "ashfall:block/coils/endion_coil_bloom_ctm"
+    "gtceu": {
+        "connection_texture": "ashfall:block/coils/endion_coil_bloom_ctm"
     }
 }

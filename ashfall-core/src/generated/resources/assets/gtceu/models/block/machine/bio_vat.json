@@ -17,7 +17,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_clean_stainless_steel"
+          "all": "gtceu:block/casings/solid/machine_casing_clean_stainless_steel",
+          "overlay_front": "gtceu:block/multiblock/bio_vat/overlay_front",
+          "overlay_front_emissive": "gtceu:block/multiblock/bio_vat/overlay_front_emissive"
         }
       }
     },
@@ -25,7 +27,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_clean_stainless_steel"
+          "all": "gtceu:block/casings/solid/machine_casing_clean_stainless_steel",
+          "overlay_front": "gtceu:block/multiblock/bio_vat/overlay_front_paused",
+          "overlay_front_emissive": "gtceu:block/multiblock/bio_vat/overlay_front_paused_emissive"
         }
       }
     },
@@ -33,7 +37,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_clean_stainless_steel"
+          "all": "gtceu:block/casings/solid/machine_casing_clean_stainless_steel",
+          "overlay_front": "gtceu:block/multiblock/bio_vat/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/bio_vat/overlay_front_active_emissive"
         }
       }
     },
@@ -41,7 +47,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_clean_stainless_steel"
+          "all": "gtceu:block/casings/solid/machine_casing_clean_stainless_steel",
+          "overlay_front": "gtceu:block/multiblock/bio_vat/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/bio_vat/overlay_front_active_emissive"
         }
       }
     }

@@ -1,5 +1,5 @@
 {
-    "ldlib": {
-        "connection": "ashfall:block/space_elevator_internal_structure_ctm"
+    "gtceu": {
+        "connection_texture": "ashfall:block/space_elevator_internal_structure_ctm"
     }
 }

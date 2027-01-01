@@ -20,7 +20,8 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "ashfall:block/dtpf_injection_casing"
+          "all": "ashfall:block/dtpf_injection_casing",
+          "overlay_front": "gtceu:block/multiblock/dtpf/overlay_front"
         }
       }
     },
@@ -28,7 +29,8 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "ashfall:block/dtpf_injection_casing"
+          "all": "ashfall:block/dtpf_injection_casing",
+          "overlay_front": "gtceu:block/multiblock/dtpf/overlay_front_paused"
         }
       }
     },
@@ -36,7 +38,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "ashfall:block/dtpf_injection_casing"
+          "all": "ashfall:block/dtpf_injection_casing",
+          "overlay_front": "gtceu:block/multiblock/dtpf/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/dtpf/overlay_front_active_emissive"
         }
       }
     },
@@ -44,7 +48,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "ashfall:block/dtpf_injection_casing"
+          "all": "ashfall:block/dtpf_injection_casing",
+          "overlay_front": "gtceu:block/multiblock/dtpf/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/dtpf/overlay_front_active_emissive"
         }
       }
     }

@@ -1,13 +1,16 @@
 package com.ashfall.core.mixin.client;
 
+import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.me.networktool.NetworkStatusScreen;
+import appeng.client.gui.style.ScreenStyle;
+import appeng.menu.me.networktool.NetworkStatusMenu;
 
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -20,16 +23,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Pseudo
 @Mixin(value = NetworkStatusScreen.class)
-public abstract class NetworkStatusScreenMixin {
+public abstract class NetworkStatusScreenMixin extends AEBaseScreen<NetworkStatusMenu> {
 
     private static final String[] ENERGY_ROWS = { "stored_power", "max_power", "power_input_rate", "power_usage_rate",
             "channel_power_rate" };
 
-    @Shadow
-    protected abstract void setTextHidden(String id, boolean hidden);
-
-    @Shadow
-    protected abstract void setTextContent(String id, Component content);
+    private NetworkStatusScreenMixin(NetworkStatusMenu menu, Inventory inventory, Component title, ScreenStyle style) {
+        super(menu, inventory, title, style);
+    }
 
     /** The button that cycles AE / FE / EU. */
     @Redirect(method = "<init>", at = @At(value = "INVOKE",

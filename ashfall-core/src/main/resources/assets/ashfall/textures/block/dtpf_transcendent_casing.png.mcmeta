@@ -1,5 +1,5 @@
 {
-    "ldlib": {
-        "connection": "ashfall:block/dtpf_transcendent_casing_ctm"
+    "gtceu": {
+        "connection_texture": "ashfall:block/dtpf_transcendent_casing_ctm"
     }
 }

@@ -66,6 +66,7 @@ public final class ServerCheck {
                 }
                 all = List.copyOf(machines);
                 LOGGER.info("{} multiblocks", machines.size());
+                Basics.run(level);
             }
             if (tick < 20) return;
             if (!machines.isEmpty()) {
@@ -82,7 +83,7 @@ public final class ServerCheck {
             if (scenarios.tick()) return;
             LOGGER.info("DONE, {} failed", failed);
             event.getServer().halt(false);
-        } catch (RuntimeException | Error e) {
+        } catch (Exception | Error e) {
             LOGGER.error("FAIL tick {}", tick, e);
             event.getServer().halt(false);
         }

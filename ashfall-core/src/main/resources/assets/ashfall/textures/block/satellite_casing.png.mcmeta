@@ -1,5 +1,5 @@
 {
-    "ldlib": {
-        "connection": "ashfall:block/satellite_casing_ctm"
+    "gtceu": {
+        "connection_texture": "ashfall:block/satellite_casing_ctm"
     }
 }

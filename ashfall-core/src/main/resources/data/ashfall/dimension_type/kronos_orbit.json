@@ -16,6 +16,7 @@
         "translate": "block.minecraft.bed.no_sleep"
       }
     },
+    "minecraft:gameplay/respawn_anchor_works": false,
     "minecraft:gameplay/straw_bed_rule": {
       "can_set_spawn": "never",
       "can_sleep": "never",
@@ -23,15 +24,15 @@
         "translate": "block.minecraft.bed.no_sleep"
       }
     },
-    "minecraft:gameplay/respawn_anchor_works": false,
     "minecraft:visual/ambient_light_color": "#101116",
-    "minecraft:visual/star_brightness": 0.9
+    "minecraft:visual/star_brightness": 0.9,
+    "neoforge:custom_skybox": "ashfall:kronos_orbit"
   },
   "coordinate_scale": 1.0,
   "default_clock": "minecraft:overworld",
   "has_ceiling": false,
   "has_ender_dragon_fight": false,
-  "has_fixed_time": true,
+  "has_fixed_time": false,
   "has_skylight": true,
   "height": 384,
   "infiniburn": "#minecraft:infiniburn_overworld",
@@ -43,5 +44,7 @@
     "max_inclusive": 7,
     "min_inclusive": 0
   },
-  "timelines": []
+  "timelines": [
+    "ashfall:day"
+  ]
 }

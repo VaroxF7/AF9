@@ -1,5 +1,5 @@
 {
-    "ldlib": {
-        "connection": "ashfall:block/inconel_625_casing_ctm"
+    "gtceu": {
+        "connection_texture": "ashfall:block/inconel_625_casing_ctm"
     }
 }

@@ -16,7 +16,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_robust_tungstensteel"
+          "all": "gtceu:block/casings/solid/machine_casing_robust_tungstensteel",
+          "overlay_front": "gtceu:block/multiblock/sanguinite_hearth/overlay_front",
+          "overlay_front_emissive": "gtceu:block/multiblock/sanguinite_hearth/overlay_front_emissive"
         }
       }
     },
@@ -24,7 +26,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_robust_tungstensteel"
+          "all": "gtceu:block/casings/solid/machine_casing_robust_tungstensteel",
+          "overlay_front": "gtceu:block/multiblock/sanguinite_hearth/overlay_front_paused",
+          "overlay_front_emissive": "gtceu:block/multiblock/sanguinite_hearth/overlay_front_paused_emissive"
         }
       }
     },
@@ -32,7 +36,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_robust_tungstensteel"
+          "all": "gtceu:block/casings/solid/machine_casing_robust_tungstensteel",
+          "overlay_front": "gtceu:block/multiblock/sanguinite_hearth/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/sanguinite_hearth/overlay_front_active_emissive"
         }
       }
     },
@@ -40,7 +46,9 @@
       "model": {
         "parent": "gtceu:block/machine/template/cube_all/sided",
         "textures": {
-          "all": "gtceu:block/casings/solid/machine_casing_robust_tungstensteel"
+          "all": "gtceu:block/casings/solid/machine_casing_robust_tungstensteel",
+          "overlay_front": "gtceu:block/multiblock/sanguinite_hearth/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/sanguinite_hearth/overlay_front_active_emissive"
         }
       }
     }
