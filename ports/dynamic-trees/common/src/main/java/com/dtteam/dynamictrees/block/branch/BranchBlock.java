@@ -82,7 +82,27 @@ public abstract class BranchBlock extends BlockWithDynamicHardness implements Tr
     //This cache does not include radius == 8, it's just Shapes.block().
     protected static final VoxelShape[] shapeCache = new VoxelShape[BranchShapeState.TOTAL_STATES];
 
-    public static DynamicTrees.DestroyMode destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+    /**
+     * What a branch does when it is removed. This is kept per thread: world generation sets branches on worker threads
+     * while the server thread fells a tree. With one shared value the worker put the mode back to
+     * {@link DynamicTrees.DestroyMode#SLOPPY} in the middle of a harvest, and the leaves (and logs) of the tree were lost.
+     */
+    private static final ThreadLocal<DynamicTrees.DestroyMode> DESTROY_MODE = ThreadLocal.withInitial(() -> DynamicTrees.DestroyMode.SLOPPY);
+
+    public static DynamicTrees.DestroyMode getDestroyMode() {
+        return DESTROY_MODE.get();
+    }
+
+    /**
+     * Sets the mode for the current thread. Callers must put the returned mode back in a {@code finally} block.
+     *
+     * @return the mode that was set before.
+     */
+    public static DynamicTrees.DestroyMode setDestroyMode(DynamicTrees.DestroyMode mode) {
+        final DynamicTrees.DestroyMode previous = DESTROY_MODE.get();
+        DESTROY_MODE.set(mode);
+        return previous;
+    }
 
     /**
      * The {@link Family} for this {@link BranchBlock}.
@@ -422,9 +442,12 @@ public abstract class BranchBlock extends BlockWithDynamicHardness implements Tr
         // Analyze only part of the tree beyond the break point and calculate it's volume, then destroy the branches.
         final NetVolumeNode volumeSum = new NetVolumeNode();
         final DestroyerNode destroyer = new DestroyerNode(species).setPlayer(entity instanceof Player ? (Player) entity : null);
-        destroyMode = DynamicTrees.DestroyMode.HARVEST;
-        this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(volumeSum, destroyer));
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.HARVEST);
+        try {
+            this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(volumeSum, destroyer));
+        } finally {
+            setDestroyMode(previousMode);
+        }
 
         // Destroy all the leaves on the branch, store them in a map and convert endpoint coordinates from absolute to relative.
         List<BlockPos> endPoints = destroyer.getEnds();
@@ -644,7 +667,7 @@ public abstract class BranchBlock extends BlockWithDynamicHardness implements Tr
 
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-        if (level.isClientSide() || destroyMode != DynamicTrees.DestroyMode.SLOPPY) {
+        if (level.isClientSide() || getDestroyMode() != DynamicTrees.DestroyMode.SLOPPY) {
             super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
             return;
         }
@@ -703,9 +726,12 @@ public abstract class BranchBlock extends BlockWithDynamicHardness implements Tr
      * Provides a means to set a blockState over a branch block without triggering sloppy breaking.
      */
     public void setBlockStateIgnored(Level level, BlockPos pos, BlockState state, int flags) {
-        destroyMode = DynamicTrees.DestroyMode.IGNORE; // Set the state machine to ignore so we don't accidentally recurse with breakBlock.
-        level.setBlock(pos, state, flags);
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY; // Ready the state machine for sloppy breaking again.
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.IGNORE); // Set the state machine to ignore so we don't accidentally recurse with breakBlock.
+        try {
+            level.setBlock(pos, state, flags);
+        } finally {
+            setDestroyMode(previousMode);
+        }
     }
 
     @Override
@@ -721,13 +747,16 @@ public abstract class BranchBlock extends BlockWithDynamicHardness implements Tr
      * @param mode  The {@link DynamicTrees.DestroyMode} to destroy it with.
      */
     public void breakDeliberate(LevelAccessor level, BlockPos pos, DynamicTrees.DestroyMode mode) {
-        destroyMode = mode;
-        FluidState state = level.getFluidState(pos);
-        if (state.isEmpty())
-            level.removeBlock(pos, false);
-        else
-            level.setBlock(pos, state.createLegacyBlock(), 3);
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(mode);
+        try {
+            FluidState state = level.getFluidState(pos);
+            if (state.isEmpty())
+                level.removeBlock(pos, false);
+            else
+                level.setBlock(pos, state.createLegacyBlock(), 3);
+        } finally {
+            setDestroyMode(previousMode);
+        }
     }
 
     ///////////////////////////////////////////

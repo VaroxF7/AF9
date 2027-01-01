@@ -210,9 +210,12 @@ public class CactusBranchBlock extends BranchBlock {
 
     @Override
     public int setRadius(LevelAccessor world, BlockPos pos, int radius, @Nullable Direction originDir, int flags) {
-        destroyMode = DynamicTrees.DestroyMode.SET_RADIUS;
-        world.setBlock(pos, getStateForRadius(radius).setValue(ORIGIN, Objects.requireNonNullElse(originDir, Direction.DOWN)), flags);
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.SET_RADIUS);
+        try {
+            world.setBlock(pos, getStateForRadius(radius).setValue(ORIGIN, Objects.requireNonNullElse(originDir, Direction.DOWN)), flags);
+        } finally {
+            setDestroyMode(previousMode);
+        }
         return radius;
     }
 
