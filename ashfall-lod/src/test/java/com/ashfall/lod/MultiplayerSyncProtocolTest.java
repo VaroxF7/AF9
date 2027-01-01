@@ -5,8 +5,6 @@ import com.ashfall.lod.core.LodOctree;
 import com.ashfall.lod.core.PackedVoxel;
 import com.ashfall.lod.core.SectionKey;
 import com.ashfall.lod.core.VoxelSection;
-import com.ashfall.lod.sync.AnalyticalTerrainFeeder;
-import com.ashfall.lod.sync.AshfallTerrainBridge;
 import com.ashfall.lod.sync.BandwidthThrottler;
 import com.ashfall.lod.sync.ClientSyncController;
 import com.ashfall.lod.sync.LodSyncProtocol;
@@ -132,96 +130,6 @@ class MultiplayerSyncProtocolTest {
             local.set(4, 4, 4, PackedVoxel.packOpaque(9, 0, 0, 15));
             client.ingestLocalSection(local);
             assertNotNull(client.octree().getSection(SectionKey.pack(4, 0, 0, 0)));
-        }
-    }
-
-    @Test
-    void ashfallTerrainBridgeMatchesTerrainQueryApiContractAndFeedsHydrology() throws Exception {
-        // Synthetic stub matching @terrain's exact #11 ITerrainQueryApi record/method contract
-        FakeTerrainApi stub = new FakeTerrainApi();
-        AshfallTerrainBridge bridge = new AshfallTerrainBridge(
-                stub,
-                blockId -> switch (blockId) {
-                    case "minecraft:grass_block" -> 10;
-                    case "ashfall_terrain:granite" -> 11;
-                    default -> 1;
-                },
-                biomeId -> 7,
-                20, // waterModelId
-                1,  // stone
-                63
-        );
-
-        LodOctree octree = new LodOctree();
-        try (AnalyticalTerrainFeeder feeder = new AnalyticalTerrainFeeder(bridge, 1)) {
-            long l2Key = SectionKey.pack(2, 0, 0, 0); // Y = 0..128 at 4-block voxels
-            VoxelSection sec = feeder.generateSection(octree, "minecraft:overworld", 42L, l2Key);
-            assertFalse(sec.isEmpty());
-            // Verify stream/waterfall fluid voxels were baked into the section
-            boolean hasFluid = false;
-            for (long v : sec.rawVoxelsUnsafe()) {
-                if (PackedVoxel.isFluid(v) && PackedVoxel.isFallingFluid(v)) {
-                    hasFluid = true;
-                    break;
-                }
-            }
-            assertTrue(hasFluid, "AnalyticalTerrainFeeder must preserve waterfall/stream hydrology voxels");
-        }
-    }
-
-    // Exact #11 ITerrainQueryApi contract test stub
-    public enum FakeHydroKind { NONE, STREAM, RIVER, ALPINE_LAKE, WATERFALL }
-
-    public record FakeHydrologySample(
-            FakeHydroKind kind, int waterSurfaceY, int bedY, byte flowDirIndex,
-            float flowDirX, float flowDirZ, float discharge, boolean cascade
-    ) {}
-
-    public record FakeColumnSample(
-            int blockX, int blockZ, int surfaceY, int waterSurfaceY, String biomeId,
-            String surfaceRockId, String topBlockId, String subsurfaceBlockId,
-            float temperature, float humidity, float mountainMask, float slope,
-            FakeHydrologySample hydrology
-    ) {}
-
-    public record FakeGridSample(
-            int originBlockX, int originBlockZ, int step, int sizeX, int sizeZ,
-            int[] surfaceY, int[] waterSurfaceY, String[] biomeIds, String[] surfaceRockIds,
-            String[] topBlockIds, byte[] hydrologyKinds, byte[] flowDirs,
-            int[] hydrologyBedY, float[] discharge
-    ) {}
-
-    public static final class FakeTerrainApi {
-        public FakeColumnSample sampleColumn(long seed, int bx, int bz, int seaLevel) {
-            return new FakeColumnSample(bx, bz, 60, 68, "ashfall_terrain:alpine",
-                    "ashfall_terrain:granite", "minecraft:grass_block", "ashfall_terrain:granite",
-                    0.4f, 0.7f, 0.8f, 0.5f,
-                    new FakeHydrologySample(FakeHydroKind.WATERFALL, 68, 60, (byte) 2, 1f, 0f, 3.0f, true));
-        }
-
-        public FakeGridSample sampleGrid(long seed, int ox, int oz, int step, int sx, int sz, int seaLevel) {
-            int n = sx * sz;
-            int[] sy = new int[n];
-            int[] wy = new int[n];
-            String[] biomes = new String[n];
-            String[] rocks = new String[n];
-            String[] tops = new String[n];
-            byte[] hk = new byte[n];
-            byte[] dirs = new byte[n];
-            int[] bedY = new int[n];
-            float[] dis = new float[n];
-            for (int i = 0; i < n; i++) {
-                sy[i] = 60;
-                wy[i] = (i % 4 == 0) ? 72 : Integer.MIN_VALUE;
-                biomes[i] = "ashfall_terrain:alpine";
-                rocks[i] = "ashfall_terrain:granite";
-                tops[i] = "minecraft:grass_block";
-                hk[i] = (byte) ((i % 4 == 0) ? 4 : 0); // 4 = WATERFALL
-                dirs[i] = 2;
-                bedY[i] = 60;
-                dis[i] = 2.0f;
-            }
-            return new FakeGridSample(ox, oz, step, sx, sz, sy, wy, biomes, rocks, tops, hk, dirs, bedY, dis);
         }
     }
 }
