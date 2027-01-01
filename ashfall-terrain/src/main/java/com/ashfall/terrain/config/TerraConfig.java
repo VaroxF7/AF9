@@ -119,7 +119,7 @@ public final class TerraConfig {
     public static float islandPlacementChance = 1.0f;
     public static float largeIslandVolcanoChance = 0.15f;
     public static float averageLandmarksPerTypeAndContinent = 0.25f;
-    public static float biomeSizeMultiplier = 8.0f;
+    public static float biomeSizeMultiplier = 4.0f;
     public static boolean perContinentTaintedLand = true;
     public static float averageTaintedLandPerContinent = 0.75f;
     /** Continents are mega archipelagos (see com.ashfall.terrain.worldgen.TerraArchipelago) instead of solid land. */
@@ -319,7 +319,7 @@ public final class TerraConfig {
         CFG_AVG_LANDMARKS = b.comment("Approximate average number of each enabled landmark type per continent. " + WORLDGEN_WARNING)
                 .worldRestart().defineInRange("averageLandmarksPerTypeAndContinent", 0.25, 0.0, 100.0);
         CFG_BIOME_SIZE_MULT = b.comment("Scales biome extent by this factor, conceptually similar to vanilla Large Biomes. " + WORLDGEN_WARNING)
-                .worldRestart().defineInRange("biomeSizeMultiplier", 8.0, 0.25, 10.0);
+                .worldRestart().defineInRange("biomeSizeMultiplier", 4.0, 0.25, 10.0);
         CFG_PER_CONT_TAINT = b.comment("Seeds Tainted Land from a per-continent budget instead of the shared small-biome field. " + WORLDGEN_WARNING)
                 .worldRestart().define("perContinentTaintedLand", true);
         CFG_AVG_TAINT = b.comment("Average Tainted Land patches per continent when per-continent seeding is enabled. " + WORLDGEN_WARNING)
@@ -605,7 +605,7 @@ public final class TerraConfig {
                 () -> averageLandmarksPerTypeAndContinent, v -> averageLandmarksPerTypeAndContinent = v);
         addFloat("biomeSizeMultiplier", "Biome Size Multiplier",
                 "Scales biome extent by this factor, similar to Large Biomes.",
-                TerraCategory.CONTINENTAL, 8.0f, 0.25f, 10f, true,
+                TerraCategory.CONTINENTAL, 4.0f, 0.25f, 10f, true,
                 () -> biomeSizeMultiplier, v -> biomeSizeMultiplier = v);
         addBool("perContinentTaintedLand", "Per Continent Tainted Land",
                 "Seeds special/tainted patches from a per-continent budget instead of the shared small-biome field.",
