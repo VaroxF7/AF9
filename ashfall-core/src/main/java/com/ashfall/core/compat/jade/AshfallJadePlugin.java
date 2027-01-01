@@ -1,6 +1,6 @@
 package com.ashfall.core.compat.jade;
 
-import com.gregtechceu.gtceu.api.blockentity.MetaMachineBlockEntity;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
 
 import net.minecraft.world.level.block.Block;
 import net.neoforged.fml.ModList;
@@ -18,7 +18,7 @@ public class AshfallJadePlugin implements IWailaPlugin {
 
     @Override
     public void register(IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(AshfallMachineProvider.INSTANCE, MetaMachineBlockEntity.class);
+        registration.registerBlockDataProvider(AshfallMachineProvider.INSTANCE, MetaMachine.class);
         if (ModList.get().isLoaded("ae2")) {
             registration.registerBlockDataProvider(AshfallControllerProvider.INSTANCE, appeng.blockentity.networking.ControllerBlockEntity.class);
         }

@@ -18,17 +18,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * AE2 meteorites spawn on the Moon and Mars (biome tag {@code ae2:has_meteorites},
- * {@code kubejs/data}): their crater fallout is the planet's sand and stone and Impact Slag
+ * AE2 meteorites spawn on the Moon (biome tag {@code ae2:has_meteorites}): their crater fallout is the planet's sand and stone and Impact Slag
  * ({@link PlanetFallout}) instead of the overworld's stone, cobble, dirt, gravel and grass. String target and vanilla-only
  * members, so this needs no AE2 at compile time and skips itself where AE2 is absent.
- * Covers the base {@code Fallout} (the DEFAULT mode the Moon/Mars biomes fall into);
+ * Covers the base {@code Fallout} (the DEFAULT mode the Moon biomes fall into);
  * biome-tagged modes (sandy/cold) run through {@code FalloutCopy} and are covered by
  * {@code FalloutCopyMixin}. Like AE2's own putter, bedrock and the identical block
  * are left alone.
  */
 @Pseudo
-@Mixin(targets = "appeng.worldgen.meteorite.fallout.Fallout", remap = false)
+@Mixin(targets = "appeng.worldgen.meteorite.fallout.Fallout")
 public abstract class FalloutMixin {
 
     @Shadow
@@ -39,7 +38,7 @@ public abstract class FalloutMixin {
     @Final
     private BlockState skyStone;
 
-    @Inject(method = "getRandomFall", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "getRandomFall", at = @At("HEAD"), cancellable = true)
     private void ashfall$planetFall(LevelAccessor level, BlockPos pos, CallbackInfo ci) {
         PlanetFallout.Planet planet = PlanetFallout.planetAt(level, pos);
         if (planet == null) return;
@@ -47,7 +46,7 @@ public abstract class FalloutMixin {
         ci.cancel();
     }
 
-    @Inject(method = "getRandomInset", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "getRandomInset", at = @At("HEAD"), cancellable = true)
     private void ashfall$planetInset(LevelAccessor level, BlockPos pos, CallbackInfo ci) {
         PlanetFallout.Planet planet = PlanetFallout.planetAt(level, pos);
         if (planet == null) return;

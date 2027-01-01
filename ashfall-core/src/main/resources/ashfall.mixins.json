@@ -5,8 +5,23 @@
   "plugin": "com.ashfall.core.mixin.AshfallMixinPlugin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "client.NetworkStatusScreenMixin"
   ],
   "mixins": [
+    "ae2.ChannelModeMixin$Config",
+    "ae2.ChannelModeMixin$Pathing",
+    "ae2.ControllerPowerMixin",
+    "ae2.CraftingCpuClusterMixin",
+    "ae2.CraftingServiceMixin",
+    "ae2.EnergyServiceMixin",
+    "ae2.FalloutCopyMixin",
+    "ae2.FalloutMixin",
+    "ae2.MeteoriteStructureMixin",
+    "gtceu.FusionReactorMixin",
+    "gtceu.MultiblockPartControllersMixin",
+    "gtceu.ParallelHatchPartMixin",
+    "gtceu.PipeBlockMixin",
+    "gtceu.RotorHolderCosmeticMixin",
     "world.SnowUnderTreesTickMixin",
     "world.SugarCaneWaterloggedMixin"
   ],

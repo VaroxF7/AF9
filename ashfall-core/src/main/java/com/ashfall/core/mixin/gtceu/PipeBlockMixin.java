@@ -18,10 +18,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * behind it is closed). A pipe of the Chemical Plant ({@link ChemicalPlantPipes#LOCK_TAG}) has the connections of the
  * structure file, some toward casings and air, so for it the answer is the side's present state: nothing opens or closes.
  */
-@Mixin(value = PipeBlock.class, remap = false)
+@Mixin(value = PipeBlock.class)
 public abstract class PipeBlockMixin {
 
-    @Inject(method = "canConnect", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "canConnect", at = @At("HEAD"), cancellable = true)
     private void ashfall$keepPlantPipe(IPipeNode<?, ?> selfTile, Direction facing, CallbackInfoReturnable<Boolean> cir) {
         if (selfTile instanceof BlockEntity be && be.getPersistentData().getBooleanOr(ChemicalPlantPipes.LOCK_TAG, false)) {
             cir.setReturnValue(selfTile.isConnected(facing));

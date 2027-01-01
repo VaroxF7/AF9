@@ -4,7 +4,7 @@ import com.ashfall.core.AshfallCore;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.Util;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
@@ -63,8 +63,8 @@ public final class TooltipPager {
     /** Shift + scroll over a paged tooltip turns the page (the scroll is not passed on). */
     @SubscribeEvent
     public static void onScroll(ScreenEvent.MouseScrolled.Pre event) {
-        if (pages <= 1 || !Screen.hasShiftDown() || Util.getMillis() - lastFrame > HOVER_GRACE) return;
-        page = Math.max(0, Math.min(pages - 1, page + (event.getScrollDelta() < 0 ? 1 : -1)));
+        if (pages <= 1 || !Minecraft.getInstance().hasShiftDown() || Util.getMillis() - lastFrame > HOVER_GRACE) return;
+        page = Math.max(0, Math.min(pages - 1, page + (event.getScrollDeltaY() < 0 ? 1 : -1)));
         event.setCanceled(true);
     }
 }

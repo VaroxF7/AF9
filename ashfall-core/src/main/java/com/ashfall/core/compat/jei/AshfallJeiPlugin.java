@@ -66,7 +66,6 @@ public class AshfallJeiPlugin implements IModPlugin {
             "gtceu:charcoal_pile_igniter" };
 
     @Override
-    @SuppressWarnings("removal")
     public Identifier getPluginUid() {
         return Identifier.fromNamespaceAndPath(AshfallCore.MOD_ID, "info");
     }
@@ -112,7 +111,6 @@ public class AshfallJeiPlugin implements IModPlugin {
         if (!stack.isEmpty()) into.add(stack);
     }
 
-    @SuppressWarnings("removal")
     private static ItemStack stack(String id) {
         Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
         return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);

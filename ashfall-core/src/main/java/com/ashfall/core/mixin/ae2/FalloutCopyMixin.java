@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Companion to {@code FalloutMixin}: AE2 picks the fallout class from the biome
- * ({@code FalloutMode.fromBiome}), so a lunar/martian biome carrying a vanilla tag
+ * ({@code FalloutMode.fromBiome}), so a lunar biome carrying a vanilla tag
  * (sandy beach, cold polar caps) would run {@code FalloutCopy} (and its
  * {@code FalloutSand}/{@code FalloutSnow} subclasses) instead of the base
  * {@code Fallout} — whose overrides never call {@code super}. Same planet-sand
@@ -27,14 +27,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * compile time.
  */
 @Pseudo
-@Mixin(targets = "appeng.worldgen.meteorite.fallout.FalloutCopy", remap = false)
+@Mixin(targets = "appeng.worldgen.meteorite.fallout.FalloutCopy")
 public abstract class FalloutCopyMixin {
 
     @Shadow
     @Final
     protected RandomSource random;
 
-    @Inject(method = "getRandomFall", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "getRandomFall", at = @At("HEAD"), cancellable = true)
     private void ashfall$planetFall(LevelAccessor level, BlockPos pos, CallbackInfo ci) {
         PlanetFallout.Planet planet = PlanetFallout.planetAt(level, pos);
         if (planet == null) return;
@@ -42,7 +42,7 @@ public abstract class FalloutCopyMixin {
         ci.cancel();
     }
 
-    @Inject(method = "getRandomInset", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "getRandomInset", at = @At("HEAD"), cancellable = true)
     private void ashfall$planetInset(LevelAccessor level, BlockPos pos, CallbackInfo ci) {
         PlanetFallout.Planet planet = PlanetFallout.planetAt(level, pos);
         if (planet == null) return;

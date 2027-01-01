@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * drain rows are hidden (a network runs on the CU of its members, docs/datacenter.md). Client only; optional injectors.
  */
 @Pseudo
-@Mixin(value = NetworkStatusScreen.class, remap = false)
+@Mixin(value = NetworkStatusScreen.class)
 public abstract class NetworkStatusScreenMixin {
 
     private static final String[] ENERGY_ROWS = { "stored_power", "max_power", "power_input_rate", "power_usage_rate",

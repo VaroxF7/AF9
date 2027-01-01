@@ -12,7 +12,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,23 +27,20 @@ import java.util.Locale;
 /**
  * "Server Rack Energy": one page for every rack module with what it draws from the rack's GTCEu power (docs/datacenter.md): the
  * base 1 A of MV every module takes, its own requirement on top, the total in EU/t, and for the Computing Module the overclock
- * scale. EMI shows the page too (it bridges JEI's categories).
+ * scale.
  */
 public final class RackEnergyCategory implements IRecipeCategory<RackEnergyCategory.Page> {
 
     /** The page of one module type. */
     public record Page(RackModuleType type) {}
 
-    @SuppressWarnings("removal")
-    public static final RecipeType<Page> TYPE = new RecipeType<>(Identifier.fromNamespaceAndPath(AshfallCore.MOD_ID, "rack_energy"), Page.class);
+    public static final IRecipeType<Page> TYPE = IRecipeType.create(Identifier.fromNamespaceAndPath(AshfallCore.MOD_ID, "rack_energy"), Page.class);
 
     private static final int WIDTH = 170, HEIGHT = 98;
 
-    private final IDrawable background;
     private final IDrawable icon;
 
     public RackEnergyCategory(IGuiHelper helper) {
-        this.background = helper.createBlankDrawable(WIDTH, HEIGHT);
         this.icon = helper.createDrawableItemStack(Datacenter.stack(RackModuleType.COMPUTING));
     }
 
@@ -52,7 +49,7 @@ public final class RackEnergyCategory implements IRecipeCategory<RackEnergyCateg
     }
 
     @Override
-    public RecipeType<Page> getRecipeType() {
+    public IRecipeType<Page> getRecipeType() {
         return TYPE;
     }
 
@@ -62,8 +59,13 @@ public final class RackEnergyCategory implements IRecipeCategory<RackEnergyCateg
     }
 
     @Override
-    public IDrawable getBackground() {
-        return background;
+    public int getWidth() {
+        return WIDTH;
+    }
+
+    @Override
+    public int getHeight() {
+        return HEIGHT;
     }
 
     @Override
@@ -73,7 +75,7 @@ public final class RackEnergyCategory implements IRecipeCategory<RackEnergyCateg
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, Page page, IFocusGroup focuses) {
-        builder.addSlot(RecipeIngredientRole.CATALYST, 1, 1).addItemStack(Datacenter.stack(page.type()));
+        builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 1, 1).addItemStack(Datacenter.stack(page.type()));
     }
 
     private static String fmt(long n) {

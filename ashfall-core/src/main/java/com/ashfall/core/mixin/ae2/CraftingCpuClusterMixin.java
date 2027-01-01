@@ -5,7 +5,7 @@ import com.ashfall.core.datacenter.RackCpu;
 import appeng.api.networking.IGridNode;
 import appeng.me.cluster.implementations.CraftingCPUCluster;
 
-import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * crafting block: the rack answers instead. AE2's own CPUs are not touched. Optional injectors.
  */
 @Pseudo
-@Mixin(value = CraftingCPUCluster.class, remap = false)
+@Mixin(value = CraftingCPUCluster.class)
 public abstract class CraftingCpuClusterMixin {
 
     @Inject(method = "getNode", at = @At("HEAD"), cancellable = true, require = 0)
@@ -29,9 +29,9 @@ public abstract class CraftingCpuClusterMixin {
     }
 
     @Inject(method = "getLevel", at = @At("HEAD"), cancellable = true, require = 0)
-    private void ashfall$level(CallbackInfoReturnable<Level> cir) {
+    private void ashfall$level(CallbackInfoReturnable<ServerLevel> cir) {
         RackCpu cpu = RackCpu.of(this);
-        if (cpu != null) cir.setReturnValue(cpu.host.getLevel());
+        if (cpu != null) cir.setReturnValue((ServerLevel) cpu.host.getLevel());
     }
 
     @Inject(method = "markDirty", at = @At("HEAD"), cancellable = true, require = 0)

@@ -14,17 +14,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * AE2 picks a crater type from the biome's temperature and rain (lava lakes, water, snow, ice, obsidian) and a crater
- * lake from the sea level. The Moon and Mars have none of that: their meteorites always get the plain dry crater and
+ * lake from the sea level. The Moon has none of that: its meteorites always get the plain dry crater and
  * never a lake. String target and a raw {@link CallbackInfoReturnable} (the return type is AE2's enum), so this needs
  * no AE2 at compile time and skips itself where AE2 is absent. Every other biome runs AE2's code.
  */
 @Pseudo
-@Mixin(targets = "appeng.worldgen.meteorite.MeteoriteStructure", remap = false)
+@Mixin(targets = "appeng.worldgen.meteorite.MeteoriteStructure")
 public abstract class MeteoriteStructureMixin {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    @Inject(method = "determineCraterType", at = @At("HEAD"), cancellable = true, remap = false)
-    private static void ashfall$dryCrater(BlockPos pos, Holder<Biome> biome, WorldgenRandom random,
+    @Inject(method = "determineCraterType", at = @At("HEAD"), cancellable = true)
+    private static void ashfall$dryCrater(BlockPos pos, Holder<Biome> biome, WorldgenRandom random, int seaLevel,
                                       CallbackInfoReturnable cir) {
         if (!ashfall$offWorld(biome)) return;
         try {
@@ -35,16 +35,15 @@ public abstract class MeteoriteStructureMixin {
         }
     }
 
-    @Inject(method = "locateWaterAroundTheCrater", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "locateWaterAroundTheCrater", at = @At("HEAD"), cancellable = true)
     private static void ashfall$noLake(BlockPos pos, float radius, Structure.GenerationContext context,
                                    CallbackInfoReturnable<Boolean> cir) {
-        var biome = context.biomeSource().getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2,
-                context.randomState().sampler());
+        var biome = context.noiseBiomeResolver().getNoiseBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2);
         if (ashfall$offWorld(biome)) cir.setReturnValue(false);
     }
 
     private static boolean ashfall$offWorld(Holder<Biome> biome) {
         var key = biome.unwrapKey().orElse(null);
-        return key != null && "ad_astra".equals(key.location().getNamespace());
+        return key != null && "ashfall_space".equals(key.identifier().getNamespace());
     }
 }

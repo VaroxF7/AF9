@@ -3,7 +3,7 @@ package com.ashfall.core.mixin.gtceu;
 import com.ashfall.core.datacenter.EvaporationTowerMachine;
 import com.ashfall.core.machine.OrbitalLithographyMachine;
 
-import com.gregtechceu.gtceu.api.machine.feature.multiblock.IWorkableMultiController;
+import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.RotorHolderPartMachine;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * coast down a few seconds after it stops, and they are never worn (GT's holder wears its rotor once a second while its
  * controller works) and give nothing to the prints.
  */
-@Mixin(value = RotorHolderPartMachine.class, remap = false)
+@Mixin(value = RotorHolderPartMachine.class)
 public abstract class RotorHolderCosmeticMixin {
 
     /** The speed a cosmetic rotor spins at: GT takes 3 off it a tick when the controller stands still, so 10 s of coasting. */
@@ -26,8 +26,8 @@ public abstract class RotorHolderCosmeticMixin {
     @Shadow
     protected abstract void updateRotorSubscription();
 
-    @Inject(method = "onWorking", at = @At("HEAD"), cancellable = true, remap = false)
-    private void ashfall$cosmeticRotor(IWorkableMultiController controller, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "onWorking", at = @At("HEAD"), cancellable = true)
+    private void ashfall$cosmeticRotor(WorkableMultiblockMachine controller, CallbackInfoReturnable<Boolean> cir) {
         if (!(controller instanceof OrbitalLithographyMachine) && !(controller instanceof EvaporationTowerMachine)) return;
         RotorHolderPartMachine holder = (RotorHolderPartMachine) (Object) this;
         if (holder.getRotorSpeed() != SHOW_SPEED) {

@@ -12,20 +12,25 @@ import com.ashfall.core.machine.ProcessMachine;
 import com.ashfall.core.machine.SanguiniteHearthMachine;
 import com.ashfall.core.machine.console.ConsoleWidget;
 
-import com.gregtechceu.gtceu.api.blockentity.MetaMachineBlockEntity;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.integration.jade.GTElementHelper;
+
+import com.mojang.serialization.Codec;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 import snownee.jade.api.BlockAccessor;
@@ -34,9 +39,8 @@ import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.TooltipPosition;
 import snownee.jade.api.config.IPluginConfig;
-import snownee.jade.api.ui.BoxStyle;
-import snownee.jade.api.ui.IElementHelper;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -56,9 +60,9 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
 
     private static final Identifier UID = Identifier.fromNamespaceAndPath(AshfallCore.MOD_ID, "machine_status");
     private static final String KEY = "ashfallMachine";
+    private static final Codec<List<Component>> LINES = ComponentSerialization.CODEC.listOf();
     /** Server data of GT's run-time bar; the lithography machines show their own (see {@link #appendTooltip}). */
     private static final String GT_WORKABLE_DATA = "gtceu:workable_provider";
-    private static final int BORDER = 0xFF555555;
 
     @Override
     public Identifier getUid() {
@@ -76,9 +80,8 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
 
     @Override
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
-        if (!(accessor.getBlockEntity() instanceof MetaMachineBlockEntity blockEntity)) return;
+        if (!(accessor.getBlockEntity() instanceof MetaMachine machine)) return;
         CompoundTag tag = new CompoundTag();
-        var machine = blockEntity.getMetaMachine();
         if (machine instanceof LithoMachine litho) {
             LithoMode mode = litho.getActiveMode();
             var logic = litho.getRecipeLogic();
@@ -133,7 +136,8 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
             tag.putBoolean("overheated", rack.isOverheated());
         } else if (machine instanceof DistillationModuleMachine tower) {
             tag.putString("kind", "tower");
-            tag.putString("locked", tower.lockedName());
+            if (tower.lockedName() != null) tag.store("lockedName", ComponentSerialization.CODEC, accessor.getLevel().registryAccess()
+                    .createSerializationContext(NbtOps.INSTANCE), tower.lockedName());
         } else if (machine instanceof ProcessMachine process) {
             var logic = process.getRecipeLogic();
             tag.putString("kind", "process");
@@ -142,9 +146,7 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
             tag.putString("product", process.getCurrentOutput());
             tag.putInt("progress", logic.isWorking() ? logic.getProgress() : 0);
             tag.putInt("duration", logic.isWorking() ? logic.getDuration() : 0);
-            ListTag lines = new ListTag();
-            for (Component line : process.jadeLines()) lines.add(StringTag.valueOf(Component.Serializer.toJson(line)));
-            tag.put("lines", lines);
+            tag.store("lines", LINES, accessor.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE), process.jadeLines());
         } else {
             return;
         }
@@ -160,7 +162,6 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
         CompoundTag data = accessor.getServerData();
         if (!data.contains(KEY)) return;
         CompoundTag tag = data.getCompoundOrEmpty(KEY);
-        IElementHelper helper = tooltip.getElementHelper();
         int status = tag.getIntOr("status", 0);
         boolean running = status == ConsoleWidget.STATUS_RUNNING;
         int progress = tag.getIntOr("progress", 0);
@@ -179,8 +180,7 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
                             Component.translatable(startupKey(vacuumState))) :
                     Component.translatable("ashfall.jade.vacuum", String.format(Locale.ROOT, "%.1f", clean),
                             Component.translatable(vacuumKey(vacuumState)));
-            tooltip.add(helper.progress((float) (clean / 100.0), vacuum,
-                    helper.progressStyle().color(ConsoleWidget.levelColor(clean)).textColor(-1), box(), true));
+            GTElementHelper.addProgress(tooltip, (float) (clean / 100.0), vacuum, ConsoleWidget.levelColor(clean));
             tooltip.add(statusLine(status, Component.translatable("ashfall.litho.mode." + mode.id)
                     .withStyle(mode.color)));
             if (running) {
@@ -190,7 +190,7 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
                             Component.translatable("ashfall.litho.substrate." + mode.substrate))
                             .withStyle(ChatFormatting.GRAY));
                 }
-                tooltip.add(runtime(helper, progress, duration, mode.argb));
+                runtime(tooltip, progress, duration, mode.argb);
             }
             MutableComponent chance = Component.translatable("ashfall.jade.break",
                     LithoMode.formatPercent(tag.getDoubleOr("break", 0))).withStyle(ChatFormatting.GRAY);
@@ -228,11 +228,10 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
             double need = SanguiniteHearthMachine.HEARTH_TEMP;
             Component heatText = Component.translatable("ashfall.jade.hearth_heat",
                     String.format(Locale.ROOT, "%,d", heat), String.format(Locale.ROOT, "%,d", (int) need));
-            tooltip.add(helper.progress((float) Math.max(0, Math.min(1, heat / (double) maxHeat)), heatText,
-                    helper.progressStyle().color(tag.getBooleanOr("preheated", false) ? 0xFF4ADE80 : 0xFFFBBF24).textColor(-1),
-                    box(), true));
+            GTElementHelper.addProgress(tooltip, (float) Math.clamp(heat / (double) maxHeat, 0, 1), heatText,
+                    tag.getBooleanOr("preheated", false) ? 0xFF4ADE80 : 0xFFFBBF24);
             if (running) {
-                tooltip.add(runtime(helper, progress, duration, 0xFFFF1A1A));
+                runtime(tooltip, progress, duration, 0xFFFF1A1A);
             } else if (!tag.getBooleanOr("preheated", false)) {
                 tooltip.add(Component.translatable("ashfall.jade.preheating").withStyle(ChatFormatting.GRAY));
             }
@@ -244,8 +243,9 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
                     .withStyle(ChatFormatting.GRAY));
         } else if (tag.getStringOr("kind", "").equals("tower")) {
             // under GT's own lines: which recipe the Distillation Tower Module is set to
-            String locked = tag.getStringOr("locked", "");
-            tooltip.add(locked.isEmpty() ?
+            Component locked = tag.read("lockedName", ComponentSerialization.CODEC, accessor.getLevel().registryAccess()
+                    .createSerializationContext(NbtOps.INSTANCE)).orElse(null);
+            tooltip.add(locked == null ?
                     Component.translatable("ashfall.distillation.module.awaiting").withStyle(ChatFormatting.YELLOW) :
                     Component.translatable("ashfall.jade.tower_locked", locked).withStyle(ChatFormatting.GREEN));
         } else if (tag.getStringOr("kind", "").equals("dtpf")) {
@@ -257,8 +257,7 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
                     tooltip.add(Component.translatable("ashfall.jade.making", product).withStyle(ChatFormatting.GRAY));
                 }
             }
-            DtpfJade.append(tooltip, helper, tag, running ? runtime(helper, progress, duration, 0xFF4CBB17) : null,
-                    DtpfJade.STYLE);
+            DtpfJade.append(tooltip, tag, running ? () -> runtime(tooltip, progress, duration, 0xFF4CBB17) : null);
         } else {
             tooltip.add(statusLine(status, Component.translatable(tag.getStringOr("modeKey", ""))
                     .withStyle(ChatFormatting.AQUA)));
@@ -267,13 +266,10 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
                 if (product != null) {
                     tooltip.add(Component.translatable("ashfall.jade.making", product).withStyle(ChatFormatting.GRAY));
                 }
-                tooltip.add(runtime(helper, progress, duration, 0xFF4CBB17));
+                runtime(tooltip, progress, duration, 0xFF4CBB17);
             }
-            ListTag lines = tag.getListOrEmpty("lines");
-            for (int i = 0; i < lines.size(); i++) {
-                Component line = Component.Serializer.fromJson(lines.getString(i));
-                if (line != null) tooltip.add(line.copy().withStyle(ChatFormatting.GRAY));
-            }
+            tag.read("lines", LINES, accessor.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE)).orElse(List.of())
+                    .forEach(line -> tooltip.add(line.copy().withStyle(ChatFormatting.GRAY)));
         }
     }
 
@@ -301,18 +297,11 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
                 .append(mode);
     }
 
-    private static snownee.jade.api.ui.IElement runtime(IElementHelper helper, int progress, int duration,
-                                                         int color) {
+    private static void runtime(ITooltip tooltip, int progress, int duration, int color) {
         float fraction = duration <= 0 ? 0 : Math.min(1F, (float) progress / duration);
         Component text = Component.translatable("ashfall.jade.runtime", ConsoleWidget.seconds(progress),
                 ConsoleWidget.seconds(duration));
-        return helper.progress(fraction, text, helper.progressStyle().color(color).textColor(-1), box(), true);
-    }
-
-    private static BoxStyle box() {
-        BoxStyle style = new BoxStyle();
-        style.borderColor = BORDER;
-        return style;
+        GTElementHelper.addProgress(tooltip, fraction, text, color);
     }
 
     /** "item:&lt;id&gt;" / "fluid:&lt;id&gt;" to a display name, or null. */
@@ -323,9 +312,9 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
         if (id == null) return null;
         if (product.startsWith("item:")) {
             Item item = BuiltInRegistries.ITEM.getValue(id);
-            return item == null || item == Items.AIR ? null : item.getDescription();
+            return item == null || item == Items.AIR ? null : item.getName(new ItemStack(item));
         }
         Fluid fluid = BuiltInRegistries.FLUID.getValue(id);
-        return fluid == null || fluid == Fluids.EMPTY ? null : fluid.getFluidType().getDescription();
+        return fluid == null || fluid == Fluids.EMPTY ? null : new FluidStack(fluid, 1).getHoverName();
     }
 }

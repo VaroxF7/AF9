@@ -1,5 +1,24 @@
 package com.ashfall.core.startup;
 
+import com.ashfall.core.common.Contents;
+import com.ashfall.core.machine.StagedAssemblyMachine;
+import com.ashfall.core.staged.StagedRecipeData;
+
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
+import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.gui.GTRecipeViewerWidget;
+import com.gregtechceu.gtceu.api.recipe.content.Content;
+import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
+
+import brachy.modularui.api.drawable.Text;
+
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
 import com.ashfall.core.blast.BouleMelting;
 import com.ashfall.core.fab.FabModes;
 import com.ashfall.core.fab.FabRecipeInfo;
@@ -35,6 +54,10 @@ public final class RecipeInfo {
                     Component.translatable("ashfall.recipe.forge_heat", String.format("%,d",
                             data.getIntOr(PlasmaForgeMachine.FORGE_HEAT_KEY, 0))) : null);
         });
+        RecipeLines.with(StagedAssemblyMachine.RECIPE_TYPE, type -> {
+            RecipeLines.add(type, "ashfall.recipe.staged.hint");
+            type.getUiLayout().getRecipeUIModifiers().add(RecipeInfo::stagedSteps);
+        });
         RecipeLines.with("me_assembler", type -> RecipeLines.add(type, "ashfall.me_fabricator.recipe_hint"));
         RecipeLines.with("space_mining", type -> RecipeLines.add(type,
                 data -> Component.translatable("ashfall.recipe.space_mining.module", data.getIntOr("ashfall_module", 0))));
@@ -52,5 +75,25 @@ public final class RecipeInfo {
                         data.getIntOr(LithoMachine.TOTAL_CWU_TAG, 0)));
             }
         });
+    }
+
+    /** A line for every step of a staged recipe: its time and how many inputs it takes; pointed at, which. */
+    private static void stagedSteps(GTRecipe recipe, GTRecipeViewerWidget widget) {
+        List<Content> items = recipe.getInputContents(ItemRecipeCapability.CAP), fluids = recipe.getInputContents(FluidRecipeCapability.CAP);
+        int number = 0;
+        for (StagedRecipeData.Step step : StagedRecipeData.read(recipe.data).steps()) {
+            List<Component> inputs = new ArrayList<>();
+            for (int i : step.items()) {
+                var stacks = i < items.size() ? Contents.items(items.get(i)) : new ItemStack[0];
+                if (stacks.length > 0) inputs.add(Component.literal(stacks[0].getCount() + "x ").append(stacks[0].getHoverName()));
+            }
+            for (int i : step.fluids()) {
+                var stacks = i < fluids.size() ? Contents.fluids(fluids.get(i)) : new FluidStack[0];
+                if (stacks.length > 0) inputs.add(Component.literal(stacks[0].getAmount() + " mB ").append(stacks[0].getHoverName()));
+            }
+            widget.textComponents.child(Text.of(Component.translatable("ashfall.recipe.staged.line", ++number,
+                    FormattingUtil.formatNumbers(step.duration() / 20.0), inputs.size())).asWidget()
+                    .tooltip(tooltip -> inputs.forEach(tooltip::addLine)));
+        }
     }
 }

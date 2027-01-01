@@ -19,7 +19,7 @@ public final class ChannelModeMixin {
 
     /** The config's mode (what new grids start with). */
     @Pseudo
-    @Mixin(targets = "appeng.core.AEConfig", remap = false)
+    @Mixin(targets = "appeng.core.AEConfig")
     public abstract static class Config {
 
         @Inject(method = "getChannelMode", at = @At("HEAD"), cancellable = true, require = 0)
@@ -30,7 +30,7 @@ public final class ChannelModeMixin {
 
     /** The mode of a running grid (saved with it, locked once chosen). */
     @Pseudo
-    @Mixin(targets = "appeng.me.service.PathingService", remap = false)
+    @Mixin(targets = "appeng.me.service.PathingService")
     public abstract static class Pathing {
 
         @Inject(method = "getChannelMode", at = @At("HEAD"), cancellable = true, require = 0)

@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * each injector is optional, so an AE2 whose signature differs only loses that part.
  */
 @Pseudo
-@Mixin(targets = "appeng.me.service.EnergyService", remap = false)
+@Mixin(targets = "appeng.me.service.EnergyService")
 public abstract class EnergyServiceMixin {
 
     @Shadow

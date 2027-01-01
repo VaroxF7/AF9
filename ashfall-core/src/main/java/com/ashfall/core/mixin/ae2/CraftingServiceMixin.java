@@ -24,7 +24,7 @@ import java.util.Set;
  * server racks in the grid are added to them ({@link RackCpu}), so they show up and are used like any crafting CPU. Optional injector.
  */
 @Pseudo
-@Mixin(value = CraftingService.class, remap = false)
+@Mixin(value = CraftingService.class)
 public abstract class CraftingServiceMixin {
 
     @Shadow

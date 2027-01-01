@@ -17,11 +17,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * patterns at once, the facility's (it is one of the casings of the whole) and the Distillation Tower Module's (which runs on
  * it), so a hatch that has one of those two as its controller can be shared with the other.
  */
-@Mixin(value = ParallelHatchPartMachine.class, remap = false)
+@Mixin(value = ParallelHatchPartMachine.class)
 public abstract class ParallelHatchPartMixin {
 
-    @Inject(method = "canShared", at = @At("HEAD"), cancellable = true, remap = false)
-    private void ashfall$shareWithTowers(CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "canShared", at = @At("HEAD"), cancellable = true)
+    private void ashfall$shareWithTowers(MultiblockControllerMachine shared, String structure, CallbackInfoReturnable<Boolean> cir) {
         ParallelHatchPartMachine hatch = (ParallelHatchPartMachine) (Object) this;
         for (MultiblockControllerMachine controller : hatch.getControllers()) {
             if (controller instanceof DistillationFacilityMachine || controller instanceof DistillationModuleMachine) {

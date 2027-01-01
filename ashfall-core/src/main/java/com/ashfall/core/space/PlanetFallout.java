@@ -9,23 +9,21 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 /**
- * What the crater fallout of an AE2 meteorite on the Moon or Mars is made of (used by the {@code ae2.Fallout*}
+ * What the crater fallout of an AE2 meteorite on the Moon is made of (used by the {@code ae2.Fallout*}
  * mixins): the planet's own sand and stone and Impact Slag, never glass, dirt, grass, gravel or snow.
  */
 public final class PlanetFallout {
 
-    public enum Planet { MOON, MARS }
+    public enum Planet { MOON }
 
     private PlanetFallout() {}
 
-    /** The planet the biome at the position belongs to (Ad Astra's lunar_* and martian_* biomes), or null. */
+    /** The planet the biome at the position belongs to (Ashfall Space's moon_* biomes), or null. */
     public static Planet planetAt(LevelAccessor level, BlockPos pos) {
         var key = level.getBiome(pos).unwrapKey().orElse(null);
-        if (key == null || !"ad_astra".equals(key.location().getNamespace())) return null;
-        String path = key.location().getPath();
-        if (path.contains("lunar")) return Planet.MOON;
-        if (path.contains("martian")) return Planet.MARS;
-        return null;
+        if (key == null || !"ashfall_space".equals(key.identifier().getNamespace())) return null;
+        String path = key.identifier().getPath();
+        return path.startsWith("moon") ? Planet.MOON : null;
     }
 
     private static BlockState block(String id, BlockState fallback) {
@@ -34,13 +32,11 @@ public final class PlanetFallout {
     }
 
     private static BlockState sand(Planet planet) {
-        return block(planet == Planet.MOON ? "ad_astra:moon_sand" : "ad_astra:mars_sand",
-                Blocks.DEEPSLATE.defaultBlockState());
+        return block("ashfall_space:moon_regolith", Blocks.DEEPSLATE.defaultBlockState());
     }
 
     private static BlockState stone(Planet planet) {
-        return block(planet == Planet.MOON ? "ad_astra:moon_stone" : "ad_astra:mars_stone",
-                Blocks.DEEPSLATE.defaultBlockState());
+        return block("ashfall_space:moon_rock", Blocks.DEEPSLATE.defaultBlockState());
     }
 
     private static BlockState slag() {

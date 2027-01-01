@@ -25,20 +25,20 @@ import java.util.SortedSet;
  * stainless casing), and the client builds the list from a hash set, so which came first was an accident of the block's position:
  * tower 1's hatches were stainless and towers 2 and 3 wore the facility's casing. A Distillation Tower Module is kept first.
  */
-@Mixin(value = MultiblockPartMachine.class, remap = false)
+@Mixin(value = MultiblockPartMachine.class)
 public abstract class MultiblockPartControllersMixin {
 
     @Shadow
     @Final
     protected SortedSet<MultiblockControllerMachine> controllers;
 
-    @Inject(method = "onControllersUpdated", at = @At("TAIL"), remap = false)
-    private void ashfall$modulesFirstAfterUpdate(Set<BlockPos> newPositions, Set<BlockPos> old, CallbackInfo ci) {
+    @Inject(method = "onControllersUpdated", at = @At("TAIL"))
+    private void ashfall$modulesFirstAfterUpdate(CallbackInfo ci) {
         ashfall$modulesFirst();
     }
 
-    @Inject(method = "addedToController", at = @At("TAIL"), remap = false)
-    private void ashfall$modulesFirstAfterAdd(MultiblockControllerMachine controller, CallbackInfo ci) {
+    @Inject(method = "addedToController", at = @At("TAIL"))
+    private void ashfall$modulesFirstAfterAdd(MultiblockControllerMachine controller, String structure, CallbackInfo ci) {
         ashfall$modulesFirst();
     }
 

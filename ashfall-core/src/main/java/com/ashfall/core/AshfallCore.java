@@ -22,6 +22,10 @@ import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import com.ashfall.core.startup.RecipeInfo;
+import com.ashfall.core.startup.machines.LargeChemicalReactor;
+import com.ashfall.core.machine.QuantumLink;
+import com.ashfall.core.pattern.AshfallFilters;
+import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
@@ -66,7 +70,13 @@ public class AshfallCore {
         MobTweaks.init();
         MergedMods.logLeftovers();
         // before any machine is created
-        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(RecipeInfo::install));
+        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            RecipeInfo.install();
+            QuantumLink.install();
+            AshfallFilters.register();
+        }));
+        // after every registry is filled: the Large Chemical Reactor's structure
+        modBus.addListener((FMLLoadCompleteEvent event) -> event.enqueueWork(LargeChemicalReactor::postInit));
 
         REGISTRATE.registerEventListeners(modBus);
         AshfallRegistrate.GT.registerEventListeners(modBus);

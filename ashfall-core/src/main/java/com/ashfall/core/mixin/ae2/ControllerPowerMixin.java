@@ -1,9 +1,9 @@
 package com.ashfall.core.mixin.ae2;
 
 import net.minecraft.core.Direction;
-import net.minecraftforge.common.capabilities.Capability;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.minecraftforge.common.util.LazyOptional;
+
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * class first. String target, optional injectors, as {@link EnergyServiceMixin}.
  */
 @Pseudo
-@Mixin(targets = "appeng.blockentity.powersink.AEBasePoweredBlockEntity", remap = false)
+@Mixin(targets = "appeng.blockentity.powersink.AEBasePoweredBlockEntity")
 public abstract class ControllerPowerMixin {
 
     private boolean ashfall$isController() {
@@ -40,9 +40,8 @@ public abstract class ControllerPowerMixin {
         if (ashfall$isController()) cir.setReturnValue(amount);
     }
 
-    @Inject(method = "getCapability(Lnet/minecraftforge/common/capabilities/Capability;Lnet/minecraft/core/Direction;)Lnet/minecraftforge/common/util/LazyOptional;",
-            at = @At("HEAD"), cancellable = true, require = 0)
-    private <T> void ashfall$noForgeEnergy(Capability<T> cap, Direction side, CallbackInfoReturnable<LazyOptional<T>> cir) {
-        if (cap == ForgeCapabilities.ENERGY && ashfall$isController()) cir.setReturnValue(LazyOptional.empty());
+    @Inject(method = "getEnergyStorage", at = @At("HEAD"), cancellable = true, require = 0)
+    private void ashfall$noForgeEnergy(Direction side, CallbackInfoReturnable<EnergyHandler> cir) {
+        if (ashfall$isController()) cir.setReturnValue(null);
     }
 }

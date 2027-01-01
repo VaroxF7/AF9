@@ -2177,5 +2177,7 @@
   "ashfall.evaporation_tower.tooltip.2": "§7The steam rises as the evaporation effect while the tower works.",
   "ashfall.evaporation_tower.tooltip.3": "§7Takes a parallel hatch (up to 64).",
   "ashfall.evaporation_tower.tooltip.4": "§7Parts go in the casing band above the controller, optional with a maximum: §f2§7 energy, §f2§7 fluid input, §f1§7 fluid output, §f1§7 parallel, §f1§7 maintenance hatch; §f1§7 rotor holder in the roof.",
-  "ashfall.tooltip.fluid_storage_capacity": "§9Fluid Capacity: §f%s mB"
+  "ashfall.tooltip.fluid_storage_capacity": "§9Fluid Capacity: §f%s mB",
+  "ashfall.recipe.staged.hint": "Made in steps, one after the other",
+  "ashfall.recipe.staged.line": "Step %s: %s s, %s inputs"
 }
