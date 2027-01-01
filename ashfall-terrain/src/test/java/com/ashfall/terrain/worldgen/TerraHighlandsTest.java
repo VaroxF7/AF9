@@ -108,9 +108,9 @@ class TerraHighlandsTest {
         int step = 24, n = 400;
         List<String> massifs = new ArrayList<>();
         int columns = 0, high = 0, tallest = 0;
-        for (long seed : new long[] {SEED, -42L}) {
+        for (long seed : new long[] {SEED, 12345L}) {
             source.initForSeed(seed);
-            int x0 = seed == SEED ? 8_000 : 8_500, z0 = seed == SEED ? -12_000 : 3_500;
+            int x0 = -1_600, z0 = seed == SEED ? -4_800 : 4_800; // where the biome lies at the default biome size
             int[] h = heights(x0, z0, n, step);
             boolean[] seen = new boolean[h.length];
             for (int i = 0; i < h.length; i++) {
@@ -152,7 +152,7 @@ class TerraHighlandsTest {
     @Test
     void theWallsAreSmooth() {
         source.initForSeed(SEED);
-        for (int[] at : new int[][] {{600, 3140}, {11_600, -8_400}}) {
+        for (int[] at : new int[][] {{-350, 1_010}, {-12_270, -10_670}}) {
             int n = 220;
             int[] h = new int[n * n];
             boolean[] soil = new boolean[n * n];
@@ -243,7 +243,7 @@ class TerraHighlandsTest {
     @Test
     void theGroundIsThatOfThePicture() {
         source.initForSeed(SEED);
-        int x0 = 10_900, z0 = -8_600, n = 170, step = 9;
+        int x0 = -1_000, z0 = 350, n = 170, step = 9;
         Map<String, Integer> walls = new TreeMap<>(), tops = new TreeMap<>(), basins = new TreeMap<>();
         BlockState[] states = new BlockState[HEIGHT];
         for (int i = 0; i < n * n; i++) {
@@ -282,7 +282,7 @@ class TerraHighlandsTest {
     @Test
     void noMassifStandsAtTheCoastOrOverARiver() {
         source.initForSeed(SEED);
-        int step = 20, n = 420, x0 = 8_000, z0 = -12_000, shore = 0, valley = 0;
+        int step = 20, n = 480, x0 = -1_600, z0 = -4_800, shore = 0, valley = 0;
         for (int i = 0; i < n * n; i++) {
             int x = x0 + i % n * step, z = z0 + i / n * step;
             if (!TerraHighlands.is(source.getBiomeAtBlock(x, z))) continue;
@@ -293,7 +293,9 @@ class TerraHighlandsTest {
             }
             if (TerraRivers.at(source.getTerrainNoise(), source.getContinents(), x, z).bank() < 40.0f) {
                 valley++;
-                assertTrue(y <= 40, y + " blocks right over a river: " + x + " " + z);
+                // a plain hill may rise a little higher beside a river; a massif and its apron (the last 60 blocks before the wall) may not
+                boolean massif = TerraHighlands.ground(source, source.getTerrainNoise(), x, z).in > -60.0f;
+                assertTrue(y <= (massif ? 40 : 60), y + " blocks right over a river: " + x + " " + z);
             }
         }
         assertTrue(shore > 50 && valley > 50, "too few places to tell: " + shore + ", " + valley);

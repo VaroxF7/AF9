@@ -112,7 +112,7 @@ class TerraIslandsTest {
                 TerraColumns.buildColumn(other, null, x, z, -64, 384, SEA, again, null);
                 org.junit.jupiter.api.Assertions.assertArrayEquals(states, again, "column " + x + " " + z);
                 columns++;
-                boolean ocean = biome.is(BiomeTags.IS_OCEAN) || TerraColumns.biomeId(biome).contains("ocean");
+                boolean ocean = biome.is(BiomeTags.IS_OCEAN) || TerraColumns.biomeId(biome).contains("ocean") || TerraColumns.biomeId(biome).endsWith(":arctic_serene"); // the ice-cold sea
                 if (h >= SEA) {
                     land++;
                     biomes.add(TerraColumns.biomeId(biome));

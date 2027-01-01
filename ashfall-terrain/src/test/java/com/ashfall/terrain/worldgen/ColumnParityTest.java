@@ -294,7 +294,7 @@ class ColumnParityTest {
     }
 
     /**
-     * The massif of the Highland Savanna in the first screenshots Janne sent of it: the same caves in both, and no cave mouth in a wall (they stood in them as dark
+     * A massif of the Highland Savanna near the spawn of the test seed: the same caves in both, and no cave mouth in a wall (they stood in them as dark
      * holes with other stone around them).
      */
     @Test
@@ -306,8 +306,8 @@ class ColumnParityTest {
             source.initForSeed(seed);
             BlockState[] built = new BlockState[HEIGHT];
             net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
-            for (int cx = 38; cx <= 58; cx += 2) {
-                for (int cz = 194; cz <= 212; cz += 2) {
+            for (int cx = -25; cx <= -5; cx += 2) {
+                for (int cz = 61; cz <= 79; cz += 2) {
                     ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, biomeRegistry);
                     generator.fillTerrainChunk(chunk, List.of());
                     generator.buildSurface(seed, chunk);

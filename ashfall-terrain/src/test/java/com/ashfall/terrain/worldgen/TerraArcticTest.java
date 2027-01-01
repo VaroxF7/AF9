@@ -62,7 +62,8 @@ class TerraArcticTest {
     @Test
     void itIsLargeAndHasItsOwnBiomesOnly() {
         int[] at = site();
-        int land = 0, ice = 0, tundra = 0, serene = 0, other = 0, highest = 0;
+        int land = 0, ice = 0, tundra = 0, serene = 0, other = 0, breakaway = 0, highest = 0;
+        double breakawayFrom = 1e9;
         String strange = "";
         for (int dx = -3600; dx <= 3600; dx += 40) {
             for (int dz = -3600; dz <= 3600; dz += 40) {
@@ -77,6 +78,10 @@ class TerraArcticTest {
                     case "ashfall_terrain:the_arctic" -> ice++;
                     case "ashfall_terrain:arctic_tundra" -> tundra++;
                     case "ashfall_terrain:arctic_serene" -> serene++;
+                    case "ashfall_terrain:breakaway_ocean" -> { // the sea around it: the pack ice breaks up where the climate gets warmer
+                        breakaway++;
+                        breakawayFrom = Math.min(breakawayFrom, Math.hypot(dx, dz));
+                    }
                     default -> {
                         other++;
                         strange = biome + " at " + x + "," + z;
@@ -87,7 +92,9 @@ class TerraArcticTest {
             }
         }
         System.out.printf("ARCTIC land %.1f million blocks, ice country %d, tundra %d, sea %d, highest %d%n", land * 1600 / 1e6, ice, tundra, serene, highest);
+        System.out.println("ARCTIC breakaway ocean " + breakaway + ", from " + (int) breakawayFrom + " blocks");
         assertEquals(0, other, "a biome that does not belong here: " + strange);
+        assertTrue(breakaway * 100 < serene && breakawayFrom > 3000.0, "breakaway ocean " + breakaway + " from " + breakawayFrom);
         assertTrue(land * 1600L > 6_000_000L, "the landmass is small: " + land * 1600L);
         assertTrue(ice > tundra && tundra * 15 > ice, "ice " + ice + " and tundra " + tundra);
         assertTrue(highest > 70 && highest < 130, "highest ground " + highest);
