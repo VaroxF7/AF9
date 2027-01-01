@@ -302,10 +302,10 @@ public final class Photolithography {
                 // (the Array Mk2's three rings: ashfall-core reads them through ringSpecs), tube 0.25, lying across the
                 // controller's front axis. The numbers live in ashfall-core (RING_*), which also burns whatever touches the lit
                 // ring. Plasma soldering glows hotter (ringGlow 2, ashfall-core).
-                .model(AshfallMachineModels.workableCasingWithLightRing(AshfallMachines.rl("gtceu:block/casings/solid/machine_casing_inert_ptfe"),
+                .model(AshfallMachineModels.withOrbitalTower(AshfallMachineModels.workableCasingWithLightRing(AshfallMachines.rl("gtceu:block/casings/solid/machine_casing_inert_ptfe"),
                     AshfallMachines.rl("gtceu:block/multiblock/fusion_reactor"), OrbitalLithographyMachine.RING_UP,
                     OrbitalLithographyMachine.RING_BACK, OrbitalLithographyMachine.RING_RADIUS,
-                    OrbitalLithographyMachine.RING_THICKNESS, "front"))
+                    OrbitalLithographyMachine.RING_THICKNESS, "front")))
                 .hasBER(true));
     }
 }

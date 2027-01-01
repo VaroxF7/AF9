@@ -190,10 +190,10 @@ final class OrbitalFx {
             for (int i = 0; i < sides; i++) {
                 float c0 = FxGeo.cos(i, sides), s0 = FxGeo.sin(i, sides), c1 = FxGeo.cos(i + 1, sides),
                         s1 = FxGeo.sin(i + 1, sides);
-                FxGeo.addVertex(c, m, CX + c0 * r0, CY + s0 * r0, z0, r, g, b, a0);
-                FxGeo.addVertex(c, m, CX + c1 * r0, CY + s1 * r0, z0, r, g, b, a0);
-                FxGeo.addVertex(c, m, CX + c1 * r1, CY + s1 * r1, z1, r, g, b, a1);
-                FxGeo.addVertex(c, m, CX + c0 * r1, CY + s0 * r1, z1, r, g, b, a1);
+                FxGeo.vertex(c, m, CX + c0 * r0, CY + s0 * r0, z0, r, g, b, a0);
+                FxGeo.vertex(c, m, CX + c1 * r0, CY + s1 * r0, z0, r, g, b, a0);
+                FxGeo.vertex(c, m, CX + c1 * r1, CY + s1 * r1, z1, r, g, b, a1);
+                FxGeo.vertex(c, m, CX + c0 * r1, CY + s0 * r1, z1, r, g, b, a1);
             }
         }
 

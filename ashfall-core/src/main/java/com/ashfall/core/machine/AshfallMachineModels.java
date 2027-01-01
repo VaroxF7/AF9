@@ -2,6 +2,7 @@ package com.ashfall.core.machine;
 
 import com.ashfall.core.datacenter.ServerRackMachine;
 import com.ashfall.core.client.render.ServerRackRender;
+import com.ashfall.core.client.skin.OrbitalTowerRender;
 import com.ashfall.core.client.render.BioVatRender;
 import com.ashfall.core.client.render.FiltrationBasinRender;
 import com.ashfall.core.client.render.ForceFieldRender;
@@ -48,6 +49,11 @@ public final class AshfallMachineModels {
             return prov.models().getExistingFile(base.withPath(path));
         });
         return models.andThen(model -> model.addDynamicRenderer(() -> ServerRackRender.create()));
+    }
+
+    /** Adds the Orbital Array Mk2's turning rings, its light and its wafer ({@link OrbitalTowerRender}) to a model. */
+    public static MachineBuilder.ModelInitializer withOrbitalTower(MachineBuilder.ModelInitializer models) {
+        return models.andThen(model -> model.addDynamicRenderer(() -> OrbitalTowerRender.create()));
     }
 
     /**

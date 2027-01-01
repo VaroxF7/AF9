@@ -1,6 +1,7 @@
 package com.ashfall.core.client.skin;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.multiplayer.ClientLevel;
 import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -52,7 +53,7 @@ final class WaferDraw {
         // it turns about the beam's axis, quickly while it is built and while the light spreads over it
         float spin = time * 0.022F;
         if (cycle >= 0F && cycle < OrbitalFx.BUILD_END) spin += (1F - cycle / OrbitalFx.BUILD_END) * 6F;
-        poseStack.mulPose(Axis.ZP.rotation(spin));
+        poseStack.rotate(Axis.ZP, spin);
     }
 
     /**
@@ -67,8 +68,9 @@ final class WaferDraw {
         poseStack.pushPose();
         place(poseStack, time, cycle);
         poseStack.scale(SIZE * scale, SIZE * scale, SIZE * scale);
-        Minecraft.getInstance().getItemRenderer().renderStatic(item, ItemDisplayContext.NONE, FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY, poseStack, buffer, level, 0);
+        ItemStackRenderState look = new ItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(look, item, ItemDisplayContext.NONE, level, null, 0);
+        look.submit(poseStack, buffer.collector(), FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
         poseStack.popPose();
     }
 

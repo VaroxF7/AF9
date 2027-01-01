@@ -12,10 +12,8 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
 import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -54,21 +52,6 @@ public final class AshfallRenderTypes {
 
     /** The lightning: quads, added light (vanilla lightning's blend), both sides, colour only. */
     public static final RenderType LIGHTNING = type("ashfall_lightning", LIGHTNING_PIPELINE);
-
-    private static final EntityRenderPipelineVariant BLOOM = new EntityRenderPipelineVariant("ashfall_coil_bloom",
-            new ColorTargetState(BlendFunction.LIGHTNING), new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false),
-            EntityRenderPipelineVariant.Lighting.NONE, true, true, false, false, false, true, false, false, true);
-
-    /**
-     * A coil's bloom layer over the coil band: the bloom textures are opaque (black where nothing glows), so they are
-     * added to the coil, never blended over it (blended, they painted the whole band black while the machine ran).
-     */
-    public static final RenderType COIL_BLOOM = RenderType.create("ashfall_coil_bloom",
-            RenderSetup.builder(stage -> RenderPipelines.entity(new RenderPipelines.EntityParameters(BLOOM, stage)))
-                    .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS)
-                    .useOverlay()
-                    .sortOnUpload()
-                    .createRenderSetup());
 
     private AshfallRenderTypes() {}
 

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import com.ashfall.core.client.render.ServerRackRender;
+import com.ashfall.core.client.skin.OrbitalTowerRender;
 import com.ashfall.core.AshfallCore;
 import com.ashfall.core.client.render.BioVatRender;
 import com.ashfall.core.client.render.FiltrationBasinRender;
@@ -48,6 +49,7 @@ public final class AshfallClient {
         BioVatRender.register();
         ForceFieldRender.register();
         ServerRackRender.register();
+        OrbitalTowerRender.register();
         NeoForge.EVENT_BUS.addListener(AshfallClient::onTooltip);
     }
 

@@ -6,14 +6,12 @@ import com.ashfall.core.machine.OrbitalLithographyMachine.Band;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
 
-import com.mojang.blaze3d.platform.Lighting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.client.multiplayer.ClientLevel;
 import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.util.Mth;
@@ -78,12 +76,12 @@ final class RingDraw {
         STATES.clear();
     }
 
-    static void draw(MetaMachine self, StructureSkin.Rings rings, boolean working, float partialTick,
-                     PoseStack poseStack, MultiBufferSource buffer, int overlay, Matrix4f view) {
+    static void draw(OrbitalLithographyMachine self, boolean working, float partialTick,
+                     PoseStack poseStack, MultiBufferSource buffer) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
-        List<Band> bands = rings.bands();
-        boolean powered = working || !(self instanceof OrbitalLithographyMachine station) || station.isAuxPowered();
+        List<Band> bands = OrbitalLithographyMachine.BANDS_MK2;
+        boolean powered = working || self.isAuxPowered();
         float[] angle = advance(self, bands, working, powered, level.getGameTime() + partialTick);
         State state = STATES.get(self.getBlockPos().asLong());
         state.origin = self.getBlockPos();
@@ -93,30 +91,16 @@ final class RingDraw {
         state.bands = bands;
         float time = level.getGameTime() + partialTick;
 
-        // the rings: their own blocks, drawn with their own models turning about the tower (RingBlocks). Each ring is
-        // uploaded once and the GPU turns it (the level's lights are set into the ring's frame for it); under a shader
-        // pack, or if that fails, the quads are written out every frame instead.
-        boolean upload = RingBlocks.canUpload();
-        boolean uploaded = false;
-        VertexConsumer blocks = null;
+        // the rings: their own blocks, drawn with their own models turning about the tower (RingBlocks)
+        VertexConsumer blocks = buffer.getBuffer(RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS));
         for (int i = 0; i < bands.size(); i++) {
             Band band = bands.get(i);
             poseStack.pushPose();
             poseStack.translate(0.5, 0.5, band.d0() + band.t() / 2F);
-            poseStack.mulPose(Axis.ZP.rotation(angle[i]));
-            boolean done = false;
-            if (upload && RingBlocks.canUpload()) {
-                Lighting.setupLevel(new Matrix4f(poseStack.last().pose()).invert().mul(view));
-                uploaded = true;
-                done = RingBlocks.drawUploaded(self.getBlockPos().asLong(), i, poseStack.last());
-            }
-            if (!done) {
-                if (blocks == null) blocks = buffer.getBuffer(RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS));
-                RingBlocks.draw(self.getBlockPos().asLong(), i, blocks, poseStack.last());
-            }
+            poseStack.rotate(Axis.ZP, angle[i]);
+            RingBlocks.draw(self.getBlockPos().asLong(), i, blocks, poseStack.last());
             poseStack.popPose();
         }
-        if (uploaded) Lighting.setupLevel(view);
         // how far the light is looked at from: the nearest ring's distance, for the level of detail
         Vector3f centre = new Vector3f();
         float near = Float.MAX_VALUE;

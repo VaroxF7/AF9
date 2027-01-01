@@ -110,10 +110,10 @@ final class CoreDraw {
             for (int i = 0; i < sides; i++) {
                 float c0 = FxGeo.cos(i, sides), s0 = FxGeo.sin(i, sides), c1 = FxGeo.cos(i + 1, sides),
                         s1 = FxGeo.sin(i + 1, sides);
-                FxGeo.addVertex(c, m, CX + c0 * rad0, CY + s0 * rad0, z0, r, g, b, a0);
-                FxGeo.addVertex(c, m, CX + c1 * rad0, CY + s1 * rad0, z0, r, g, b, a0);
-                FxGeo.addVertex(c, m, CX + c1 * rad1, CY + s1 * rad1, z1, r, g, b, a1);
-                FxGeo.addVertex(c, m, CX + c0 * rad1, CY + s0 * rad1, z1, r, g, b, a1);
+                FxGeo.vertex(c, m, CX + c0 * rad0, CY + s0 * rad0, z0, r, g, b, a0);
+                FxGeo.vertex(c, m, CX + c1 * rad0, CY + s1 * rad0, z0, r, g, b, a0);
+                FxGeo.vertex(c, m, CX + c1 * rad1, CY + s1 * rad1, z1, r, g, b, a1);
+                FxGeo.vertex(c, m, CX + c0 * rad1, CY + s0 * rad1, z1, r, g, b, a1);
             }
         }
     }
@@ -125,14 +125,14 @@ final class CoreDraw {
             float c0 = FxGeo.cos(i, sides), s0 = FxGeo.sin(i, sides), c1 = FxGeo.cos(i + 1, sides),
                     s1 = FxGeo.sin(i + 1, sides);
             // upper half (towards the foot), then lower; the tips are dark, the middle bright
-            FxGeo.addVertex(c, m, CX, CY, zMid - half, r, g, b, 0F);
-            FxGeo.addVertex(c, m, CX, CY, zMid - half, r, g, b, 0F);
-            FxGeo.addVertex(c, m, CX + c1 * rad, CY + s1 * rad, zMid, r, g, b, alpha);
-            FxGeo.addVertex(c, m, CX + c0 * rad, CY + s0 * rad, zMid, r, g, b, alpha);
-            FxGeo.addVertex(c, m, CX + c0 * rad, CY + s0 * rad, zMid, r, g, b, alpha);
-            FxGeo.addVertex(c, m, CX + c1 * rad, CY + s1 * rad, zMid, r, g, b, alpha);
-            FxGeo.addVertex(c, m, CX, CY, zMid + half, r, g, b, 0F);
-            FxGeo.addVertex(c, m, CX, CY, zMid + half, r, g, b, 0F);
+            FxGeo.vertex(c, m, CX, CY, zMid - half, r, g, b, 0F);
+            FxGeo.vertex(c, m, CX, CY, zMid - half, r, g, b, 0F);
+            FxGeo.vertex(c, m, CX + c1 * rad, CY + s1 * rad, zMid, r, g, b, alpha);
+            FxGeo.vertex(c, m, CX + c0 * rad, CY + s0 * rad, zMid, r, g, b, alpha);
+            FxGeo.vertex(c, m, CX + c0 * rad, CY + s0 * rad, zMid, r, g, b, alpha);
+            FxGeo.vertex(c, m, CX + c1 * rad, CY + s1 * rad, zMid, r, g, b, alpha);
+            FxGeo.vertex(c, m, CX, CY, zMid + half, r, g, b, 0F);
+            FxGeo.vertex(c, m, CX, CY, zMid + half, r, g, b, 0F);
         }
     }
 }
