@@ -200,3 +200,8 @@ idea {
         downloadJavadoc = true
     }
 }
+
+// src/test only holds the server check, which runServerCheck starts
+tasks.named('test') {
+    failOnNoDiscoveredTests = false
+}

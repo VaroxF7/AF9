@@ -40,6 +40,8 @@ public final class GregTechCropsPlugin implements IMysticalAgriculturePlugin {
         setMaterial(registry, "silicon", "c:ingots/silicon");
         setMaterial(registry, "graphite", "c:dusts/graphite");
         setMaterial(registry, "uranium", "c:ingots/uranium_238");
+        setMaterial(registry, "constantan", "c:ingots/cupronickel");
+        setMaterial(registry, "peridot", "c:gems/olivine");
 
         // off without Tinkers' Construct, but GregTech has cobalt too
         var cobalt = registry.getCropByName("cobalt");

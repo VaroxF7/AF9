@@ -76,6 +76,8 @@ final class GregTechRecipes {
         ring(output, "titanium", TagPrefix.dust, GTMaterials.Titanium, 2);
         ring(output, "tungsten", TagPrefix.dust, GTMaterials.Tungsten, 2);
         ring(output, "chromium", TagPrefix.dust, GTMaterials.Chromium, 2);
+        ring(output, "constantan", TagPrefix.ingot, GTMaterials.Cupronickel, 4);
+        ring(output, "peridot", TagPrefix.gem, GTMaterials.Olivine, 6);
         row(output, "rubber", TagPrefix.ingot, GTMaterials.Rubber, 8);
         row(output, "silicon", TagPrefix.dust, GTMaterials.Silicon, 8);
     }

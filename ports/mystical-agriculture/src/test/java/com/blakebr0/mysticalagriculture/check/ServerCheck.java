@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -52,10 +53,11 @@ public final class ServerCheck {
 
     private int tick;
     private int failed;
-    private AgriSimMachine bed;
+    AgriSimMachine bed;
 
     public ServerCheck() {
-        NeoForge.EVENT_BUS.addListener(this::onTick);
+        if (FMLEnvironment.getDist().isDedicatedServer())
+            NeoForge.EVENT_BUS.addListener(this::onTick);
     }
 
     private void check(String name, boolean ok, Object detail) {
@@ -76,6 +78,8 @@ public final class ServerCheck {
                 recipes(level);
                 drops(level);
                 ores(level);
+                items(level);
+                altars(level);
                 build(level, Direction.NORTH, "mysticalagriculture:tertium_farmland");
                 check("bonus of rich soil", close(bed.getOutputMultiplier(), 1.25) && close(bed.getTimeMultiplier(), 0.9), bed.getOutputMultiplier() + " / " + bed.getTimeMultiplier());
                 put("mysticalagriculture:titanium_seeds");
@@ -95,6 +99,7 @@ public final class ServerCheck {
                 bed.setBatchEnabled(true);
             }
             if (tick == 200) {
+                altarResults(level);
                 check("batch of 8 on the best soil", bed.recipeLogic.isWorking() && bed.recipeLogic.getLastRecipe().batchParallels == 8 && bed.recipeLogic.getDuration() == 7200, state());
                 bed.recipeLogic.setProgress(7195);
             }
@@ -168,11 +173,11 @@ public final class ServerCheck {
         }
         LOGGER.info("INFO {} crops on, no seed recipe: {}, essence without a use in crafting: {}", enabled, unobtainable, noUse);
 
-        for (var name : List.of("aluminum", "graphite", "cobalt", "uranium", "titanium", "tungsten", "chromium", "rubber", "silicon", "sulfur", "saltpeter", "tin", "bronze", "zinc", "brass", "silver", "lead", "steel", "nickel", "electrum", "invar", "platinum", "iridium", "apatite", "ruby", "sapphire")) {
+        for (var name : List.of("aluminum", "graphite", "cobalt", "uranium", "titanium", "tungsten", "chromium", "rubber", "silicon", "sulfur", "saltpeter", "tin", "bronze", "zinc", "brass", "silver", "lead", "steel", "nickel", "electrum", "invar", "platinum", "iridium", "apatite", "ruby", "sapphire", "constantan", "peridot")) {
             check("GregTech crop " + name, !unobtainable.contains(name) && !noUse.contains(name), "");
         }
 
-        for (var name : List.of("aluminum", "graphite", "cobalt", "uranium", "titanium", "tungsten", "chromium", "rubber", "silicon")) {
+        for (var name : List.of("aluminum", "graphite", "cobalt", "uranium", "titanium", "tungsten", "chromium", "rubber", "silicon", "constantan", "peridot")) {
             var recipe = manager.byKey(key(MysticalAgriculture.resource("shaped/essence/gtceu/" + name)));
             check("essence recipe " + name, recipe.isPresent(), recipe.map(r -> r.value().display().getFirst().result().toString()).orElse("none"));
         }
@@ -239,7 +244,72 @@ public final class ServerCheck {
         LOGGER.info("INFO nether: {} in 81 chunks", soul);
     }
 
-    private void build(ServerLevel level, Direction facing, String soil) {
+    private static final BlockPos ALTAR = new BlockPos(24, 220, 24), AWAKENING = new BlockPos(-8, 220, -8);
+
+    private void items(ServerLevel level) {
+        var invalid = new ArrayList<String>();
+        for (var item : BuiltInRegistries.ITEM) {
+            var id = BuiltInRegistries.ITEM.getKey(item);
+            if (id.getNamespace().equals(MysticalAgriculture.MOD_ID) && ItemStack.validateStrict(new ItemStack(item)).isError()) invalid.add(id.getPath());
+        }
+        check("every item is a valid stack", invalid.isEmpty(), invalid);
+
+        // all blocks side by side, so that their block entities tick until the end of the check
+        int i = 0;
+        for (var block : BuiltInRegistries.BLOCK) {
+            if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(MysticalAgriculture.MOD_ID) || !(block instanceof net.minecraft.world.level.block.EntityBlock)) continue;
+            level.setBlock(new BlockPos(-14 + 2 * (i % 12), 240, -14 + 2 * (i / 12)), block.defaultBlockState(), Block.UPDATE_ALL);
+            i++;
+        }
+        LOGGER.info("INFO {} blocks with a block entity placed", i);
+    }
+
+    private static ItemStack first(net.minecraft.world.item.crafting.Ingredient ingredient) {
+        return new ItemStack(ingredient.items().findFirst().orElseThrow());
+    }
+
+    static void place(ServerLevel level, BlockPos pos, String block) {
+        level.setBlock(pos, BuiltInRegistries.BLOCK.getValue(MysticalAgriculture.resource(block)).defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    static void insert(ServerLevel level, BlockPos pos, ItemStack stack) {
+        var tile = (com.blakebr0.cucumber.tileentity.BaseInventoryTileEntity) level.getBlockEntity(pos);
+        tile.getInventory().set(0, net.neoforged.neoforge.transfer.item.ItemResource.of(stack), stack.getCount());
+    }
+
+    void altars(ServerLevel level) {
+        var manager = level.getServer().getRecipeManager();
+        place(level, ALTAR, "infusion_altar");
+        var altar = (com.blakebr0.mysticalagriculture.tileentity.InfusionAltarTileEntity) level.getBlockEntity(ALTAR);
+        var infusion = (com.blakebr0.mysticalagriculture.crafting.recipe.InfusionRecipe) manager.byKey(key(MysticalAgriculture.resource("titanium_seeds_infusion"))).orElseThrow().value();
+        insert(level, ALTAR, first(infusion.getAltarIngredient()));
+        for (int i = 0; i < 8; i++) {
+            place(level, altar.getPedestalPositions().get(i), "infusion_pedestal");
+            insert(level, altar.getPedestalPositions().get(i), first(infusion.getPedestalIngredients().get(i)));
+        }
+        altar.activate();
+
+        place(level, AWAKENING, "awakening_altar");
+        var awakening = (com.blakebr0.mysticalagriculture.tileentity.AwakeningAltarTileEntity) level.getBlockEntity(AWAKENING);
+        var recipe = (com.blakebr0.mysticalagriculture.crafting.recipe.AwakeningRecipe) manager.byKey(key(MysticalAgriculture.resource("awakened_supremium_block_awakening"))).orElseThrow().value();
+        insert(level, AWAKENING, first(recipe.getAltarIngredient()));
+        int pedestals = 0, vessels = 0;
+        for (var pos : awakening.getPedestalPositions()) {
+            boolean vessel = (pos.getX() == AWAKENING.getX()) || (pos.getZ() == AWAKENING.getZ());
+            place(level, pos, vessel ? "essence_vessel" : "awakening_pedestal");
+            insert(level, pos, vessel ? first(recipe.getEssenceIngredients().get(vessels++).ingredient()).copyWithCount(40) : first(recipe.getPedestalIngredients().get(pedestals++)));
+        }
+        awakening.activate();
+    }
+
+    private void altarResults(ServerLevel level) {
+        var infused = ((com.blakebr0.cucumber.tileentity.BaseInventoryTileEntity) level.getBlockEntity(ALTAR)).getInventory().getResource(1).toStack();
+        check("infusion altar makes titanium seeds", infused.is(item("mysticalagriculture:titanium_seeds")), infused);
+        var awakened = ((com.blakebr0.cucumber.tileentity.BaseInventoryTileEntity) level.getBlockEntity(AWAKENING)).getInventory().getResource(1).toStack();
+        check("awakening altar makes awakened supremium", awakened.is(item("mysticalagriculture:awakened_supremium_block")), awakened);
+    }
+
+    void build(ServerLevel level, Direction facing, String soil) {
         for (var pos : BlockPos.betweenClosed(BED.offset(-12, -2, -12), BED.offset(12, 4, 12)))
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
 
@@ -285,7 +355,7 @@ public final class ServerCheck {
         fill();
     }
 
-    private void power() {
+    void power() {
         for (var part : bed.getParts()) {
             if (part instanceof EnergyHatchPartMachine energy) energy.energyContainer.setEnergyStored(energy.energyContainer.getEnergyCapacity());
         }
@@ -303,7 +373,7 @@ public final class ServerCheck {
         }
     }
 
-    private void put(String seed) {
+    void put(String seed) {
         bed.seedSlot.storage.setStackInSlot(0, new ItemStack(item(seed)));
         if (seed.startsWith("mystical")) mode(GregTechCompat.TIER_4.get());
         fill();
