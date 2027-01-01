@@ -231,3 +231,12 @@ tasks.named('runServerCheck') {
                 'online-mode=false', 'spawn-monsters=false', 'pause-when-empty-seconds=-1'].join('\n')
     }
 }
+
+// Copied material keeps its licence and credits, also in the jar.
+jar {
+    from('../CREDITS-textures.md') { into 'META-INF/licenses' }
+    from('../licenses') {
+        include 'GT5-Unofficial-LGPL-3.0.txt', 'StarT-Core-LGPL-3.0.txt', 'TerraFirmaGreg-Core-Modern-LGPL-3.0.txt'
+        into 'META-INF/licenses'
+    }
+}
