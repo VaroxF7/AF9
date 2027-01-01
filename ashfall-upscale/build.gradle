@@ -88,6 +88,23 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 }
 
 sourceSets.main.resources.srcDir generateModMetadata
+
+// Optional: -PstreamlineSdk=<unpacked NVIDIA Streamline SDK> puts NVIDIA's signed DLSS DLLs into the jar.
+// They are under NVIDIA's own licence: never commit them, and check its terms before sharing such a jar.
+if (project.hasProperty('streamlineSdk')) {
+    def sdk = file(project.property('streamlineSdk'))
+    def dlls = ['sl.interposer.dll', 'sl.common.dll', 'sl.dlss.dll', 'nvngx_dlss.dll'].collect { new File(sdk, "bin/x64/$it") }
+    def licences = fileTree(sdk) { include '**/*license*.txt', '**/*LICENSE*.txt' }
+    tasks.named('processResources', ProcessResources).configure {
+        doFirst {
+            def missing = dlls.findAll { !it.isFile() }
+            if (missing) throw new GradleException("Not a complete Streamline SDK, missing: ${missing.join(', ')}")
+            if (licences.isEmpty()) throw new GradleException("No NVIDIA licence text found in $sdk; it has to ship with the DLLs")
+        }
+        from(dlls) { into 'natives/streamline/windows-x64' }
+        from(licences.files) { into 'natives/streamline/licences'; duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+    }
+}
 neoForge.ideSyncTask generateModMetadata
 
 tasks.named('test', Test).configure {

@@ -1,6 +1,7 @@
 package com.ashfall.upscale.ui;
 
 import com.ashfall.upscale.UpscaleConfig;
+import com.ashfall.upscale.dlss.StreamlineVulkanBootstrap;
 import com.ashfall.upscale.pipeline.UpscaleQuality;
 import com.ashfall.upscale.pipeline.UpscalerManager;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
@@ -42,7 +43,7 @@ public final class AshfallUpscaleSodiumConfig implements ConfigEntryPoint {
                                 .setName(Component.literal("Vulkan Upscaler"))
                                 .addOption(builder.createEnumOption(id("upscale.backend"), UpscaleConfig.BackendPreference.class)
                                         .setName(Component.literal("Backend"))
-                                        .setTooltip(Component.literal("Selects AMD FidelityFX (FSR 4 ML / 3.1), NVIDIA Streamline (DLSS on RTX; requires Streamline DLLs in natives/), Vulkan Fallback, or Off."))
+                                        .setTooltip(v -> Component.literal("Selects AMD FidelityFX (FSR 4 ML / 3.1), NVIDIA DLSS, Vulkan Fallback, or Off. " + dlssStatus()))
                                         .setAllowedValuesProvider(state -> {
                                             Set<UpscaleConfig.BackendPreference> allowed = EnumSet.allOf(UpscaleConfig.BackendPreference.class);
                                             if (!UpscalerManager.get().isDlssVisible()) {
@@ -116,5 +117,10 @@ public final class AshfallUpscaleSodiumConfig implements ConfigEntryPoint {
 
     private static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath("ashfall_upscale", path);
+    }
+
+    private static String dlssStatus() {
+        StreamlineVulkanBootstrap streamline = StreamlineVulkanBootstrap.get();
+        return streamline.ownsPresent() ? "DLSS is available." : "DLSS is not available: " + streamline.status() + ".";
     }
 }
