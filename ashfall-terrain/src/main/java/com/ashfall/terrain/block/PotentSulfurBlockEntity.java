@@ -70,8 +70,8 @@ public class PotentSulfurBlockEntity extends BlockEntity {
             if (next != now) {
                 level.setBlock(pos, state.setValue(PotentSulfurBlock.ACTIVITY, next), Block.UPDATE_CLIENTS);
                 if (next == Activity.ERUPTING) {
-                    level.playSound(null, pos.above(water), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.BLOCKS, 1.0F + water * 0.4F, 0.6F);
-                    level.playSound(null, pos.above(water), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.7F, 0.5F);
+                    level.playSound(null, pos.above(water), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_INSIDE, SoundSource.BLOCKS, 0.35F, 0.6F);
+                    level.playSound(null, pos.above(water), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.2F, 0.5F);
                 }
                 now = next;
             }
@@ -149,8 +149,8 @@ public class PotentSulfurBlockEntity extends BlockEntity {
             level.addAlwaysVisibleParticle(ParticleTypes.FALLING_WATER, true, x + spread(random, 1.4), top + height * (0.4 + 0.6 * random.nextDouble()), z + spread(random, 1.4), 0.0, 0.0, 0.0);
             level.addParticle(ParticleTypes.SPLASH, x + spread(random, 1.8), top + 0.1, z + spread(random, 1.8), 0.0, 0.2, 0.0);
         }
-        if (random.nextInt(5) == 0) {
-            level.playLocalSound(x, top, z, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 1.2F, 0.7F + random.nextFloat() * 0.2F, false);
+        if (random.nextInt(24) == 0) { // quiet, and seldom several at once
+            level.playLocalSound(x, top, z, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.BLOCKS, 0.25F, 0.7F + random.nextFloat() * 0.2F, false);
         }
     }
 

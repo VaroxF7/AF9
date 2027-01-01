@@ -1215,7 +1215,7 @@ public class TerraChunkGenerator extends ChunkGenerator {
             TerraHotSprings.populateVents(level, chunkPos, terraBiomeSource, seaLevel);
 
             // Custom Terra procedural trees & rocky forest outcrops
-            guarded(surfaceOnly, "TerraTrees.populateChunk", () -> TerraTrees.populateChunk(level, chunkPos, terraBiomeSource, seaLevel, rand));
+            guarded(surfaceOnly, "TerraTrees.populateChunk", () -> TerraTrees.populateChunk(level, chunkPos, terraBiomeSource, seaLevel));
             TerraTreeDiagnostics.check(level, chunkPos, "Terra trees");
 
             // Reeds, seagrass and lily pads along rivers

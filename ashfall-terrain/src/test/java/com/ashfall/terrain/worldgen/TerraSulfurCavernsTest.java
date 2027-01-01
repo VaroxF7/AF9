@@ -69,7 +69,8 @@ class TerraSulfurCavernsTest {
                             if (b.equals("minecraft:lush_caves")) lush++;
                         }
                         if (here && (y < TerraSulfurSystem.LOWEST_FLOOR - 16 || y > TerraBiomeSource.SULFUR_TOP + 8)) outside++;
-                        if (here && source.iceColdness(x, z) > 0.5f && !TerraSulfurCaverns.contains(source, x, y, z)) icy++;
+                        int bx = x >> 2 << 2, bz = z >> 2 << 2; // the biome is that of this corner, and the edge of the cold may run between the two
+                        if (here && source.iceColdness(bx, bz) > 0.5f && !TerraSulfurCaverns.contains(source, x, y, z)) icy++;
                     }
                 }
             }

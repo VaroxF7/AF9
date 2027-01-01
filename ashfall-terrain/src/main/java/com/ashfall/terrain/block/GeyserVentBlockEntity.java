@@ -48,9 +48,10 @@ public class GeyserVentBlockEntity extends BlockEntity {
         }
         // splutters, stands tall, sinks back
         float strength = GameMath.clamp(t * 6.0f, 0.15f, 1.0f) * GameMath.clamp((1.0f - t) * 3.5f, 0.0f, 1.0f);
-        if (t == 0.0f) level.playLocalSound(x, y, z, SoundEvents.GENERIC_SPLASH, SoundSource.AMBIENT, 1.2f, 0.6f, false);
-        if (level.getGameTime() % 12 == 0) {
-            level.playLocalSound(x, y, z, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.AMBIENT, 1.4f * strength, 0.6f + rand.nextFloat() * 0.2f, false);
+        if (t == 0.0f) level.playLocalSound(x, y, z, SoundEvents.GENERIC_SPLASH, SoundSource.AMBIENT, 0.35f, 0.6f, false);
+        // quiet, and not so often that many of them sound at once (Janne, 2027-01-01: far too loud)
+        if (level.getGameTime() % 24 == 0) {
+            level.playLocalSound(x, y, z, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.AMBIENT, 0.25f * strength, 0.6f + rand.nextFloat() * 0.2f, false);
         }
         for (int i = 0; i < 7; i++) {
             double spread = 0.03 + 0.05 * rand.nextDouble();

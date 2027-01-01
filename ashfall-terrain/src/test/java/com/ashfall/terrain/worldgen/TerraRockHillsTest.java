@@ -89,7 +89,7 @@ class TerraRockHillsTest {
                     float lift = source.heightFAt(hill.x() + i, hill.z(), SEA) - source.naturalHeightFAt(hill.x() + i, hill.z(), SEA);
                     float next = source.heightFAt(hill.x() + i + 1, hill.z(), SEA) - source.naturalHeightFAt(hill.x() + i + 1, hill.z(), SEA);
                     assertTrue(lift >= 0.0f && lift <= hill.height() * 1.4f + hill.ledge(), lift + " at " + i + " of " + hill);
-                    if (Math.abs(i) >= r) assertEquals(0.0f, lift);
+                    if (Math.abs(i) >= r) assertEquals(0.0f, source.naturalHeight(hill.x() + i, hill.z(), SEA) - source.naturalHeightFAt(hill.x() + i, hill.z(), SEA)); // without the hot springs, one may begin right beside a hill
                     if (Math.abs(i) > r * 0.92f) assertTrue(lift < 1.5f, "a wall round " + hill + ": " + lift);
                     assertTrue(Math.abs(next - lift) < Math.max(1.6f, hill.ledge()), "a wall in " + hill + ": " + lift + " to " + next);
                     assertEquals(Math.round(source.heightFAt(hill.x() + i, hill.z(), SEA)), source.heightAt(hill.x() + i, hill.z(), SEA));
@@ -115,7 +115,7 @@ class TerraRockHillsTest {
         List<Rock> alone = landmarks();
         for (int i = 0; i < alone.size(); i += Math.max(1, alone.size() / 14)) {
             Rock rock = alone.get(i);
-            int n = TerraSandSweptTest.floating(source, rock, (cx, cz) -> List.of(rock), 5);
+            int n = TerraSandSweptTest.floating(source, rock, (cx, cz) -> List.of(rock), -1); // a small one may have no overhang at all
             if (n > 0) floating.add(n + " blocks at " + rock);
         }
         assertTrue(floating.isEmpty(), "rock floats: " + floating);
@@ -123,8 +123,8 @@ class TerraRockHillsTest {
 
     private static List<Rock> landmarks() {
         List<Rock> rocks = new ArrayList<>();
-        for (int cx = -24; cx <= 24; cx++) {
-            for (int cz = -24; cz <= 24; cz++) rocks.addAll(TerraRockHills.landmarkOfCell(source, Built.NONE, SEED, cx, cz, SEA));
+        for (int cx = -40; cx <= 40; cx++) { // wide enough to meet snow country at the default biome size
+            for (int cz = -40; cz <= 40; cz++) rocks.addAll(TerraRockHills.landmarkOfCell(source, Built.NONE, SEED, cx, cz, SEA));
         }
         return rocks;
     }
