@@ -22,7 +22,6 @@ import com.gregtechceu.gtceu.common.machine.GTMachineInstanceFactories;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.DistillationTowerMachine;
 import com.gregtechceu.gtceu.common.machine.multiblock.electric.gcym.*;
 import com.gregtechceu.gtceu.common.machine.multiblock.part.ParallelHatchPartMachine;
-import com.gregtechceu.gtceu.common.machine.trait.LatheRecipeLogic;
 import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
 import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
 
@@ -564,40 +563,13 @@ public class GCYMMachines {
                     GTCEu.id("block/multiblock/gcym/large_brewer"))
             .register();
 
-    public static final MachineEntry<MultiblockMachineDefinition> LARGE_CUTTER = REGISTRATE
-            .multiblock("large_cutter", info -> new WorkableElectricMultiblockMachine(info, new LatheRecipeLogic()))
-            .lang("Large Cutting Saw")
-            .tooltips(GTCommonComponents.CAN_PARALLEL)
-            .tooltips(GTMachineUtils.availableRecipeTypesTooltip(CUTTER_RECIPES, LATHE_RECIPES))
-            .rotationState(RotationState.ALL)
-            .recipeTypes(CUTTER_RECIPES, LATHE_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
-            .appearanceBlock(CASING_SHOCK_PROOF)
-            .pattern(definition -> MultiblockPatternBuilder.start(FRONT, UP, RIGHT)
-                    .slice("XXXXXXX", "XXXXXXX", "XXXXXXX", "##XXXXX")
-                    .slice("XXXXXXX", "XAXCCCX", "XXXAAAX", "##XXXXX")
-                    .slice("XXXXXXX", "XAXCCCX", "XXXAAAX", "##XXXXX")
-                    .slice("XXXXXXX", "XSXGGGX", "XXXGGGX", "##XXXXX")
-                    .where('S', controller(definition))
-                    .where('X', blocks(CASING_SHOCK_PROOF.get()).setMinGlobalLimited(65)
-                            .and(autoAbilities(definition.getRecipeTypes()))
-                            .and(autoAbilities(true, false, true)))
-                    .where('G', blocks(CASING_TEMPERED_GLASS.get()))
-                    .where('C', blocks(SLICING_BLADES.get()))
-                    .where('A', air())
-                    .where('#', any())
-                    .build())
-            .workableCasingModel(GTCEu.id("block/casings/gcym/shock_proof_cutting_casing"),
-                    GTCEu.id("block/multiblock/gcym/large_cutter"))
-            .register();
-
     public static final MachineEntry<MultiblockMachineDefinition> LARGE_DISTILLERY = REGISTRATE
             .multiblock("large_distillery", DistillationTowerMachine::new)
             .lang("Large Fractionating Distillery")
             .tooltips(GTCommonComponents.CAN_PARALLEL)
-            .tooltips(GTMachineUtils.availableRecipeTypesTooltip(DISTILLATION_RECIPES, DISTILLERY_RECIPES))
+            .tooltips(GTMachineUtils.availableRecipeTypesTooltip(DISTILLERY_RECIPES))
             .rotationState(RotationState.NON_Y_AXIS)
-            .recipeTypes(DISTILLATION_RECIPES, DISTILLERY_RECIPES)
+            .recipeTypes(DISTILLERY_RECIPES)
             .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
             .appearanceBlock(CASING_WATERTIGHT)
             .pattern(definition -> {
@@ -707,30 +679,6 @@ public class GCYMMachines {
                     .build())
             .workableCasingModel(GTCEu.id("block/casings/gcym/watertight_casing"),
                     GTCEu.id("block/multiblock/gcym/large_solidifier"))
-            .register();
-
-    public static final MachineEntry<MultiblockMachineDefinition> LARGE_WIREMILL = REGISTRATE
-            .multiblock("large_wiremill", WorkableElectricMultiblockMachine::new)
-            .lang("Large Wire Factory")
-            .tooltips(GTCommonComponents.CAN_PARALLEL)
-            .tooltips(GTMachineUtils.availableRecipeTypesTooltip(WIREMILL_RECIPES))
-            .rotationState(RotationState.ALL)
-            .recipeType(WIREMILL_RECIPES)
-            .recipeModifiers(GTRecipeModifiers.PARALLEL_HATCH, OC_NON_PERFECT_SUBTICK, BATCH_MODE)
-            .appearanceBlock(CASING_STRESS_PROOF)
-            .pattern(definition -> MultiblockPatternBuilder.start(FRONT, UP, RIGHT)
-                    .slice("XXXXX", "XXXXX", "XXX##")
-                    .slice("XXXXX", "X#CCX", "XXXXX")
-                    .slice("XXXXX", "XSXXX", "XXX##")
-                    .where('S', controller(definition))
-                    .where('X', blocks(CASING_STRESS_PROOF.get()).setMinGlobalLimited(25)
-                            .and(autoAbilities(definition.getRecipeTypes()))
-                            .and(autoAbilities(true, false, true)))
-                    .where('C', blocks(CASING_TITANIUM_GEARBOX.get()))
-                    .where('#', any())
-                    .build())
-            .workableCasingModel(GTCEu.id("block/casings/gcym/stress_proof_casing"),
-                    GTCEu.id("block/multiblock/gcym/large_wiremill"))
             .register();
 
     public static final MachineEntry<MultiblockMachineDefinition> LARGE_WELDER = REGISTRATE

@@ -1,7 +1,7 @@
-From 6a9495f0dc2c7394c65887754d231cac2ef766cc Mon Sep 17 00:00:00 2001
+From 6283e4f1d2eff306f4c96b68a30d969155d713cb Mon Sep 17 00:00:00 2001
 From: AF9 <af9@localhost>
 Date: Fri, 9 Oct 2026 16:20:05 +0200
-Subject: [PATCH 04/13] Machines can be hidden from the recipe viewers: no
+Subject: [PATCH] Machines can be hidden from the recipe viewers: no
  workstation entry in JEI, EMI or REI
 
 A machine that runs the recipes of another machine's missions (the Space Elevator's modules) is not listed as a workstation
@@ -15,14 +15,14 @@ of their recipe types: the other machine is. Version 7.5.3-af9.3.
  5 files changed, 9 insertions(+), 1 deletion(-)
 
 diff --git a/gradle.properties b/gradle.properties
-index 12c573a..ddf573f 100644
+index b2df9bb..ddf573f 100644
 --- a/gradle.properties
 +++ b/gradle.properties
 @@ -6,7 +6,7 @@ org.gradle.caching = true
  # Mod Info
  mod_id = gtceu
  mod_name = GregTech
--mod_version = 7.5.3-af9.2
+-mod_version = 7.5.3-af9.1
 +mod_version = 7.5.3-af9.3
  mod_description = GregTech CE Unofficial, ported from 1.12.2
  mod_license = LGPL-3.0 license
@@ -80,5 +80,5 @@ index b79a00e..019406a 100644
                  for (GTRecipeCategory category : type.getCategories()) {
                      if (!category.isXEIVisible() && !GTCEu.isDev()) continue;
 -- 
-2.54.0.windows.1
+2.43.0
 

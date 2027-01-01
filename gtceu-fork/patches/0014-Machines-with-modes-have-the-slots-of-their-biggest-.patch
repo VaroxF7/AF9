@@ -1,4 +1,4 @@
-From 67427548da62435152e3d814e481400ff18fbf8b Mon Sep 17 00:00:00 2001
+From 55e7af244f570a2f26cb03d7f99c35c682aa03b8 Mon Sep 17 00:00:00 2001
 From: AF9 <af9@localhost>
 Date: Tue, 20 Oct 2026 19:43:02 +0200
 Subject: [PATCH] Machines with modes have the slots of their biggest mode
@@ -131,18 +131,18 @@ index df32c32..9196dd7 100644
          boolean transmitter = true;
          if (args.length > 0 && args[args.length - 1] instanceof Boolean isTransmitter) {
 diff --git a/src/main/java/com/gregtechceu/gtceu/api/recipe/GTRecipeType.java b/src/main/java/com/gregtechceu/gtceu/api/recipe/GTRecipeType.java
-index a4adc63..470d9f4 100644
+index 5999abb..4cd02b7 100644
 --- a/src/main/java/com/gregtechceu/gtceu/api/recipe/GTRecipeType.java
 +++ b/src/main/java/com/gregtechceu/gtceu/api/recipe/GTRecipeType.java
-@@ -80,6 +80,7 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
+@@ -78,6 +78,7 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
      @Getter
      protected final Map<RecipeType<?>, List<GTRecipe>> proxyRecipes;
      @Getter
 +    @Nullable
      private final GTRecipeCategory category;
      @Getter
-     private GTRecipeCategory syntheticCategory;
-@@ -116,6 +117,26 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
+     private final Map<GTRecipeCategory, Set<GTRecipe>> categoryMap = new Object2ObjectOpenHashMap<>();
+@@ -110,6 +111,26 @@ public class GTRecipeType implements RecipeType<GTRecipe> {
          this.proxyRecipes = map;
      }
  
@@ -166,9 +166,9 @@ index a4adc63..470d9f4 100644
 +        return type;
 +    }
 +
-     public GTRecipeType enableSyntheticCategory() {
-         if (syntheticCategory == null) {
-             syntheticCategory = new GTRecipeCategory(registryName.withSuffix("_synthetic").getPath(), this);
+     public GTRecipeType setMaxIOSize(int maxInputs, int maxOutputs, int maxFluidInputs, int maxFluidOutputs) {
+         return setMaxSize(IO.IN, ItemRecipeCapability.CAP, maxInputs)
+                 .setMaxSize(IO.IN, FluidRecipeCapability.CAP, maxFluidInputs)
 -- 
-2.54.0.windows.1
+2.43.0
 
