@@ -74,7 +74,7 @@ def fluid(still):
     """rocket fuel, an animated strip of 16 frames"""
     g = np.random.default_rng(9); a = noise(g, 16, 2, 2); b = noise(g, 16, 4); out = []
     for k in range(16):
-        v = np.roll(a, k, 0) + np.roll(b, (-k if still else k), 1 if still else 0) * .8; e = np.abs((v * 2.2) % 1 - .5) * 2; out.append(snap(np.round(3 + e * 2), EMBER))
+        v = np.roll(a, k, 0) + np.roll(b, (-k if still else k), 1 if still else 0) * .8; e = np.abs((v * 2.2) % 1 - .5) * 2; out.append(snap(np.round(3.1 + e * 1.5), EMBER))
     return np.vstack(out)
 
 if __name__ == '__main__':
