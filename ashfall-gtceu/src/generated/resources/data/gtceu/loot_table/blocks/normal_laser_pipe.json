@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "gtceu:normal_laser_pipe"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "gtceu:blocks/normal_laser_pipe"
+}

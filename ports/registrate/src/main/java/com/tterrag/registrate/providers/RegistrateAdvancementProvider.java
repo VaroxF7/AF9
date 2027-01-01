@@ -57,7 +57,7 @@ public class RegistrateAdvancementProvider implements RegistrateProvider, Consum
             }
         });
         this.delegate = DatapackBuiltinEntriesProvider.forReloadableLayer(
-                packOutputIn, "Advancements", registriesLookupIn, registriesLookupIn, builder, Set.of(owner.getModid()));
+                packOutputIn, "Advancements", RegistrateDatapackProvider.withoutReloadable(registriesLookupIn), registriesLookupIn, builder, Set.of(owner.getModid()));
     }
 
     public <T> Holder<T> resolve(ResourceKey<T> key) {

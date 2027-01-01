@@ -24,13 +24,10 @@ import brachy.modularui.widgets.menu.MenuPanel;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -57,8 +54,7 @@ import java.util.function.Function;
  * This is the base class for all modular UIs. It only exists on client side.
  * It handles drawing the screen, all panels and widget interactions.
  */
-@OnlyIn(Dist.CLIENT)
-public class ModularScreen implements Renderable {
+public class ModularScreen {
 
     public static final double UPDATE_INTERVAL = 1000 / 20.0;
     public static final double FRAME_UPDATE_INTERVAL = 1000 / 60.0;
@@ -279,7 +275,7 @@ public class ModularScreen implements Renderable {
     public void close(boolean force) {
         if (isActive()) {
             if (force) {
-                Minecraft.getInstance().gui.popGuiLayer();
+                Minecraft.getInstance().gui.popScreenLayer();
                 return;
             }
             getMainPanel().closeIfOpen();
@@ -351,7 +347,6 @@ public class ModularScreen implements Renderable {
         }
     }
 
-    @Override
     public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
         render(graphics, graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
     }

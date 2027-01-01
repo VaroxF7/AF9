@@ -17,8 +17,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.FormattedCharSink;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.apache.commons.lang3.mutable.MutableFloat;
@@ -38,7 +36,7 @@ public class FontRenderHelper {
 
     static {
         for (ChatFormatting formatting : ChatFormatting.values()) {
-            char c = formatting.getChar();
+            char c = formatting.toString().charAt(1);
             formattingMap[c - min] = formatting;
             if (Character.isLetter(c)) {
                 formattingMap[Character.toUpperCase(c) - min] = formatting;
@@ -64,13 +62,11 @@ public class FontRenderHelper {
         return fr != null ? fr.lineHeight : 9;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawComponent(Component comp, GuiContext context, int x, int y, int width, int height,
                                      WidgetTheme widgetTheme) {
         drawComponent(comp, context, x, y, width, height, widgetTheme, 1f);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawComponent(Component comp, GuiContext context, int x, int y, int width, int height,
                                      WidgetTheme widgetTheme, float scale) {
         Text.renderer.setAlignment(Alignment.CENTER, width, height);
@@ -81,12 +77,10 @@ public class FontRenderHelper {
         Text.renderer.draw(context.getGraphics(), comp);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static float getCharWidth(Font font, int codePoint, Style style) {
         return getCharWidth(font.getSplitter(), codePoint, style);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static float getCharWidth(StringSplitter splitter, int codePoint, Style style) {
         return ((StringSplitterAccessor) splitter).getWidthProvider().getWidth(codePoint, style);
     }
@@ -176,7 +170,7 @@ public class FontRenderHelper {
     public static boolean isEmpty(FormattedText text) {
         if (text == FormattedText.EMPTY) return true;
         // if the text has ANY content, this will return false.
-        return text.visit(content -> Optional.of(false)).orElse(true);
+        return text.visitUnbounded(content -> Optional.of(false)).orElse(true);
     }
 
     public static FormattedCharSequence fromChars(List<TextRenderer.FormattedChar> chars) {

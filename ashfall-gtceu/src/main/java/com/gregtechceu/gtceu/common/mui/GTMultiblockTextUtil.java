@@ -1,0 +1,706 @@
+package com.gregtechceu.gtceu.common.mui;
+
+import com.gregtechceu.gtceu.api.recipe.ingredient.GTIngredients;
+import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
+import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
+import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
+import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
+import com.gregtechceu.gtceu.api.machine.multiblock.WorkableMultiblockMachine;
+import com.gregtechceu.gtceu.api.machine.steam.SteamEnergyRecipeHandler;
+import com.gregtechceu.gtceu.api.multiblock.error.PatternError;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.content.Content;
+import com.gregtechceu.gtceu.api.recipe.ingredient.IntProviderFluidIngredient;
+import com.gregtechceu.gtceu.api.recipe.ingredient.IntProviderIngredient;
+import com.gregtechceu.gtceu.client.renderer.AABBHighlightRenderer;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.ParallelHatchPartMachine;
+import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
+import com.gregtechceu.gtceu.utils.lang.GTCommonComponents;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+
+import brachy.modularui.api.drawable.Text;
+import brachy.modularui.drawable.FluidDrawable;
+import brachy.modularui.drawable.ItemDrawable;
+import brachy.modularui.screen.RichTooltip;
+import brachy.modularui.screen.viewport.ModularGuiContext;
+import brachy.modularui.utils.Alignment;
+import brachy.modularui.value.sync.*;
+import brachy.modularui.widget.Widget;
+import brachy.modularui.widgets.ButtonWidget;
+import brachy.modularui.widgets.TextWidget;
+import brachy.modularui.widgets.dynamic.DynamicWidget;
+import brachy.modularui.widgets.layout.Flow;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+
+public class GTMultiblockTextUtil {
+
+    public static DynamicWidget<?> addUnformedWarning(MultiblockControllerMachine controller,
+                                                      PanelSyncManager syncManager) {
+        BooleanSyncValue isFormed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(controller::isFormed));
+        BooleanSyncValue hasSyncError = syncManager.getOrCreateSyncHandler("hasSyncError", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> controller.getDefaultPatternState().hasErrors()));
+
+        GenericListSyncHandler<FriendlyByteBuf, PatternError> patternErrors = syncManager.getOrCreateSyncHandler(
+                "patternErrors",
+                GenericListSyncHandler.class,
+                () -> GenericListSyncHandler.<FriendlyByteBuf, PatternError>builder()
+                        .getter(() -> {
+                            var list = new ArrayList<PatternError>();
+                            for (String structureName : controller.getStructurePatterns().keySet()) {
+                                var errors = controller.getPatternState(structureName).getErrors();
+                                if (!errors.isEmpty()) {
+                                    list.addAll(errors);
+                                }
+                            }
+                            return list;
+                        })
+                        .adapter(GTByteBufAdapters.PATTERN_ERRORS)
+                        .build());
+
+        DynamicLinkedSyncHandler<FriendlyByteBuf, GenericListSyncHandler<FriendlyByteBuf, PatternError>> dynamicLinkedSyncHandler = new DynamicLinkedSyncHandler<>(
+                patternErrors)
+                .widgetProvider((widgetSyncManager, listSyncHandler) -> {
+                    Flow unformed = Flow.col().coverChildrenHeight()
+                            .collapseDisabledChildren()
+                            .childPadding(2)
+                            .crossAxisAlignment(Alignment.CrossAxis.START)
+                            .widthRel(1);
+
+                    unformed.child(Text.lang("gui.gtceu.machine.invalid_structure")
+                            .withStyle(ChatFormatting.RED)
+                            .asWidget()
+                            .setEnabledIf(w -> !listSyncHandler.getValue().isEmpty()));
+                    if (listSyncHandler.getValue().isEmpty()) {
+                        return unformed;
+                    }
+                    BlockPos pos = listSyncHandler.getValue().stream().toList().get(0).pos();
+                    if (PatternError.CONTROLLER.equals(pos)) pos = controller.getBlockPos();
+                    final BlockPos fpos = pos;
+                    unformed.child(new ButtonWidget<>()
+                            .coverChildren()
+                            .padding(5)
+                            .child(Text.lang("gui.gtceu.multiblock_highlight_error")
+                                    .asWidget())
+                            .onMousePressed((c, b) -> {
+                                ((ModularGuiContext) c).getScreen().getMainPanel().closeIfOpen();
+                                AABBHighlightRenderer.INSTANCE.addHighlight(AABBHighlightRenderer.builder()
+                                        .aabb(fpos)
+                                        .colorARGB(255, 255, 0, 0)
+                                        .thickness(0.025)
+                                        .durationMillis(10000)
+                                        .phaseMillis(300)
+                                        .build());
+                                return true;
+                            })
+                            .setEnabledIf(w -> fpos != controller.getBlockPos())
+                            .tooltip(r -> r.add("Highlight the missing predicate in world")));
+
+                    for (var error : listSyncHandler.getValue()) {
+                        error.getPatternErrorUIModifier().apply(unformed);
+                    }
+                    return unformed;
+                });
+
+        return new DynamicWidget<>()
+                .widthRel(1)
+                .coverChildrenHeight()
+                .setEnabledIf(w -> hasSyncError.getBoolValue())
+                .syncHandler(dynamicLinkedSyncHandler);
+    }
+
+    /**
+     * displays the maximum power draw a machine can run at, as A @ V with EU/t in a hover tooltip
+     */
+    public static Flow addEnergyUsageLine(WorkableElectricMultiblockMachine weMachine,
+                                          PanelSyncManager syncManager) {
+        LongSyncValue maxEnergyUsage = syncManager.getOrCreateSyncHandler("maxEnergyUsage", LongSyncValue.class,
+                () -> new LongSyncValue(() -> {
+                    var energyList = weMachine.getEnergyContainer();
+                    return Math.max(energyList.getInputVoltage(), energyList.getOutputVoltage());
+                }));
+        LongSyncValue voltage = syncManager.getOrCreateSyncHandler("machineVoltage", LongSyncValue.class,
+                () -> new LongSyncValue(weMachine::getDisplayWorkingVoltage));
+
+        BooleanSyncValue isFormed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(weMachine::isFormed));
+
+        return buildAmpVoltEutHoverLine(
+                () -> Component.translatable("gui.gtceu.machine.max_eut",
+                        buildAmpVoltComponent(maxEnergyUsage, voltage), maxEnergyUsage.getLongValue()),
+                buildEutHoverTooltip(maxEnergyUsage, true),
+                ($ -> isFormed.getBoolValue()));
+    }
+
+    /**
+     * displays the exact EU a machine is actively consuming, as A @ V with EU/t in a hover tooltip
+     * Pulls voltage from machine and EU/t from recipe
+     */
+    public static Flow addEnergyUsageExactLine(WorkableElectricMultiblockMachine weMachine,
+                                               PanelSyncManager syncManager) {
+        LongSyncValue energyUsage = syncManager.getOrCreateSyncHandler("energyUsage", LongSyncValue.class,
+                () -> new LongSyncValue(weMachine::getRecipeEUt));
+        return addEnergyUsageExactLine(weMachine, syncManager, energyUsage);
+    }
+
+    /**
+     * displays the exact EU a machine is actively consuming, as A @ V with EU/t in a hover tooltip
+     * Pulls voltage from machine, takes EU/t as a param
+     */
+    public static Flow addEnergyUsageExactLine(WorkableElectricMultiblockMachine weMachine,
+                                               PanelSyncManager syncManager, LongSyncValue energyUsage) {
+        LongSyncValue voltage = syncManager.getOrCreateSyncHandler("machineVoltage", LongSyncValue.class,
+                () -> new LongSyncValue(weMachine::getDisplayWorkingVoltage));
+
+        return addEnergyUsageExactLine(weMachine, syncManager, energyUsage, voltage, weMachine.isGenerator());
+    }
+
+    /**
+     * displays the exact EU a machine is actively consuming, as A @ V with EU/t in a hover tooltip
+     * Takes voltage and EU/t as params
+     */
+    public static Flow addEnergyUsageExactLine(WorkableElectricMultiblockMachine weMachine,
+                                               PanelSyncManager syncManager, LongSyncValue energyUsage,
+                                               LongSyncValue displayVoltage, boolean isGenerator) {
+        BooleanSyncValue isFormed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(weMachine::isFormed));
+        BooleanSyncValue isActive = syncManager.getOrCreateSyncHandler("isActive", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(weMachine::isActive));
+        BooleanSyncValue isWaiting = syncManager.getOrCreateSyncHandler("isWaiting", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(weMachine::isWaiting));
+        BooleanSyncValue isSuspend = syncManager.getOrCreateSyncHandler("isSuspend", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(weMachine::isSuspend));
+
+        Supplier<Component> productionLine = () -> {
+            if (isWaiting.getBoolValue() || isSuspend.getBoolValue()) {
+                return Component.translatable((isGenerator ?
+                        "gui.gtceu.machine.energy_producing_waiting" :
+                        "gui.gtceu.machine.energy_using_waiting"),
+                        buildAmpVoltComponent(energyUsage, displayVoltage));
+            } else {
+                return Component.translatable((isGenerator ?
+                        "gui.gtceu.machine.energy_producing" :
+                        "gui.gtceu.machine.energy_using"),
+                        buildAmpVoltComponent(energyUsage, displayVoltage));
+            }
+        };
+
+        return buildAmpVoltEutHoverLine(productionLine,
+                buildEutHoverTooltip(energyUsage, false),
+                (flow -> isFormed.getBoolValue() && isActive.getBoolValue()));
+    }
+
+    public static Component buildAmpVoltComponent(LongSyncValue energyUsage, LongSyncValue voltage) {
+        long EUt = energyUsage.getLongValue();
+        long V = voltage.getLongValue();
+        float minAmperage = (V == 0 ? 0 : (float) EUt / V);
+
+        return FormattingUtil.formattedEUt(minAmperage, V, true);
+    }
+
+    public static RichTooltip buildEutHoverTooltip(LongSyncValue energyUsage, boolean isMaxAvailable) {
+        return new RichTooltip().autoUpdate(true).tooltipBuilder(builder -> {
+            builder.addLine(GTCommonComponents.euPerTick(energyUsage.getLongValue()));
+            if (isMaxAvailable)
+                builder.addLine(Component.translatable("gui.gtceu.machine.max_eut_hover")
+                        .withStyle(ChatFormatting.GRAY));
+        });
+    }
+
+    public static Flow buildAmpVoltEutHoverLine(Supplier<Component> ampVolt, RichTooltip tooltip,
+                                                Predicate<Flow> enabledConditions) {
+        var widget = Text.dynamic(ampVolt)
+                .asWidget();
+
+        return Flow.row()
+                .coverChildren()
+                .childPadding(2)
+                .child(widget)
+                .child(GTGuiTextures.INFO.asIcon().size(9).marginTop(-1).asWidget().size(8).tooltip(tooltip))
+                .tooltip(tooltip) // has to be added twice, one for the line of text one for the icon
+                .setEnabledIf(enabledConditions);
+    }
+
+    public static Component addEnergyTierLine(boolean formed, int tier) {
+        if (!formed || tier < GTValues.ULV || tier > GTValues.MAX)
+            return Text.EMPTY;
+
+        Component voltageName = GTValues.VNC[tier];
+        MutableComponent bodyText = Component.translatable(
+                "gui.gtceu.machine.max_recipe_tier",
+                voltageName);
+        Component hoverText = Component.translatable("gui.gtceu.machine.max_recipe_tier_hover")
+                .withStyle(ChatFormatting.GRAY);
+        return Text.dynamic(() -> bodyText
+                .withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText( hoverText))));
+    }
+
+    public static TextWidget<?> addProgressLine(WorkableMultiblockMachine rlMachine, PanelSyncManager syncManager) {
+        BooleanSyncValue isFormed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(rlMachine::isFormed));
+
+        BooleanSyncValue isActive = syncManager.getOrCreateSyncHandler("isActive", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> rlMachine.getRecipeLogic().isActive()));
+        IntSyncValue currentProgress = syncManager.getOrCreateSyncHandler("currentProgress", IntSyncValue.class,
+                () -> new IntSyncValue(() -> rlMachine.getRecipeLogic().getProgress()));
+        IntSyncValue maxProgress = syncManager.getOrCreateSyncHandler("maxProgress", IntSyncValue.class,
+                () -> new IntSyncValue(() -> rlMachine.getRecipeLogic().getMaxProgress()));
+        DoubleSyncValue progressPercent = syncManager.getOrCreateSyncHandler("progressPercent", DoubleSyncValue.class,
+                () -> new DoubleSyncValue(() -> rlMachine.getRecipeLogic().getProgressPercent()));
+
+        return Text.dynamic(() -> {
+            int progress = (int) (progressPercent.getDoubleValue() * 100.f);
+            float current = (float) currentProgress.getDoubleValue() / 20.f;
+            float max = (float) maxProgress.getDoubleValue() / 20.f;
+            return Component.translatable("gui.gtceu.machine.progress",
+                    String.format("%.2f", current), String.format("%.2f", max), progress);
+        })
+                .asWidget()
+                .setEnabledIf(widget -> isFormed.getBoolValue() && isActive.getBoolValue());
+    }
+
+    public static TextWidget<?> addProgressLinePercentOnly(WorkableMultiblockMachine rlMachine,
+                                                           PanelSyncManager syncManager) {
+        BooleanSyncValue isFormed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(rlMachine::isFormed));
+        BooleanSyncValue isActive = syncManager.getOrCreateSyncHandler("isActive", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> rlMachine.getRecipeLogic().isActive()));
+        DoubleSyncValue progressPercent = syncManager.getOrCreateSyncHandler("progressPercent", DoubleSyncValue.class,
+                () -> new DoubleSyncValue(() -> rlMachine.getRecipeLogic().getProgressPercent()));
+
+        return Text.dynamic(() -> {
+            int currentProgress = (int) (progressPercent.getDoubleValue() * 100);
+            return Component.translatable("gui.gtceu.machine.progress_percent", currentProgress);
+        })
+                .asWidget()
+                .setEnabledIf(widget -> isFormed.getBoolValue() && isActive.getBoolValue());
+    }
+
+    public static TextWidget<?> addEnergyTierLine(WorkableElectricMultiblockMachine rlMachine,
+                                                  PanelSyncManager syncManager) {
+        BooleanSyncValue isFormed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(rlMachine::isFormed));
+
+        IntSyncValue tier = syncManager.getOrCreateSyncHandler("energyTier", IntSyncValue.class,
+                () -> new IntSyncValue(rlMachine::getTier));
+
+        return Text.dynamic(() -> {
+            Component voltageName = GTValues.VNC[tier.getIntValue()];
+            return Component.translatable(
+                    "gui.gtceu.machine.max_recipe_tier",
+                    voltageName);
+        })
+                .asWidget()
+                .tooltip(new RichTooltip().add(Component.translatable("gui.gtceu.machine.max_recipe_tier_hover")
+                        .withStyle(ChatFormatting.GRAY)))
+                .setEnabledIf(widget -> isFormed.getBoolValue());
+    }
+
+    public static TextWidget<?> addParallelLine(WorkableMultiblockMachine rlMachine, PanelSyncManager syncManager) {
+        IntSyncValue parallelAmount = syncManager.getOrCreateSyncHandler("parallelAmount", IntSyncValue.class,
+                () -> new IntSyncValue(() -> rlMachine.getParallelHatch()
+                        .map(ParallelHatchPartMachine::getCurrentParallel).orElse(0)));
+
+        return Text.dynamic(() -> {
+            Component runs = Component.literal(FormattingUtil.formatNumbers(parallelAmount.getIntValue()))
+                    .withStyle(ChatFormatting.DARK_PURPLE);
+            return Component.translatable("gui.gtceu.recipe.running_parallel", runs);
+        }).asWidget()
+                .setEnabledIf(widget -> parallelAmount.getIntValue() > 1);
+    }
+
+    public static TextWidget<?> addBatchModeLine(WorkableMultiblockMachine rlMachine, PanelSyncManager syncManager) {
+        BooleanSyncValue batchEnabled = syncManager.getOrCreateSyncHandler("batchEnabled", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(rlMachine::isBatchEnabled));
+        IntSyncValue batchAmount = syncManager.getOrCreateSyncHandler("batchAmount", IntSyncValue.class,
+                () -> new IntSyncValue(() -> {
+                    if (rlMachine.getRecipeLogic().getLastUnrolledRecipe() == null) return 0;
+                    return rlMachine.getRecipeLogic().getLastUnrolledRecipe().batchParallels;
+                }));
+
+        return Text.dynamic(() -> {
+            Component runs = Component.literal(FormattingUtil.formatNumbers(batchAmount.getIntValue()))
+                    .withStyle(ChatFormatting.DARK_PURPLE);
+            String key = "gui.gtceu.recipe.batch_parallel";
+            return Component.translatable(key, runs);
+        }).asWidget()
+                .setEnabledIf(widget -> batchEnabled.getBoolValue() && batchAmount.getIntValue() > 1);
+    }
+
+    public static TextWidget<?> addSubtickParallelsLine(WorkableMultiblockMachine rlMachine,
+                                                        PanelSyncManager syncManager) {
+        IntSyncValue subtickAmount = syncManager.getOrCreateSyncHandler("subtickAmount", IntSyncValue.class,
+                () -> new IntSyncValue(() -> {
+                    if (rlMachine.getRecipeLogic().getLastUnrolledRecipe() == null) return 0;
+                    return rlMachine.getRecipeLogic().getLastUnrolledRecipe().subtickParallels;
+                }));
+
+        return Text.dynamic(() -> {
+            Component runs = Component.literal(FormattingUtil.formatNumbers(subtickAmount.getIntValue()))
+                    .withStyle(ChatFormatting.DARK_PURPLE);
+            String key = "gui.gtceu.recipe.subtick_parallel";
+            return Component.translatable(key, runs);
+        }).asWidget()
+                .setEnabledIf(widget -> subtickAmount.getIntValue() > 1);
+    }
+
+    public static TextWidget<?> addTotalRunsLine(WorkableMultiblockMachine rlMachine, PanelSyncManager syncManager) {
+        IntSyncValue totalRunAmount = syncManager.getOrCreateSyncHandler("totalRunAmount", IntSyncValue.class,
+                () -> new IntSyncValue(() -> {
+                    if (rlMachine.getRecipeLogic().getLastUnrolledRecipe() == null) return 0;
+                    return rlMachine.getRecipeLogic().getLastUnrolledRecipe().getTotalRuns();
+                }));
+
+        return Text.dynamic(() -> {
+            Component runs = Component.literal(FormattingUtil.formatNumbers(totalRunAmount.getIntValue()))
+                    .withStyle(ChatFormatting.DARK_PURPLE);
+            String key = "gui.gtceu.recipe.total_parallel";
+            return Component.translatable(key, runs);
+        }).asWidget()
+                .setEnabledIf(widget -> totalRunAmount.getIntValue() > 1);
+    }
+
+    public static TextWidget<?> addSteamUsageLine(@Nullable SteamEnergyRecipeHandler steamRH,
+                                                  PanelSyncManager syncManager) {
+        IntSyncValue steamAmount = syncManager.getOrCreateSyncHandler("steamTank", IntSyncValue.class,
+                () -> new IntSyncValue(() -> {
+                    if (steamRH == null) return 0;
+                    return steamRH.getSteamTank().getFluidInTank(0).getAmount();
+                }));
+        IntSyncValue steamCapacity = syncManager.getOrCreateSyncHandler("steamCapacity", IntSyncValue.class,
+                () -> new IntSyncValue(() -> {
+                    if (steamRH == null) return 0;
+                    return steamRH.getSteamTank().getTankCapacity(0);
+                }));
+
+        BooleanSyncValue hasSteamHandler = syncManager.getOrCreateSyncHandler("hasSteam", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> steamRH != null));
+
+        return Text
+                .dynamic(() -> Component.translatable("gui.gtceu.machine.steam.steam_stored",
+                        FormattingUtil.formatNumbers(steamAmount.getIntValue()),
+                        FormattingUtil.formatNumbers(steamCapacity.getIntValue())))
+                .asWidget()
+                .setEnabledIf((w) -> hasSteamHandler.getBoolValue());
+    }
+
+    public static TextWidget<?> addWorkingStatusLine(WorkableMultiblockMachine rlMachine,
+                                                     PanelSyncManager syncManager) {
+        return addWorkingStatusLine(rlMachine, syncManager,
+                () -> Component.translatable("gui.gtceu.machine.work_paused").withStyle(ChatFormatting.GOLD),
+                () -> Component.translatable("gui.gtceu.machine.running").withStyle(ChatFormatting.GREEN),
+                () -> Component.translatable("gui.gtceu.machine.idling").withStyle(ChatFormatting.GRAY),
+                () -> Component.translatable("gui.gtceu.recipe.recipe_waiting").withStyle(ChatFormatting.RED));
+    }
+
+    public static TextWidget<?> addWorkingStatusLine(WorkableMultiblockMachine rlMachine,
+                                                     PanelSyncManager syncManager,
+                                                     Supplier<Component> runningPerfectly) {
+        return addWorkingStatusLine(rlMachine, syncManager,
+                () -> Component.translatable("gui.gtceu.machine.work_paused").withStyle(ChatFormatting.GOLD),
+                runningPerfectly,
+                () -> Component.translatable("gui.gtceu.machine.idling").withStyle(ChatFormatting.GRAY),
+                () -> Component.translatable("gui.gtceu.recipe.recipe_waiting").withStyle(ChatFormatting.RED));
+    }
+
+    public static TextWidget<?> addWorkingStatusLine(WorkableMultiblockMachine rlMachine,
+                                                     PanelSyncManager syncManager,
+                                                     Supplier<Component> runningPerfectly,
+                                                     Supplier<Component> waiting) {
+        return addWorkingStatusLine(rlMachine, syncManager,
+                () -> Component.translatable("gui.gtceu.machine.work_paused").withStyle(ChatFormatting.GOLD),
+                runningPerfectly,
+                () -> Component.translatable("gui.gtceu.machine.idling").withStyle(ChatFormatting.GRAY),
+                waiting);
+    }
+
+    public static TextWidget<?> addWorkingStatusLine(WorkableMultiblockMachine rlMachine, PanelSyncManager syncManager,
+                                                     Supplier<Component> workPaused,
+                                                     Supplier<Component> runningPerfectly, Supplier<Component> idling,
+                                                     Supplier<Component> waiting) {
+        BooleanSyncValue isFormed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(rlMachine::isFormed));
+        BooleanSyncValue isWaiting = syncManager.getOrCreateSyncHandler("isWaiting",
+                BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> rlMachine.getRecipeLogic().isWaiting()));
+        BooleanSyncValue isActive = syncManager.getOrCreateSyncHandler("isActive", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> rlMachine.getRecipeLogic().isActive()));
+        BooleanSyncValue isWorkingEnabled = syncManager.getOrCreateSyncHandler("isWorkingEnabled",
+                BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> rlMachine.getRecipeLogic().isWorkingEnabled()));
+
+        return Text
+                .dynamic(() -> {
+                    if (!isFormed.getBoolValue()) return Component.empty();
+                    if (isWaiting.getBoolValue()) {
+                        return waiting.get();
+                    }
+                    if (!isWorkingEnabled.getBoolValue()) {
+                        return workPaused.get();
+                    }
+                    if (isActive.getBoolValue()) {
+                        return runningPerfectly.get();
+                    }
+                    return idling.get();
+                })
+                .asWidget()
+                .setEnabledIf((w) -> isFormed.getBoolValue());
+    }
+
+    @SuppressWarnings("unchecked")
+    public static List<TextWidget<?>> addRecipeFailReasonLines(WorkableMultiblockMachine rlMachine,
+                                                               PanelSyncManager syncManager) {
+        BooleanSyncValue isFormed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(rlMachine::isFormed));
+
+        BooleanSyncValue isIdle = syncManager.getOrCreateSyncHandler("isIdle", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> rlMachine.getRecipeLogic().isIdle()));
+        BooleanSyncValue hasRunningRecipe = syncManager.getOrCreateSyncHandler("hasRunningRecipe",
+                BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> rlMachine.getRecipeLogic().getLastRecipe() != null));
+        BooleanSyncValue isWaiting = syncManager.getOrCreateSyncHandler("isWaiting", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> rlMachine.getRecipeLogic().isWaiting()));
+        GenericSyncValue<FriendlyByteBuf, Component> bestFailureReason = syncManager
+                .getOrCreateSyncHandler("bestFailureReason", GenericSyncValue.class,
+                        () -> GenericSyncValue.<FriendlyByteBuf, Component>builder(Component.class)
+                                .nullable()
+                                .adapter(GTByteBufAdapters.COMPONENT)
+                                .getter(() -> rlMachine.getRecipeLogic().getBestFailureReason())
+                                .build());
+        var lineList = new ArrayList<TextWidget<?>>();
+
+        lineList.add(Text
+                .dynamic(() -> Component.translatable("gui.gtceu.recipe.setup_fail").withStyle(ChatFormatting.RED))
+                .asWidget()
+                .setEnabledIf((w) -> isFormed.getBoolValue() && (isIdle.getBoolValue() || isWaiting.getBoolValue()) &&
+                        !hasRunningRecipe.getBoolValue() && bestFailureReason.getValue() != null));
+        lineList.add(Text
+                .dynamic(() -> {
+                    Component reason = (Component) bestFailureReason.getValue();
+                    if (reason == null) return Component.empty();
+                    return Component.literal(" - ").append(reason);
+                })
+                .asWidget()
+                .setEnabledIf((w) -> isFormed.getBoolValue() && (isIdle.getBoolValue() || isWaiting.getBoolValue()) &&
+                        bestFailureReason.getValue() != null));
+        return lineList;
+    }
+
+    public static TextWidget<?> addRecipeTypeField(WorkableMultiblockMachine rlMachine, PanelSyncManager syncManager) {
+        StringSyncValue recipeTypeName = syncManager.getOrCreateSyncHandler("recipeTypeName", StringSyncValue.class,
+                () -> new StringSyncValue(
+                        () -> FormattingUtil.toEnglishName(rlMachine.getRecipeType().id.getPath())));
+
+        // No need to sync the rlMachine.getRecipeTypes().length > 1 condition because the recipe type array is the same
+        // on client side.
+        return Text
+                .dynamic(() -> Component.translatable("gui.gtceu.machine.active_machine_mode",
+                        Component.literal(recipeTypeName.getStringValue())
+                                .withStyle(ChatFormatting.GOLD)))
+                .asWidget()
+                .tooltip(
+                        (tooltip) -> tooltip.add(Component.translatable("gui.gtceu.machine.active_machine_mode.title")))
+                .setEnabledIf((w) -> rlMachine.getRecipeTypes().length > 1);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static DynamicWidget<?> addOutputLines(WorkableMultiblockMachine rlmachine,
+                                                  PanelSyncManager syncManager) {
+        GenericSyncValue<RegistryFriendlyByteBuf, GTRecipe> recipeSyncValue = (GenericSyncValue<RegistryFriendlyByteBuf, GTRecipe>) syncManager
+                .getOrCreateSyncHandler(
+                        "GTRecipe",
+                        GenericSyncValue.class,
+                        () -> GenericSyncValue.<RegistryFriendlyByteBuf, GTRecipe>builder(GTRecipe.class)
+                                .getter(() -> rlmachine.getRecipeLogic().getLastUnrolledRecipe())
+                                .setter((newRecipe) -> {})
+                                .adapter(GTByteBufAdapters.GTRECIPE)
+                                .nullable()
+                                .copy(GTRecipe::copy)
+                                .build());
+
+        BooleanSyncValue hasRunningRecipe = syncManager.getOrCreateSyncHandler("hasRunningRecipe",
+                BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> rlmachine.getRecipeLogic().getLastRecipe() != null));
+
+        DynamicLinkedSyncHandler<RegistryFriendlyByteBuf, GenericSyncValue<RegistryFriendlyByteBuf, GTRecipe>> dynamicLinkedSyncHandler = new DynamicLinkedSyncHandler<>(
+                recipeSyncValue)
+                .widgetProvider((syncManager1, recipeSyncHandler) -> {
+                    var list = Flow.column()
+                            .widthRel(1)
+                            .coverChildrenHeight()
+                            .crossAxisAlignment(Alignment.CrossAxis.START);
+                    GTRecipe recipe = recipeSyncHandler.getValue();
+                    if (recipe == null) return list;
+
+                    for (var output : recipe.getOutputContents(ItemRecipeCapability.CAP)) {
+                        var widget = createItemLineForOutput(output, recipe);
+                        if (widget.isEmpty()) continue;
+                        list.child(widget.get());
+                    }
+
+                    for (var output : recipe.getOutputContents(FluidRecipeCapability.CAP)) {
+                        var widget = createFluidLineForOutput(output, recipe);
+                        if (widget.isEmpty()) continue;
+                        list.child(widget.get());
+                    }
+
+                    return list;
+                });
+
+        return new DynamicWidget<>()
+                .widthRel(1)
+                .coverChildrenHeight()
+                .syncHandler(dynamicLinkedSyncHandler)
+                .setEnabledIf(w -> hasRunningRecipe.getBoolValue());
+    }
+
+    public static Optional<Widget<?>> createItemLineForOutput(Content itemOutput, GTRecipe recipe) {
+        int runs = recipe.getTotalRuns();
+        double maxDurationSec = (double) recipe.duration / 20.0;
+
+        boolean rounded = false;
+        ItemStack stack;
+        // number of items output by a non-ranged ingredient
+        int count = 0;
+        // number of items output, but stored as a double. Used for accurate items/second display.
+        double countD = 1;
+        // number of items output which is actually displayed. Can be either a number, or a range.
+        Component displaycount;
+        if (itemOutput.content() instanceof IntProviderIngredient provider) {
+            rounded = true;
+            stack = provider.getMaxSizeStack();
+            displaycount = Component.translatable("gui.gtceu.recipe_content.range",
+                    provider.getCountProvider().minInclusive(),
+                    provider.getCountProvider().maxInclusive());
+            if (itemOutput.chance() < itemOutput.maxChance()) {
+                countD = countD * runs * itemOutput.chance() / itemOutput.maxChance();
+            }
+            countD = countD * provider.getMidRoll();
+        } else {
+            var stacks = GTIngredients.stacks(ItemRecipeCapability.CAP.of(itemOutput.content()));
+            if (stacks.length == 0) return Optional.empty();
+            stack = stacks[0].copy();
+            count = stack.getCount();
+            countD *= count;
+            if (itemOutput.chance() < itemOutput.maxChance()) {
+                rounded = true;
+                countD = countD * runs * itemOutput.chance() / itemOutput.maxChance();
+            }
+            count = Math.max(1, (int) Math.round(countD));
+            stack.setCount(count);
+            displaycount = Component.literal(String.valueOf(count));
+        }
+        if (countD < maxDurationSec) {
+            String key = "gui.gtceu.machine.output_line." + (rounded ? "rounded" : "exact") + "_each";
+            return Optional.of(
+                    Flow.row()
+                            .coverChildrenHeight()
+                            .childPadding(2)
+                            .child(new ItemDrawable(stack).asWidget()
+                                    .size(16)
+                                    .tooltip(r -> r.addFromItem(stack)))
+                            .child(
+                                    Text.lang(
+                                            key, stack.getHoverName(), displaycount,
+                                            FormattingUtil.formatNumber2Places(maxDurationSec / countD))
+                                            .asWidget()));
+        } else {
+            String key = "gui.gtceu.machine.output_line." + (rounded ? "rounded" : "exact") + "_per_sec";
+            return Optional.of(
+                    Flow.row()
+                            .coverChildrenHeight()
+                            .childPadding(2)
+                            .child(new ItemDrawable(stack).asWidget()
+                                    .size(16)
+                                    .tooltip(r -> r.addFromItem(stack)))
+                            .child(
+                                    Text.lang(
+                                            key, stack.getHoverName(), displaycount,
+                                            FormattingUtil.formatNumber2Places(countD / maxDurationSec))
+                                            .asWidget()));
+        }
+    }
+
+    public static Optional<Widget<?>> createFluidLineForOutput(Content fluidOutput, GTRecipe recipe) {
+        int runs = recipe.getTotalRuns();
+
+        double maxDurationSec = (double) recipe.duration / 20.0;
+
+        boolean rounded = false;
+        FluidStack stack;
+        // amount of fluid output by a non-ranged ingredient
+        int amount = 0;
+        // amount of fluid output, but stored as a double. Used for accurate fluid/second display.
+        double amountD = 1;
+        // amount of fluid output which is actually displayed. Can be either a number, or a range.
+        Component displaycount;
+        if (fluidOutput.content() instanceof IntProviderFluidIngredient provider) {
+            rounded = true;
+            stack = provider.getMaxSizeStack();
+            displaycount = Component.translatable("gui.gtceu.recipe_content.range",
+                    provider.getCountProvider().minInclusive(),
+                    provider.getCountProvider().maxInclusive());
+            if (fluidOutput.chance() < fluidOutput.maxChance()) {
+                amountD = amountD * runs * fluidOutput.chance() / fluidOutput.maxChance();
+            }
+            amountD = amountD * provider.getMidRoll();
+        } else {
+            var stacks = GTIngredients.stacks(FluidRecipeCapability.CAP.of(fluidOutput.content()));
+            if (stacks.length == 0) return Optional.empty();
+            stack = stacks[0].copy();
+            amount = stack.getAmount();
+            amountD *= amount;
+            if (fluidOutput.chance() < fluidOutput.maxChance()) {
+                rounded = true;
+                amountD = amountD * runs * fluidOutput.chance() / fluidOutput.maxChance();
+            }
+            amount = Math.max(1, (int) Math.round(amountD));
+            stack.setAmount(amount);
+            displaycount = Component.literal(String.valueOf(amount));
+        }
+        if (amountD < maxDurationSec) {
+            String key = "gui.gtceu.machine.output_line." + (rounded ? "rounded" : "exact") + "_each";
+            return Optional.of(
+                    Flow.row()
+                            .coverChildrenHeight()
+                            .childPadding(2)
+                            .child(new FluidDrawable(stack).asWidget()
+                                    .size(16)
+                                    .tooltip(r -> r.add(stack.getHoverName())))
+                            .child(
+                                    Text.lang(
+                                            key, stack.getHoverName(), displaycount,
+                                            FormattingUtil.formatNumber2Places(maxDurationSec / amountD))
+                                            .asWidget()));
+        } else {
+            String key = "gui.gtceu.machine.output_line." + (rounded ? "rounded" : "exact") + "_per_sec";
+            return Optional.of(
+                    Flow.row()
+                            .coverChildrenHeight()
+                            .childPadding(2)
+                            .child(new FluidDrawable(stack).asWidget()
+                                    .size(16)
+                                    .tooltip(r -> r.add(stack.getHoverName())))
+                            .child(
+                                    Text.lang(key, stack.getHoverName(), displaycount,
+                                            FormattingUtil.formatNumber2Places(amountD / maxDurationSec))
+                                            .asWidget()));
+        }
+    }
+}

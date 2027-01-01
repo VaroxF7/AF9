@@ -1,5 +1,6 @@
 package brachy.modularui.drawable;
 
+import net.minecraft.client.gui.Font;
 import brachy.modularui.api.drawable.IRichTextBuilder;
 import brachy.modularui.drawable.text.TextRenderer;
 import brachy.modularui.screen.event.RichTooltipEvent;
@@ -32,8 +33,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -200,12 +199,15 @@ public class GuiDraw {
     }
 
     public static boolean isGuiAtlasSprite(Identifier location) {
+        if (!GUI_TEXTURE_ID_CONVERTER.matches(location)) return false;
         Identifier spriteId = GUI_TEXTURE_ID_CONVERTER.fileToId(location);
         TextureAtlasSprite sprite = GuiSpriteManager.getInstance().getSprite(spriteId);
         return !sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation());
     }
 
     private static ResolvedTexture resolveTexture(Identifier location, float u0, float v0, float u1, float v1) {
+        // textures made by code are not files of the GUI atlas
+        if (!GUI_TEXTURE_ID_CONVERTER.matches(location)) return new ResolvedTexture(location, u0, v0, u1, v1);
         Identifier spriteId = GUI_TEXTURE_ID_CONVERTER.fileToId(location);
         TextureAtlasSprite sprite = GuiSpriteManager.getInstance().getSprite(spriteId);
         if (!sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {
@@ -583,13 +585,22 @@ public class GuiDraw {
         });
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawBorder(GuiGraphicsExtractor graphics, float x, float y, float width, float height, int color,
                                   float border) {
         drawBorderLTRB(graphics, x, y, x + width, y + height, border, color, false);
     }
 
-    @OnlyIn(Dist.CLIENT)
+    /**
+     * Draws text at a position which is not necessarily a whole gui pixel.
+     */
+    public static void drawTextPrecise(GuiGraphicsExtractor graphics, Font font, FormattedCharSequence text,
+                                       float x, float y, int color, boolean shadow) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.text(font, text, 0, 0, color, shadow);
+        graphics.pose().popMatrix();
+    }
+
     public static void drawText(GuiGraphicsExtractor graphics, String text, float x, float y,
                                 float scale, int color, boolean shadow) {
         graphics.pose().pushMatrix();
@@ -599,13 +610,11 @@ public class GuiDraw {
         graphics.pose().popMatrix();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawText(GuiGraphicsExtractor graphics, Component text, float x, float y, float scale,
                                 int color, boolean shadow) {
         drawText(graphics, text.getVisualOrderText(), x, y, scale, color, shadow);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawText(GuiGraphicsExtractor graphics, FormattedCharSequence text, float x, float y, float scale,
                                 int color, boolean shadow) {
         graphics.pose().pushMatrix();

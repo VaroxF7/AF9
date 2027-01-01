@@ -1,5 +1,9 @@
 package brachy.modularui.screen;
 
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import brachy.modularui.utils.MouseButtons;
 import brachy.modularui.GuiErrorHandler;
 import brachy.modularui.ModularUI;
 import brachy.modularui.ModularUIConfig;
@@ -40,8 +44,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.HitResult;
@@ -52,19 +54,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.common.NeoForge;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
-import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
 
 import java.util.Collections;
 import java.util.List;
@@ -88,6 +85,11 @@ public class ClientScreenHandler {
     private static final ObjectArrayList<IMuiScreen> muiStack = new ObjectArrayList<>(8);
 
     private static boolean debugToggleActive = false;
+
+    // same as vanilla
+    private static final long DOUBLE_CLICK_TIME = 250;
+    private static int lastClickButton = -1;
+    private static long lastClickTime = 0L;
 
     // we need to know the actual gui and not some fake screen some other mod overwrites
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -115,9 +117,9 @@ public class ClientScreenHandler {
     // mouse scroll and mouse drag are needed. One case would may be draggable widgets.
     @SubscribeEvent
     public static void onScreenKeyPressedHigh(ScreenEvent.KeyPressed.Pre event) {
-        defaultContext.updateKey(event.getKeyCode(), event.getScanCode(), event.getModifiers(), true);
+        defaultContext.updateKey(event.getKey(), event.getKeycode(), event.getModifiers(), true);
         if (validateGui(event.getScreen())) {
-            currentScreen.getContext().updateKey(event.getKeyCode(), event.getScanCode(), event.getModifiers(), true);
+            currentScreen.getContext().updateKey(event.getKey(), event.getKeycode(), event.getModifiers(), true);
         }
         if (keyPressedEvent(event, InputPhase.EARLY)) {
             keyPressedEvent(event, InputPhase.LATE);
@@ -126,7 +128,7 @@ public class ClientScreenHandler {
 
     private static boolean keyPressedEvent(ScreenEvent.KeyPressed.Pre event, InputPhase phase) {
         if (handleKeyboardInput(currentScreen, event.getScreen(), true, phase,
-                event.getKeyCode(), event.getScanCode(), event.getModifiers())) {
+                event.getKey(), event.getKeycode(), event.getModifiers())) {
             event.setCanceled(true);
             return false;
         }
@@ -135,9 +137,9 @@ public class ClientScreenHandler {
 
     @SubscribeEvent
     public static void onScreenKeyReleasedHigh(ScreenEvent.KeyReleased.Pre event) {
-        defaultContext.updateKey(event.getKeyCode(), event.getScanCode(), event.getModifiers(), false);
+        defaultContext.updateKey(event.getKey(), event.getKeycode(), event.getModifiers(), false);
         if (validateGui(event.getScreen())) {
-            currentScreen.getContext().updateKey(event.getKeyCode(), event.getScanCode(), event.getModifiers(), true);
+            currentScreen.getContext().updateKey(event.getKey(), event.getKeycode(), event.getModifiers(), true);
         }
         // dont need late for release event
         keyReleasedEvent(event, InputPhase.EARLY);
@@ -145,10 +147,10 @@ public class ClientScreenHandler {
 
     private static boolean keyReleasedEvent(ScreenEvent.KeyReleased.Pre event, InputPhase phase) {
         if (validateGui(event.getScreen())) {
-            currentScreen.getContext().updateKey(event.getKeyCode(), event.getScanCode(), event.getModifiers(), false);
+            currentScreen.getContext().updateKey(event.getKey(), event.getKeycode(), event.getModifiers(), false);
         }
         if (handleKeyboardInput(currentScreen, event.getScreen(), false, phase,
-                event.getKeyCode(), event.getScanCode(), event.getModifiers())) {
+                event.getKey(), event.getKeycode(), event.getModifiers())) {
             event.setCanceled(true);
             return false;
         }
@@ -157,8 +159,9 @@ public class ClientScreenHandler {
 
     @SubscribeEvent
     public static void onScreenCharTyped(ScreenEvent.CharacterTyped.Pre event) {
-        char codePoint = event.getCodePoint();
-        int modifiers = event.getModifiers();
+        char codePoint = (char) event.getCodePoint();
+        // the event has no modifiers anymore, but the key which typed the char was pressed just before
+        int modifiers = defaultContext.getLastKeyModifiers();
         defaultContext.updateTypedChar(codePoint, modifiers);
         if (validateGui(event.getScreen())) currentScreen.getContext().updateTypedChar(codePoint, modifiers);
 
@@ -170,13 +173,10 @@ public class ClientScreenHandler {
 
     @SubscribeEvent
     public static void onScreenMousePressed(ScreenEvent.MouseButtonPressed.Pre event) {
-        int button = event.getButton();
+        int button = MouseButtons.fromVanilla(event.getButton());
         defaultContext.updateMouseButton(button, true);
         if (validateGui(event.getScreen())) currentScreen.getContext().updateMouseButton(button, true);
 
-        if (button == -1) {
-            return;
-        }
         if (currentScreen != null && currentScreen.handleDraggableInput(button, true) ||
                 doAction(currentScreen, ms -> ms.mousePressed(button))) {
             RecipeViewerHandler.getCurrent().setSearchFocused(false);
@@ -188,7 +188,7 @@ public class ClientScreenHandler {
     // MUI cancels the event and JEI never gets a chance to deliver the ghost ingredient.
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onScreenMouseReleased(ScreenEvent.MouseButtonReleased.Pre event) {
-        int button = event.getButton();
+        int button = MouseButtons.fromVanilla(event.getButton());
         defaultContext.updateMouseButton(button, false);
         if (validateGui(event.getScreen())) currentScreen.getContext().updateMouseButton(button, false);
 
@@ -214,16 +214,16 @@ public class ClientScreenHandler {
     @SubscribeEvent
     public static void onScreenMouseDragged(ScreenEvent.MouseDragged.Pre event) {
         if (doAction(currentScreen, ms -> ms.mouseDragged(
-                event.getMouseButton(), event.getDragX(), event.getDragY()))) {
+                MouseButtons.fromVanilla(event.getMouseButton()), event.getDragX(), event.getDragY()))) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onScreenRenderLow(ScreenEvent.Render.Pre event) {
-        int mx = event.getMouseX(), my = event.getMouseY();
-        float pt = event.getPartialTick();
         GuiGraphicsExtractor gc = event.getGuiGraphics();
+        int mx = gc.mouseX(), my = gc.mouseY();
+        float pt = gc.partialTicks();
         defaultContext.setGraphics(gc);
         defaultContext.updateState(mx, my, pt);
         defaultContext.reset();
@@ -237,7 +237,9 @@ public class ClientScreenHandler {
 
     @SubscribeEvent
     public static void onScreenRenderNormal(ScreenEvent.Render.Post event) {
-        OverlayStack.draw(event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick());
+        GuiGraphicsExtractor gc = event.getGuiGraphics();
+        gc.nextStratum();
+        OverlayStack.draw(gc, gc.mouseX(), gc.mouseY(), gc.partialTicks());
     }
 
     @SubscribeEvent
@@ -252,7 +254,6 @@ public class ClientScreenHandler {
 
     @SubscribeEvent
     public static void onRenderTickPre(RenderFrameEvent.Pre event) {
-        GL11.glEnable(GL11.GL_STENCIL_TEST);
         Stencil.reset();
     }
 
@@ -346,7 +347,7 @@ public class ClientScreenHandler {
     private static boolean keyTyped(Screen screen, int keyCode, int scanCode, int modifiers) {
         if (currentScreen == null) return false;
         // debug mode C + CTRL + SHIFT + ALT
-        if (keyCode == 'C' && Interactable.isControl(modifiers) && Interactable.isShift(modifiers) &&
+        if (keyCode == InputConstants.KEY_C && Interactable.isControl(modifiers) && Interactable.isShift(modifiers) &&
                 Interactable.isAlt(modifiers)) {
             if (!debugToggleActive) {
                 ModularUIConfig.DEBUG_UI.set(!ModularUIConfig.Dev.debugUI());
@@ -373,7 +374,7 @@ public class ClientScreenHandler {
         }
         if (!hasLevel) return false; // E only closes in world
         if (Minecraft.getInstance().options.keyInventory
-                .isActiveAndMatches(InputConstants.getKey(keyCode, scanCode)) &&
+                .isActiveAndMatches(new KeyEvent(keyCode, scanCode, modifiers, false)) &&
                 !RecipeViewerHandler.getCurrent().isSearchFocused()) {
             dropOrClosePanel();
             return true;
@@ -391,7 +392,7 @@ public class ClientScreenHandler {
 
     public static void dragSlot(int button, double dragX, double dragY) {
         ModularGuiContext ctx = currentScreen.getContext();
-        getMCScreen().mouseDragged(ctx.getMouseX(), ctx.getMouseY(), button, dragX, dragY);
+        getMCScreen().mouseDragged(mouseEvent(ctx, button), dragX, dragY);
     }
 
     public static void clickSlot(ModularScreen ms, Slot slot) {
@@ -405,7 +406,12 @@ public class ClientScreenHandler {
                 acc.setChildren(Collections.emptyList());
                 // set clicked slot to make sure the container clicks the desired slot
                 clickableScreen.modularui$setClickedSlot(slot);
-                screen.mouseClicked(ctx.getMouseX(), ctx.getMouseY(), ctx.getLastMouseButton());
+                int button = ctx.getLastMouseButton();
+                long now = Util.getMillis();
+                boolean doubleClick = button == lastClickButton && now - lastClickTime < DOUBLE_CLICK_TIME;
+                lastClickButton = button;
+                lastClickTime = now;
+                screen.mouseClicked(mouseEvent(ctx, button), doubleClick);
             } finally {
                 // undo modifications
                 clickableScreen.modularui$setClickedSlot(null);
@@ -417,8 +423,17 @@ public class ClientScreenHandler {
     public static void releaseSlot() {
         if (hasScreen() && getMCScreen() != null) {
             ModularGuiContext ctx = currentScreen.getContext();
-            getMCScreen().mouseReleased(ctx.getMouseX(), ctx.getMouseY(), ctx.getLastMouseButton());
+            getMCScreen().mouseReleased(mouseEvent(ctx, ctx.getLastMouseButton()));
         }
+    }
+
+    private static MouseButtonEvent mouseEvent(ModularGuiContext ctx, int button) {
+        int modifiers = 0;
+        if (Interactable.hasShiftDown()) modifiers |= InputConstants.MOD_SHIFT;
+        if (Interactable.hasControlDown()) modifiers |= InputConstants.MOD_CONTROL;
+        if (Interactable.hasAltDown()) modifiers |= InputConstants.MOD_ALT;
+        return new MouseButtonEvent(ctx.getMouseX(), ctx.getMouseY(),
+                new MouseButtonInfo(MouseButtons.toVanilla(button), modifiers));
     }
 
     public static boolean shouldDrawWorldBackground() {
@@ -436,121 +451,85 @@ public class ClientScreenHandler {
             guiGraphics.fillGradient(0, 0, screen.width, screen.height,
                     Color.withAlpha(color, (int) (startAlpha * alpha)),
                     Color.withAlpha(color, (int) (endAlpha * alpha)));
-            // noinspection removal,UnstableApiUsage
-            NeoForge.EVENT_BUS.post(new ScreenEvent.BackgroundRendered(screen, guiGraphics));
         }
     }
 
+    /**
+     * Replaces {@link Screen#extractRenderStateWithTooltipAndSubtitles(GuiGraphicsExtractor)}.
+     */
     public static void drawScreen(GuiGraphicsExtractor graphics, ModularScreen muiScreen, Screen mcScreen,
                                   int mouseX, int mouseY, float partialTicks) {
+        graphics.nextStratum();
         if (mcScreen instanceof AbstractContainerScreen<?> container) {
             drawContainer(graphics, muiScreen, container, mouseX, mouseY, partialTicks);
         } else {
             drawScreenInternal(graphics, muiScreen, mcScreen, mouseX, mouseY, partialTicks);
         }
+        graphics.extractDeferredElements();
     }
 
-    public static void drawScreenInternal(GuiGraphicsExtractor graphics, ModularScreen muiScreen, Screen mcScreen, int mouseX,
-                                          int mouseY, float partialTicks) {
+    private static void drawBackground(GuiGraphicsExtractor graphics, Screen mcScreen) {
+        mcScreen.extractBackground(graphics);
+        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Background(mcScreen, graphics));
+        graphics.nextStratum();
+    }
+
+    public static void drawScreenInternal(GuiGraphicsExtractor graphics, ModularScreen muiScreen, Screen mcScreen,
+                                          int mouseX, int mouseY, float partialTicks) {
         Stencil.reset();
         muiScreen.getContext().reset();
         muiScreen.getContext().getStencil().push(muiScreen.getScreenArea());
+        drawBackground(graphics, mcScreen);
         muiScreen.render(graphics, mouseX, mouseY, partialTicks);
-        RenderSystem.disableDepthTest();
         drawVanillaElements(graphics, mcScreen, mouseX, mouseY, partialTicks);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        Color.resetGlColor();
+        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground(mcScreen, graphics));
+        graphics.nextStratum();
         muiScreen.drawForeground(graphics);
-        RenderSystem.enableDepthTest();
-        Lighting.setupFor3DItems();
         muiScreen.getContext().getStencil().pop();
     }
 
-    public static void drawContainer(GuiGraphicsExtractor graphics, ModularScreen muiScreen, AbstractContainerScreen<?> mcScreen,
+    public static void drawContainer(GuiGraphicsExtractor graphics, ModularScreen muiScreen,
+                                     AbstractContainerScreen<?> mcScreen,
                                      int mouseX, int mouseY, float partialTicks) {
         AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) mcScreen;
+        IClickableContainerScreen slots = (IClickableContainerScreen) mcScreen;
 
         Stencil.reset();
         muiScreen.getContext().reset();
         muiScreen.getContext().getStencil().push(muiScreen.getScreenArea());
-        mcScreen.renderBackground(graphics, mouseX, mouseY, partialTicks);
-        int x = mcScreen.getLeftPos();
-        int y = mcScreen.getTopPos();
-
-        acc.invokeRenderBg(graphics, partialTicks, mouseX, mouseY);
+        drawBackground(graphics, mcScreen);
         muiScreen.render(graphics, mouseX, mouseY, partialTicks);
 
-        RenderSystem.disableDepthTest();
         // mainly for invtweaks compat
         drawVanillaElements(graphics, mcScreen, mouseX, mouseY, partialTicks);
-        acc.setHoveredSlot(null);
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        // acc.invokeRenderLabels(graphics, mouseX, mouseY);
+        Color.resetGlColor();
+        // acc.invokeExtractLabels(graphics);
 
-        acc.setHoveredSlot(null);
+        slots.modularui$setHoveredSlot(null);
         IWidget hovered = muiScreen.getContext().getTopHovered();
         if (hovered instanceof IVanillaSlot vanillaSlot && vanillaSlot.handleAsVanillaSlot()) {
-            acc.setHoveredSlot(vanillaSlot.getVanillaSlot());
+            slots.modularui$setHoveredSlot(vanillaSlot.getVanillaSlot());
         }
 
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0);
-        // noinspection UnstableApiUsage
-        NeoForge.EVENT_BUS.post(new ContainerScreenEvent.Render.Foreground(mcScreen, graphics, mouseX, mouseY));
+        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground(mcScreen, graphics));
 
-        AbstractContainerMenu menu = mcScreen.getMenu();
-        ItemStack draggingItem = acc.getDraggingItem().isEmpty() ? menu.getCarried() : acc.getDraggingItem();
-        if (!draggingItem.isEmpty()) {
-            int xOffset = 8;
-            int yOffset = acc.getDraggingItem().isEmpty() ? 8 : 16;
+        ItemStack carried = mcScreen.getMenu().getCarried();
+        if (!carried.isEmpty()) {
             String text = null;
-
-            if (!acc.getDraggingItem().isEmpty() && acc.getIsSplittingStack()) {
-                draggingItem = draggingItem.copyWithCount(Mth.ceil(draggingItem.getCount() / 2.0F));
-            } else if (acc.getIsQuickCrafting() && acc.getQuickCraftSlots().size() > 1) {
-                draggingItem = draggingItem.copyWithCount(acc.getQuickCraftingRemainder());
-                if (draggingItem.isEmpty()) {
-                    text = ChatFormatting.YELLOW + "0";
-                }
+            if (acc.getIsQuickCrafting() && acc.getQuickCraftSlots().size() > 1) {
+                int remainder = acc.getQuickCraftingRemainder();
+                if (remainder <= 0) text = ChatFormatting.YELLOW + "0";
+                carried = carried.copyWithCount(Math.max(1, remainder));
             }
-
-            drawFloatingItemStack(mcScreen, graphics, draggingItem, mouseX - x - xOffset, mouseY - y - yOffset, text);
-        }
-        graphics.pose().popPose();
-
-        if (!acc.getSnapbackItem().isEmpty()) {
-            float delta = (float) (Util.getMillis() - acc.getSnapbackTime()) / 100.0F;
-
-            if (delta >= 1.0F) {
-                delta = 1.0F;
-                acc.setSnapbackItem(ItemStack.EMPTY);
-            }
-
-            int snapBackOffsetX = acc.getSnapbackEnd().x - acc.getSnapbackStartX();
-            int snapBackOffsetY = acc.getSnapbackEnd().y - acc.getSnapbackStartY();
-            int snapBackX = acc.getSnapbackStartX() + (int) ((float) snapBackOffsetX * delta);
-            int snapBackY = acc.getSnapbackStartY() + (int) ((float) snapBackOffsetY * delta);
-            drawFloatingItemStack(mcScreen, graphics, acc.getSnapbackItem(), snapBackX, snapBackY, null);
+            graphics.nextStratum();
+            graphics.item(carried, mouseX - 8, mouseY - 8);
+            graphics.itemDecorations(((ScreenAccessor) mcScreen).getFont(), carried, mouseX - 8, mouseY - 8, text);
         }
 
+        graphics.nextStratum();
         muiScreen.drawForeground(graphics);
-
-        RenderSystem.enableDepthTest();
-        Lighting.setupFor3DItems();
         muiScreen.getContext().getStencil().pop();
-    }
-
-    private static void drawFloatingItemStack(AbstractContainerScreen<?> mcScreen, GuiGraphicsExtractor graphics,
-                                              ItemStack stack, int x, int y, String altText) {
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, 232.0F);
-
-        var font = IClientItemExtensions.of(stack).getFont(stack, IClientItemExtensions.FontContext.ITEM_COUNT);
-        if (font == null) font = ((ScreenAccessor) mcScreen).getFont();
-        graphics.renderItem(stack, x, y);
-        graphics.renderItemDecorations(font, stack,
-                x, y - (((AbstractContainerScreenAccessor) mcScreen).getDraggingItem().isEmpty() ? 0 : 8), altText);
-        graphics.pose().popPose();
     }
 
     @ApiStatus.Internal
@@ -564,7 +543,7 @@ public class ClientScreenHandler {
                                            float partialTicks, Predicate<Renderable> filter) {
         for (Renderable renderable : mcScreen.renderables) {
             if (filter.test(renderable)) {
-                renderable.render(graphics, mouseX, mouseY, partialTicks);
+                renderable.extractRenderState(graphics);
             }
         }
     }
@@ -581,11 +560,7 @@ public class ClientScreenHandler {
                 muiScreen = fallback;
             }
         }
-        RenderSystem.disableDepthTest();
-        RenderSystem.enableBlend();
-
         ModularGuiContext context = muiScreen.getContext();
-        Matrix4f pose = graphics.pose().last().pose();
 
         int mouseX = context.getAbsMouseX(), mouseY = context.getAbsMouseY();
         int screenH = muiScreen.getScreenArea().height;
@@ -627,7 +602,7 @@ public class ClientScreenHandler {
 
             IWidget hovered = locatedHovered.getElement();
             locatedHovered.applyMatrix(context);
-            graphics.pose().pushPose();
+            graphics.pose().pushMatrix();
             context.applyTo(graphics.pose());
 
             Area area = hovered.getArea();
@@ -640,7 +615,7 @@ public class ClientScreenHandler {
                 GuiDraw.drawBorderOutsideXYWH(graphics, -area.rx, -area.ry, parent.getArea().width,
                         parent.getArea().height, scale, Color.withAlpha(outlineColor, 0.3f));
             }
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
             locatedHovered.unapplyMatrix(context);
             if (showHovered) {
                 if (ModularUIConfig.Dev.showWidgetTheme()) {
@@ -747,7 +722,7 @@ public class ClientScreenHandler {
         }
         // dot at mouse pos
         GuiDraw.drawRect(graphics, mouseX, mouseY, 1, 1, ModularUIConfig.Dev.cursorColor());
-        graphics.setColor(1f, 1f, 1f, 1f);
+        Color.resetGlColor();
     }
 
     private static void drawSegmentLine(GuiGraphicsExtractor graphics, int y, float scale, int color) {

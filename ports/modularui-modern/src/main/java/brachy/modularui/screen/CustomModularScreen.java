@@ -2,8 +2,6 @@ package brachy.modularui.screen;
 
 import brachy.modularui.screen.viewport.ModularGuiContext;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -11,7 +9,6 @@ import org.jetbrains.annotations.NotNull;
 /**
  * A {@link ModularScreen} which creates its panel via an overridable function for convenience.
  */
-@OnlyIn(Dist.CLIENT)
 public abstract class CustomModularScreen extends ModularScreen {
 
     /**

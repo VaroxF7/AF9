@@ -1,5 +1,9 @@
 package brachy.modularui.drawable.text;
 
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.JavaOps;
+import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.util.CompilableString;
 import brachy.modularui.api.drawable.Text;
 import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
@@ -78,15 +82,24 @@ public class ModularComponent extends MutableComponent implements Text {
 
     public static ModularComponent nbt(String nbtPathPattern, boolean interpreting, Optional<Component> separator,
                                        DataSource dataSource) {
-        return ModularComponent.create(new NbtContents(nbtPathPattern, interpreting, separator, dataSource));
+        return ModularComponent.create(new NbtContents(
+                compile(NbtContents.NBT_PATH_CODEC, nbtPathPattern), interpreting, false, separator, dataSource));
     }
 
     public static ModularComponent score(String name, String objective) {
-        return ModularComponent.create(new ScoreContents(name, objective));
+        return ModularComponent.create(new ScoreContents(
+                EntitySelector.COMPILABLE_CODEC.parse(JavaOps.INSTANCE, name).result()
+                        .<Either<CompilableString<EntitySelector>, String>>map(Either::left)
+                        .orElseGet(() -> Either.right(name)),
+                objective));
     }
 
     public static ModularComponent selector(String pattern, Optional<Component> separator) {
-        return ModularComponent.create(new SelectorContents(pattern, separator));
+        return ModularComponent.create(new SelectorContents(compile(EntitySelector.COMPILABLE_CODEC, pattern), separator));
+    }
+
+    private static <T> CompilableString<T> compile(Codec<CompilableString<T>> codec, String source) {
+        return codec.parse(JavaOps.INSTANCE, source).getOrThrow(IllegalArgumentException::new);
     }
 
     public static ModularComponent create(@NotNull ComponentContents contents) {

@@ -31,7 +31,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
@@ -84,7 +83,6 @@ public class TestHandler {
         return allItems.get(random.nextInt(allItems.size())).copy();
     }
 
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
     public static void onItemUse(PlayerInteractEvent.RightClickItem event) {
         if (event.getEntity().level().isClientSide() && ModularUI.isDev()) {
@@ -95,7 +93,6 @@ public class TestHandler {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
     public static void onRichTooltip(RichTooltipEvent.Gather.Post event) {
         if (enabledRichTooltipEventTest && ModularUI.isDev()) {
@@ -114,7 +111,6 @@ public class TestHandler {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
     public static void onVanillaTooltip(RenderTooltipEvent.GatherComponents event) {
         if (enabledRichTooltipEventTest && event.getItemStack().getItem() == Items.DIAMOND) {
@@ -123,14 +119,12 @@ public class TestHandler {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void onPreInit() {
         if (ModularUI.isDev()) {
             IThemeApi.get().registerTheme(testTheme);
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
     public static void onOpenScreen(OpenScreenEvent event) {
         if (ModularUIConfig.enableTestOverlays()) {
@@ -145,7 +139,6 @@ public class TestHandler {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     @SubscribeEvent
     public static void onBuildPanel(BuildPanelEvent.MainPanel event) {
         if (event.matches(ModularUI.MOD_ID, "test_tile")) {
@@ -181,7 +174,6 @@ public class TestHandler {
      * }
      */
 
-    @OnlyIn(Dist.CLIENT)
     private static ModularScreen getContainerOverlayTest(AbstractContainerScreen<?> gui) {
         return new CustomModularScreen(ModularUI.MOD_ID) {
 

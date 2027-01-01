@@ -38,6 +38,10 @@ public class ModularCraftingSlot extends ModularSlot {
     private int amountCrafted;
     private final Consumer<Slot> slotChangeListener = this::updateCraftResult;
 
+    public <H extends ResourceHandler<ItemResource> & IndexModifier<ItemResource>> ModularCraftingSlot(H outputInventory, int index) {
+        this(outputInventory, outputInventory, index);
+    }
+
     public ModularCraftingSlot(ItemStacksResourceHandler outputInventory, int index) {
         this(outputInventory, outputInventory::set, index);
     }

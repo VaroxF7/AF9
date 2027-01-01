@@ -14,8 +14,6 @@ import brachy.modularui.utils.serialization.codec.CodecUtil;
 import brachy.modularui.widget.Widget;
 import brachy.modularui.widget.sizer.Area;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
@@ -104,7 +102,6 @@ public interface IDrawable {
      * @param height      draw height
      * @param widgetTheme current theme
      */
-    @OnlyIn(Dist.CLIENT)
     void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme);
 
     /**
@@ -116,7 +113,6 @@ public interface IDrawable {
      * @param height      draw height
      * @param widgetTheme current theme
      */
-    @OnlyIn(Dist.CLIENT)
     default void drawAtZero(GuiContext context, int width, int height, WidgetTheme widgetTheme) {
         draw(context, 0, 0, width, height, widgetTheme);
     }
@@ -128,7 +124,6 @@ public interface IDrawable {
      * @param area        draw area
      * @param widgetTheme current theme
      */
-    @OnlyIn(Dist.CLIENT)
     default void draw(GuiContext context, Area area, WidgetTheme widgetTheme) {
         draw(context, area.x, area.y, area.width,
                 area.height, widgetTheme);
@@ -141,7 +136,6 @@ public interface IDrawable {
      * @param area        draw area
      * @param widgetTheme current theme
      */
-    @OnlyIn(Dist.CLIENT)
     default void drawPadded(GuiContext context, Area area, WidgetTheme widgetTheme) {
         draw(context, area.x + area.getPadding().left(), area.y + area.getPadding().top(),
                 area.paddedWidth(), area.paddedHeight(), widgetTheme);
@@ -155,7 +149,6 @@ public interface IDrawable {
      * @param area        draw area
      * @param widgetTheme current theme
      */
-    @OnlyIn(Dist.CLIENT)
     default void drawAtZero(GuiContext context, Area area, WidgetTheme widgetTheme) {
         draw(context, 0, 0, area.width, area.height, widgetTheme);
     }
@@ -169,7 +162,6 @@ public interface IDrawable {
      * @param area        draw area
      * @param widgetTheme current theme
      */
-    @OnlyIn(Dist.CLIENT)
     default void drawAtZeroPadded(GuiContext context, Area area, WidgetTheme widgetTheme) {
         draw(context, area.getPadding().left(), area.getPadding().top(), area.paddedWidth(), area.paddedHeight(),
                 widgetTheme);
@@ -247,7 +239,6 @@ public interface IDrawable {
             this.drawable = drawable;
         }
 
-        @OnlyIn(Dist.CLIENT)
         @Override
         public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
             this.drawable.drawAtZero(context, getArea(), getActiveWidgetTheme(widgetTheme, isHovering()));

@@ -6,8 +6,6 @@ import brachy.modularui.screen.ModularScreen;
 import brachy.modularui.screen.UISettings;
 import brachy.modularui.value.sync.PanelSyncManager;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * An interface to implement on {@link net.minecraft.world.level.block.entity.BlockEntity} or
@@ -22,7 +20,6 @@ public interface IUIHolder<T extends GuiData> {
      * @param mainPanel the panel created in {@link #buildUI(GuiData, PanelSyncManager, UISettings)}
      * @return a modular screen instance with the given panel
      */
-    @OnlyIn(Dist.CLIENT)
     ModularScreen createScreen(T data, ModularPanel<?> mainPanel);
 
     /**

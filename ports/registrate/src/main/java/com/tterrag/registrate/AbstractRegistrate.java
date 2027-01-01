@@ -11,6 +11,7 @@ import com.tterrag.registrate.builders.MenuBuilder.ScreenFactory;
 import com.tterrag.registrate.providers.*;
 import com.tterrag.registrate.util.DebugMarkers;
 import com.tterrag.registrate.util.OneTimeEventReceiver;
+import com.tterrag.registrate.util.RegistrateDistExecutor;
 import com.tterrag.registrate.util.entry.ItemEntry;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 import com.tterrag.registrate.util.nullness.*;
@@ -200,6 +201,8 @@ public abstract class AbstractRegistrate<S extends AbstractRegistrate<S>> {
             OneTimeEventReceiver.unregister(this, onRegister, RegisterEvent.class);
             OneTimeEventReceiver.unregister(this, onRegisterLate, RegisterEvent.class);
         });
+
+        RegistrateDistExecutor.unsafeRunWhenOn(net.neoforged.api.distmarker.Dist.CLIENT, () -> () -> com.tterrag.registrate.client.ItemModelHandlers.registerTypes(bus));
 
         if (doDatagen.get()) {
             OneTimeEventReceiver.addModListener(this, GatherDataEvent.Client.class, this::onData);

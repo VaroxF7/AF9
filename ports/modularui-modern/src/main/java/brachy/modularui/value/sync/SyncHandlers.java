@@ -37,6 +37,10 @@ public class SyncHandlers {
         return new StringSyncValue(getter, setter);
     }
 
+    public static <H extends ResourceHandler<ItemResource> & IndexModifier<ItemResource>> ModularSlot itemSlot(H inventory, int index) {
+        return new ModularSlot(inventory, index);
+    }
+
     public static ModularSlot itemSlot(ItemStacksResourceHandler inventory, int index) {
         return new ModularSlot(inventory, index);
     }

@@ -26,7 +26,7 @@ public abstract class RecipeLayoutMixin<R> implements IRecipeLayoutDrawable<R> {
 
     @WrapOperation(method = "drawOverlays",
                    at = @At(value = "INVOKE",
-                            target = "Lmezz/jei/library/gui/recipes/RecipeLayout;getSlotUnderMouse(DD)Ljava/util/Optional;"))
+                            target = "Lmezz/jei/library/gui/recipes/RecipeLayout;getSlotUnderMouseInRecipe(DD)Ljava/util/Optional;"))
     private Optional<RecipeSlotUnderMouse> modularui$disableIngredientTooltipRender(RecipeLayout<R> self, double mouseX,
                                                                                     double mouseY,
                                                                                     Operation<Optional<RecipeSlotUnderMouse>> original) {

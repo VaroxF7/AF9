@@ -1,0 +1,16 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "gtceu:metal",
+        "dyeable": {}
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "gtceu:metal",
+        "dyeable": {}
+      }
+    ]
+  }
+}

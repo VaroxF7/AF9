@@ -7,8 +7,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -54,7 +52,6 @@ public class SimpleUIFactory extends AbstractUIFactory<GuiData> {
         GuiManager.open(this, new GuiData(player), player);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void openClient() {
         GuiManager.openFromClient(this, new GuiData(MCHelper.getPlayer()));
     }

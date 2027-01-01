@@ -71,6 +71,13 @@ public class ModularSlot extends ResourceHandlerSlot {
     }
 
     /**
+     * Creates a ModularSlot backed by a {@link ResourceHandler} whose contents can also be set directly.
+     */
+    public <H extends ResourceHandler<ItemResource> & IndexModifier<ItemResource>> ModularSlot(H itemHandler, int index) {
+        this(itemHandler, itemHandler, index);
+    }
+
+    /**
      * Creates a ModularSlot backed by a {@link ResourceHandler} and {@link IndexModifier}.
      */
     public ModularSlot(ResourceHandler<ItemResource> itemHandler, IndexModifier<ItemResource> slotModifier, int index) {

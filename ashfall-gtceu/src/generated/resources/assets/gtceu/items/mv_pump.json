@@ -1,0 +1,48 @@
+{
+  "model": {
+    "type": "gtceu:model",
+    "model": "gtceu:item/mv_pump",
+    "tints": [
+      {
+        "type": "registrate:item_color",
+        "layer": 0
+      },
+      {
+        "type": "registrate:item_color",
+        "layer": 1
+      },
+      {
+        "type": "registrate:item_color",
+        "layer": 2
+      },
+      {
+        "type": "registrate:item_color",
+        "layer": 3
+      },
+      {
+        "type": "registrate:item_color",
+        "layer": 4
+      },
+      {
+        "type": "registrate:item_color",
+        "layer": 5
+      },
+      {
+        "type": "registrate:item_color",
+        "layer": 6
+      },
+      {
+        "type": "registrate:item_color",
+        "layer": 7
+      },
+      {
+        "type": "registrate:item_color",
+        "layer": 8
+      },
+      {
+        "type": "registrate:item_color",
+        "layer": 9
+      }
+    ]
+  }
+}

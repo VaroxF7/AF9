@@ -1,0 +1,104 @@
+{
+  "variants": {
+    "facing=east,upwards_facing=down": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 180,
+      "y": 270
+    },
+    "facing=east,upwards_facing=east": {
+      "model": "gtceu:block/machine/high_performance_computation_array"
+    },
+    "facing=east,upwards_facing=north": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 270,
+      "y": 180,
+      "z": 90
+    },
+    "facing=east,upwards_facing=south": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 270,
+      "z": 90
+    },
+    "facing=east,upwards_facing=up": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "y": 90
+    },
+    "facing=east,upwards_facing=west": {
+      "model": "gtceu:block/machine/high_performance_computation_array"
+    },
+    "facing=north,upwards_facing=down": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,upwards_facing=east": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "z": 90
+    },
+    "facing=north,upwards_facing=north": {
+      "model": "gtceu:block/machine/high_performance_computation_array"
+    },
+    "facing=north,upwards_facing=south": {
+      "model": "gtceu:block/machine/high_performance_computation_array"
+    },
+    "facing=north,upwards_facing=up": {
+      "model": "gtceu:block/machine/high_performance_computation_array"
+    },
+    "facing=north,upwards_facing=west": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 180,
+      "y": 180,
+      "z": 90
+    },
+    "facing=south,upwards_facing=down": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 180
+    },
+    "facing=south,upwards_facing=east": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "y": 180,
+      "z": 90
+    },
+    "facing=south,upwards_facing=north": {
+      "model": "gtceu:block/machine/high_performance_computation_array"
+    },
+    "facing=south,upwards_facing=south": {
+      "model": "gtceu:block/machine/high_performance_computation_array"
+    },
+    "facing=south,upwards_facing=up": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "y": 180
+    },
+    "facing=south,upwards_facing=west": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 180,
+      "z": 90
+    },
+    "facing=west,upwards_facing=down": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 180,
+      "y": 90
+    },
+    "facing=west,upwards_facing=east": {
+      "model": "gtceu:block/machine/high_performance_computation_array"
+    },
+    "facing=west,upwards_facing=north": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 90,
+      "z": 90
+    },
+    "facing=west,upwards_facing=south": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "x": 90,
+      "y": 180,
+      "z": 90
+    },
+    "facing=west,upwards_facing=up": {
+      "model": "gtceu:block/machine/high_performance_computation_array",
+      "y": 270
+    },
+    "facing=west,upwards_facing=west": {
+      "model": "gtceu:block/machine/high_performance_computation_array"
+    }
+  }
+}

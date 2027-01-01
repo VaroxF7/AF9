@@ -1,0 +1,41 @@
+package com.gregtechceu.gtceu.api.item;
+
+import com.gregtechceu.gtceu.api.block.MaterialPipeBlock;
+
+import com.tterrag.registrate.client.ItemColor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+import org.jetbrains.annotations.NotNull;
+
+public class MaterialPipeBlockItem extends PipeBlockItem {
+
+    public MaterialPipeBlockItem(MaterialPipeBlock block, Properties properties) {
+        super(block, properties);
+    }
+
+    @Override
+    @NotNull
+    public MaterialPipeBlock getBlock() {
+        return (MaterialPipeBlock) super.getBlock();
+    }
+
+    public static ItemColor tintColor() {
+        return (itemStack, index) -> {
+            if (itemStack.getItem() instanceof MaterialPipeBlockItem materialBlockItem) {
+                return materialBlockItem.getBlock().tinted(materialBlockItem.getBlock().defaultBlockState(), null, null,
+                        index);
+            }
+            return -1;
+        };
+    }
+
+    public Component getDescription() {
+        return this.getBlock().getName();
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        return getDescription();
+    }
+}

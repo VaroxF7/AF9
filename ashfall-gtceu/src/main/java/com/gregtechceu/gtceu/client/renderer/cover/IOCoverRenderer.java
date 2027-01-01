@@ -1,0 +1,84 @@
+package com.gregtechceu.gtceu.client.renderer.cover;
+
+import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.capability.recipe.IO;
+import com.gregtechceu.gtceu.api.cover.CoverBehavior;
+import com.gregtechceu.gtceu.api.cover.IIOCover;
+import com.gregtechceu.gtceu.client.model.FaceLayer;
+import com.gregtechceu.gtceu.client.model.quad.StaticFaceBakery;
+import com.gregtechceu.gtceu.client.util.ModelEventHelper;
+import com.gregtechceu.gtceu.core.util.extensions.BakedQuadExt;
+
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.neoforged.neoforge.model.data.ModelData;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+public class IOCoverRenderer implements ICoverRenderer {
+
+    public static final IOCoverRenderer PUMP_LIKE_COVER_RENDERER = new IOCoverRenderer(
+            GTCEu.id("block/cover/pump"),
+            GTCEu.id("block/cover/pump_inverted"),
+            null, null);
+
+    protected TextureAtlasSprite overlaySprite = null;
+    protected TextureAtlasSprite invertedOverlaySprite = null;
+    protected TextureAtlasSprite emissiveOverlaySprite = null;
+    protected TextureAtlasSprite invertedEmissiveOverlaySprite = null;
+
+    public IOCoverRenderer(@Nullable Identifier overlay,
+                           @Nullable Identifier invertedOverlay,
+                           @Nullable Identifier emissiveOverlay,
+                           @Nullable Identifier invertedEmissiveOverlay) {
+        ModelEventHelper.registerAtlasStitchedEventListener(TextureAtlas.LOCATION_BLOCKS, atlas -> {
+
+            if (overlay != null) {
+                overlaySprite = atlas.getSprite(overlay);
+            }
+            if (invertedOverlay != null) {
+                invertedOverlaySprite = atlas.getSprite(invertedOverlay);
+            }
+            if (emissiveOverlay != null) {
+                emissiveOverlaySprite = atlas.getSprite(emissiveOverlay);
+            }
+            if (invertedEmissiveOverlay != null) {
+                invertedEmissiveOverlaySprite = atlas.getSprite(invertedEmissiveOverlay);
+            }
+        });
+    }
+
+    @Override
+    public void renderCover(List<BakedQuad> quads, @Nullable Direction side, RandomSource rand,
+                            CoverBehavior coverBehavior, BlockPos pos, BlockAndTintGetter level,
+                            ModelData modelData) {
+        if ((side == null || side == coverBehavior.attachedSide) && coverBehavior instanceof IIOCover ioCover) {
+            boolean isInverted = ioCover.getIo() != IO.OUT;
+
+            if (isInverted && invertedOverlaySprite != null) {
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
+                        invertedOverlaySprite), FaceLayer.COVER));
+            } else if (overlaySprite != null) {
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
+                        overlaySprite), FaceLayer.COVER));
+            }
+            if (isInverted && invertedEmissiveOverlaySprite != null) {
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
+                        invertedEmissiveOverlaySprite, BlockModelRotation.IDENTITY, -1, 15, true, false), FaceLayer.COVER_EMISSIVE));
+            } else if (emissiveOverlaySprite != null) {
+                quads.add(BakedQuadExt.setFaceLayer(StaticFaceBakery.bakeFace(StaticFaceBakery.COVER_OVERLAY, coverBehavior.attachedSide,
+                        emissiveOverlaySprite, BlockModelRotation.IDENTITY, -1, 15, true, false), FaceLayer.COVER_EMISSIVE));
+            }
+        }
+    }
+}

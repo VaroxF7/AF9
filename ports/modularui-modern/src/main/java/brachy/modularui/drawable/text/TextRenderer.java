@@ -13,8 +13,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -278,12 +276,10 @@ public class TextRenderer {
         return getFont().lineHeight * this.scale;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static Font getFont() {
         return Minecraft.getInstance().font;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static StringSplitter.WidthProvider getWidthProvider() {
         return ((StringSplitterAccessor) getFont().getSplitter()).getWidthProvider();
     }

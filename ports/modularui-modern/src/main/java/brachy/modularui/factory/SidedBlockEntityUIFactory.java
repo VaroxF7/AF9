@@ -10,8 +10,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -43,7 +41,6 @@ public class SidedBlockEntityUIFactory extends AbstractUIFactory<SidedPosGuiData
         GuiManager.open(this, data, (ServerPlayer) player);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public <T extends BlockEntity & IUIHolder<SidedPosGuiData>> void openClient(T blockEntity, Direction facing) {
         Objects.requireNonNull(facing);
         BlockEntityUIFactory.verifyBlockEntity(MCHelper.getPlayer(), blockEntity);
@@ -52,7 +49,6 @@ public class SidedBlockEntityUIFactory extends AbstractUIFactory<SidedPosGuiData
         GuiManager.openFromClient(this, data);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void openClient(BlockPos pos, Direction facing) {
         Objects.requireNonNull(pos);
         Objects.requireNonNull(facing);

@@ -12,8 +12,6 @@ import brachy.modularui.widget.sizer.Area;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -142,12 +140,10 @@ public class GuiContext extends GuiViewportStack {
         this.currentDrawingZ = z;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public Minecraft getMC() {
         return Minecraft.getInstance();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public Font getFont() {
         if (overrideFont != null) {
             return overrideFont;
@@ -157,7 +153,6 @@ public class GuiContext extends GuiViewportStack {
     }
 
     @ApiStatus.Internal
-    @OnlyIn(Dist.CLIENT)
     public void setOverrideFont(@Nullable Font overrideFont) {
         this.overrideFont = overrideFont;
     }

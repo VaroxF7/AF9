@@ -1,0 +1,25 @@
+{
+  "parent": "block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "gtceu:block/material_sets/emerald/block"
+  },
+  "children": {
+    "base": {
+      "parent": "gtceu:block/cube/tinted/all_0",
+      "textures": {
+        "all": "gtceu:block/material_sets/emerald/block"
+      }
+    },
+    "secondary": {
+      "parent": "gtceu:block/cube/tinted/all",
+      "textures": {
+        "all": "gtceu:block/material_sets/emerald/block_secondary"
+      }
+    }
+  },
+  "item_render_order": [
+    "base",
+    "secondary"
+  ]
+}

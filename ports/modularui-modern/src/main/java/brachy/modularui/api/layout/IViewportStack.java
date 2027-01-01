@@ -1,5 +1,6 @@
 package brachy.modularui.api.layout;
 
+import org.joml.Matrix3x2fStack;
 import brachy.modularui.screen.viewport.TransformationMatrix;
 import brachy.modularui.widget.sizer.Area;
 
@@ -208,6 +209,13 @@ public interface IViewportStack {
      * Applies the current matrix transformations the current OpenGL matrix.
      */
     void applyTo(PoseStack poseStack);
+
+    /**
+     * Applies the current transformation to a flat gui pose.
+     *
+     * @param poseStack stack to modify
+     */
+    void applyTo(Matrix3x2fStack poseStack);
 
     /**
      * @return the top matrix or null if stack is empty

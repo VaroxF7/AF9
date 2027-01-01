@@ -7,8 +7,6 @@ import brachy.modularui.utils.Alignment;
 import brachy.modularui.widget.sizer.Box;
 
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
@@ -31,7 +29,6 @@ public class TextIcon implements IIcon {
         this.alignment = alignment;
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {
         TextRenderer.SHARED.setPos(x, y);

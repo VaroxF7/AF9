@@ -1,0 +1,46 @@
+package com.gregtechceu.gtceu.common.item.armor;
+
+import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.item.armor.IArmorLogic;
+
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+public class HazmatSuit implements IArmorLogic {
+
+    private final ArmorType type;
+    private final String armorTexture;
+
+    public HazmatSuit(ArmorType type, String armorTexture) {
+        this.type = type;
+        this.armorTexture = armorTexture;
+    }
+
+    @Override
+    public ArmorType getArmorType() {
+        return this.type;
+    }
+
+    @Override
+    public int getArmorDisplay(Player player, @NotNull ItemStack armor, EquipmentSlot slot) {
+        return 0;
+    }
+
+    @Override
+    public @Nullable Identifier getArmorTexture(ItemStack stack, EquipmentSlot slot) {
+        return slot != EquipmentSlot.LEGS ?
+                GTCEu.id(String.format("textures/armor/%s_1.png", armorTexture)) :
+                GTCEu.id(String.format("textures/armor/%s_2.png", armorTexture));
+    }
+
+    @Override
+    public boolean isPPE(ItemStack stack) {
+        return true;
+    }
+}

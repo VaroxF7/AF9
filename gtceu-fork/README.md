@@ -14,15 +14,10 @@ GTCEu release), `-Paf9RequireFork` fails the build where the fork is missing.
 
 ## What the patches change
 
-* `0001` Layered (staged) recipes: the recipe support AF9's staged assembly is built on.
+The numbers `0001`, `0003` and `0040` (layered recipes and the KubeJS recipe fix) are gone: AF9 Core has its own staged recipes
+(`com.af9.core.staged`), and the pack's recipes are Java since 0.1.267.
+
 * `0002` The fork's own version, so no cache takes it for upstream's release.
-* `0003` KubeJS recipes, a bad recipe fails alone. GT 7.5 throws from the recipe builders on an unknown or empty item / fluid,
-  and KubeJS (2001.6.5-build.16) posts its recipe event without an exception handler: the first throw ended the event and every
-  recipe script after it added nothing. The base pack's scripts were written for GT 7.2, which let such a recipe fail on its own,
-  and name ids the game does not have (`gtceu:max_energy_input_hatch`, `minecraft:nether_quartz`): one of them took every recipe
-  of the scripts behind it along, AF9's too. With the patch the builder reports the id (`Invalid or empty ... item (recipe ID:
-  ...)` in `logs/kubejs/server.log`, with script and line) and the recipe fails when it is built, as one of KubeJS's "failed
-  recipes"; any other error in a recipe script ends that script only (`Error in recipe script ...`).
 * `0004`-`0008` Hidden machines, auxiliary power (energy hatch modes, Power Management tab), Assembly Line laser hatch.
 * `0009` Fusion reactors: no start buffer or heat (its standby power was replaced by the field of `0015`).
 * `0015` Fusion reactors: a magnetic field instead of standby power ([docs/fusion-power.md](../docs/fusion-power.md)); its 19 / 23 / 27 block rings were replaced by `0016`.
@@ -59,6 +54,5 @@ GTCEu release), `-Paf9RequireFork` fails the build where the fork is missing.
 Export the patches of an existing fork checkout with `git format-patch v.7.2.0-1.20.1..HEAD -o gtceu-fork/patches/`.
 * `0032` Cleanroom: a door opening or closing no longer checks the whole structure again (`IMultiController.isStructureAffectedBy`), the pattern is kept until the size or facing changes, and the hazard zone check runs once a second instead of every tick.
 * `0034` Auxiliary fluid hatches: fluid input hatches have the Primary / Auxiliary modes of the energy hatches (`IAuxiliaryFluidPart`, screwdriver); an Auxiliary hatch feeds no recipe, the machine draws on its fluid (AF9's Air Conditioning Hatches take their refrigerant from it, [docs/refrigerants.md](../docs/refrigerants.md)).
-* `0040` Layered recipes: the leftover-input check removed entries from a map while streaming its keys (skipped entries wrongly failed a layer with "layered inputs"), now `removeIf`; the layer index is guarded where a step is read.
 * `0041` Auxiliary power: `drawAuxiliary` collects the auxiliary parts once per draw instead of twice (it runs every tick of a running machine).
 * `0042` Fluid buckets: the vaporize check no longer fails with a null pointer for a material without a fluid property.

@@ -14,6 +14,7 @@ import net.neoforged.neoforge.common.SoundAction;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.transfer.IndexModifier;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
 import net.neoforged.neoforge.transfer.StacksResourceHandler;
@@ -90,6 +91,8 @@ public class FluidSlotSyncHandler extends ValueSyncHandler<RegistryFriendlyByteB
             if (this.fluidTank instanceof StacksResourceHandler<?, ?> stacksHandler) {
                 ((StacksResourceHandler<FluidStack, FluidResource>) stacksHandler).set(0, FluidResource.of(value),
                         value.getAmount());
+            } else if (this.fluidTank instanceof IndexModifier<?> modifier) {
+                ((IndexModifier<FluidResource>) modifier).set(0, FluidResource.of(value), value.getAmount());
             } else {
                 try (var tx = Transaction.openRoot()) {
                     FluidResource existing = this.fluidTank.getResource(0);

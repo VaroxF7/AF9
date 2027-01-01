@@ -1,19 +1,18 @@
 package brachy.modularui.network;
 
 import brachy.modularui.api.IMuiScreen;
+import brachy.modularui.api.MCHelper;
 import brachy.modularui.network.packets.SyncHandlerPacket;
 import brachy.modularui.utils.NetworkUtils;
 import brachy.modularui.value.sync.ModularSyncManager;
 import brachy.modularui.value.sync.SyncHandler;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -54,34 +53,29 @@ public abstract class ModularNetwork {
             activateInternal(nid, msm);
         }
 
-        @OnlyIn(Dist.CLIENT)
         @Override
         void sendPacket(CustomPacketPayload packet, Player player) {
             net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(packet);
         }
 
-        @OnlyIn(Dist.CLIENT)
         @Override
         void closeContainer(Player player) {
             // mimics LocalPlayer.clientSideCloseContainer() but without closing the screen
             player.containerMenu = player.inventoryMenu;
         }
 
-        @OnlyIn(Dist.CLIENT)
         public void closeContainer(int networkId, boolean dispose, Player player) {
             closeContainer(networkId, dispose, player, true);
         }
 
-        @OnlyIn(Dist.CLIENT)
         public void closeAll() {
-            closeAll(Minecraft.getInstance().player);
+            closeAll(MCHelper.getPlayer());
         }
 
-        @OnlyIn(Dist.CLIENT)
         public void reopenSyncerOf(Screen guiScreen) {
             if (guiScreen instanceof IMuiScreen ms && !ms.screen().isClientOnly()) {
                 ModularSyncManager msm = ms.screen().getSyncManager();
-                reopen(Minecraft.getInstance().player, msm, true);
+                reopen(MCHelper.getPlayer(), msm, true);
             }
         }
     }

@@ -13,8 +13,6 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 
 import com.google.gson.JsonElement;
@@ -40,7 +38,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @ApiStatus.Internal
-@OnlyIn(Dist.CLIENT)
 public class ThemeManager extends SimplePreparableReloadListener<Map<String, List<Identifier>>> {
 
     public static final ThemeManager INSTANCE = new ThemeManager();

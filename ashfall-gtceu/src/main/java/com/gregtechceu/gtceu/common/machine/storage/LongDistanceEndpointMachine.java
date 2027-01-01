@@ -1,0 +1,235 @@
+package com.gregtechceu.gtceu.common.machine.storage;
+
+import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
+import com.gregtechceu.gtceu.api.capability.recipe.IO;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.api.machine.TickableSubscription;
+import com.gregtechceu.gtceu.api.machine.feature.IDataInfoProvider;
+import com.gregtechceu.gtceu.api.pipenet.longdistance.ILDEndpoint;
+import com.gregtechceu.gtceu.api.pipenet.longdistance.LongDistanceNetwork;
+import com.gregtechceu.gtceu.api.pipenet.longdistance.LongDistancePipeType;
+import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
+import com.gregtechceu.gtceu.common.item.behavior.PortableScannerBehavior;
+import com.gregtechceu.gtceu.utils.lang.FormattingUtil;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.Block;
+
+import lombok.Getter;
+import lombok.Setter;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+public abstract class LongDistanceEndpointMachine extends MetaMachine implements ILDEndpoint, IDataInfoProvider {
+
+    @Getter
+    private final LongDistancePipeType pipeType;
+    @SaveField
+    @Getter
+    @Setter
+    private IO ioType = IO.NONE;
+    private @Nullable ILDEndpoint link;
+    private boolean placed = false;
+    @Nullable
+    protected TickableSubscription refreshNetSubs;
+
+    public LongDistanceEndpointMachine(BlockEntityCreationInfo info, LongDistancePipeType pipeType) {
+        super(info);
+        this.pipeType = Objects.requireNonNull(pipeType);
+    }
+
+    protected void updateRefreshNetSubscription() {
+        if (getLink() == null) {
+            refreshNetSubs = subscribeServerTick(refreshNetSubs, this::checkNetwork);
+        } else if (refreshNetSubs != null) {
+            refreshNetSubs.unsubscribe();
+            refreshNetSubs = null;
+            super.notifyBlockUpdate();
+        }
+    }
+
+    protected void checkNetwork() {
+        if (getOffsetTimer() % 20 == 0) {
+            updateNetwork();
+        }
+    }
+
+    public void updateNetwork() {
+        if (isRemote()) {
+            return;
+        }
+        LongDistanceNetwork network = LongDistanceNetwork.get(getLevel(), getBlockPos());
+        if (network != null) {
+            // manually remove this endpoint from the network
+            network.onRemoveEndpoint(this);
+        }
+
+        // find networks on input and output face
+        List<LongDistanceNetwork> networks = findNetworks();
+        if (networks.isEmpty()) {
+            // no neighbours found, create new network
+            network = this.pipeType.createNetwork(getLevel());
+            network.onPlaceEndpoint(this);
+            setIoType(IO.NONE);
+        } else if (networks.size() == 1) {
+            // one neighbour network found, attach self to neighbour network
+            networks.getFirst().onPlaceEndpoint(this);
+        } else {
+            // two neighbour networks found, configuration invalid
+            setIoType(IO.NONE);
+        }
+        updateRefreshNetSubscription();
+    }
+
+    @Override
+    public void setFrontFacing(Direction frontFacing) {
+        this.placed = true;
+        super.setFrontFacing(frontFacing);
+        if (!isRemote()) {
+            updateNetwork();
+        }
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        scheduleForNextServerTick(this::updateRefreshNetSubscription);
+    }
+
+    @Override
+    public void onUnload() {
+        super.onUnload();
+        if (isRemote()) return;
+        if (link != null) {
+            // invalidate linked endpoint
+            link.invalidateLink();
+            invalidateLink();
+        }
+        setIoType(IO.NONE);
+        LongDistanceNetwork network = LongDistanceNetwork.get(getLevel(), getBlockPos());
+        // remove endpoint from network
+        if (network != null) network.onRemoveEndpoint(this);
+    }
+
+    @Override
+    public void onNeighborChanged(Block block, boolean isMoving) {
+        if (!placed || isRemote()) return;
+
+        List<LongDistanceNetwork> networks = findNetworks();
+        this.updateNetwork();
+        LongDistanceNetwork network = LongDistanceNetwork.get(getLevel(), getBlockPos());
+        if (network == null) {
+            // shouldn't happen
+            if (networks.isEmpty()) {
+                // create new network since there are no neighbouring networks
+                network = this.pipeType.createNetwork(getLevel());
+                network.onPlaceEndpoint(this);
+            } else if (networks.size() == 1) {
+                // add to neighbour network
+                networks.getFirst().onPlaceEndpoint(this);
+            }
+        } else {
+            if (networks.size() > 1) {
+                // suddenly there are more than one neighbouring networks, invalidate
+                onUnload();
+            }
+        }
+        if (networks.size() != 1) {
+            setIoType(IO.NONE);
+        }
+    }
+
+    @Override
+    public void notifyBlockUpdate() {
+        super.notifyBlockUpdate();
+        updateNetwork();
+    }
+
+    private List<LongDistanceNetwork> findNetworks() {
+        List<LongDistanceNetwork> networks = new ArrayList<>();
+        LongDistanceNetwork network;
+        // only check input and output side
+        network = LongDistanceNetwork.get(getLevel(), getBlockPos().relative(getFrontFacing()));
+        if (network != null && pipeType == network.getPipeType()) {
+            // found a network on the input face, therefore this is an output of the network
+            networks.add(network);
+            setIoType(IO.OUT);
+        }
+        network = LongDistanceNetwork.get(getLevel(), getBlockPos().relative(getOutputFacing()));
+        if (network != null && pipeType == network.getPipeType()) {
+            // found a network on the output face, therefore this is an input of the network
+            networks.add(network);
+            setIoType(IO.IN);
+        }
+        return networks;
+    }
+
+    @Override
+    public @Nullable ILDEndpoint getLink() {
+        if (link == null) {
+            LongDistanceNetwork network = LongDistanceNetwork.get(getLevel(), getBlockPos());
+            if (network != null && network.isValid()) {
+                this.link = network.getOtherEndpoint(this);
+            }
+        } else if (this.link.isRemoved()) {
+            this.link.invalidateLink();
+            this.link = null;
+            LongDistanceNetwork network = LongDistanceNetwork.get(getLevel(), getBlockPos());
+            if (network != null) {
+                network.invalidateEndpoints();
+                if (network.isValid()) {
+                    this.link = network.getOtherEndpoint(this);
+                }
+            }
+        }
+        return this.link;
+    }
+
+    @Override
+    public void invalidateLink() {
+        if (link != null) {
+            this.link = null;
+            scheduleForNextServerTick(this::updateRefreshNetSubscription);
+        }
+    }
+
+    @Override
+    public Direction getOutputFacing() {
+        return getFrontFacing().getOpposite();
+    }
+
+    @Override
+    public List<Component> getDataInfo(PortableScannerBehavior.DisplayMode mode) {
+        List<Component> textComponents = new ArrayList<>();
+
+        if (mode == PortableScannerBehavior.DisplayMode.SHOW_ALL ||
+                mode == PortableScannerBehavior.DisplayMode.SHOW_MACHINE_INFO) {
+            LongDistanceNetwork network = LongDistanceNetwork.get(getLevel(), getBlockPos());
+            if (network == null) {
+                textComponents.add(Component.translatable("gui.gtceu.machine.ldpl.no_network"));
+            } else {
+                textComponents.add(Component.translatable("gui.gtceu.machine.ldpl.network_header"));
+                textComponents.add(Component.translatable("gui.gtceu.machine.ldpl.pipe_count",
+                        FormattingUtil.formatNumbers(network.getTotalSize())));
+                ILDEndpoint in = network.getActiveInputIndex(), out = network.getActiveOutputIndex();
+                textComponents.add(Component.translatable("gui.gtceu.machine.ldpl.pos.input",
+                        Component.literal(in == null ? "none" : in.getBlockPos().toString())));
+                textComponents.add(Component.translatable("gui.gtceu.machine.ldpl.pos.output",
+                        Component.literal(out == null ? "none" : out.getBlockPos().toString())));
+            }
+            if (isInput()) {
+                textComponents.add(Component.translatable("gui.gtceu.machine.ldpl.endpoint.input"));
+            }
+            if (isOutput()) {
+                textComponents.add(Component.translatable("gui.gtceu.machine.ldpl.endpoint.output"));
+            }
+        }
+
+        return textComponents;
+    }
+}

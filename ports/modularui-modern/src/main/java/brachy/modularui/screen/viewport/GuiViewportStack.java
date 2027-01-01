@@ -1,5 +1,7 @@
 package brachy.modularui.screen.viewport;
 
+import org.joml.Matrix3x2fStack;
+import org.joml.Matrix3x2f;
 import brachy.modularui.api.layout.IViewport;
 import brachy.modularui.api.layout.IViewportStack;
 import brachy.modularui.widget.sizer.Area;
@@ -255,6 +257,14 @@ public class GuiViewportStack implements IViewportStack {
     public void applyTo(PoseStack poseStack) {
         if (this.top == null) return;
         poseStack.mulPose(this.top.getMatrix());
+    }
+
+    @Override
+    public void applyTo(Matrix3x2fStack poseStack) {
+        if (this.top == null) return;
+        // the gui is flat, so only the 2d part of the transformation is relevant
+        Matrix4f m = this.top.getMatrix();
+        poseStack.mul(new Matrix3x2f(m.m00(), m.m01(), m.m10(), m.m11(), m.m30(), m.m31()));
     }
 
     @Nullable

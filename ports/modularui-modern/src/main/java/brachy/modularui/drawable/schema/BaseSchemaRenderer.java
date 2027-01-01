@@ -1,5 +1,14 @@
 package brachy.modularui.drawable.schema;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import org.joml.Matrix3x2f;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.Minecraft;
 import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.drawable.Icon;
@@ -50,7 +59,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @Accessors(fluent = true)
 public class BaseSchemaRenderer implements IDrawable {
 
-    private static final DummyLightTexture lightTexture = new DummyLightTexture();
+    private static @Nullable List<SchemaRenderState.Overlay> currentOverlays = null;
 
     @Getter
     private final ISchema schema;
@@ -69,6 +78,8 @@ public class BaseSchemaRenderer implements IDrawable {
 
     @Getter
     private final Matrix4f projection = new Matrix4f();
+    private final Matrix4f view = new Matrix4f();
+    private final Matrix4f renderProjection = new Matrix4f();
     @Getter
     @Setter
     private boolean captureDebugInfo;
@@ -107,6 +118,7 @@ public class BaseSchemaRenderer implements IDrawable {
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         boolean any = false;
+        List<BlockPos> visible = new ArrayList<>();
         for (var entry : this.schema) {
             BlockPos p = entry.getKey();
             BlockState state = entry.getValue();
@@ -118,9 +130,11 @@ public class BaseSchemaRenderer implements IDrawable {
                 maxY = Math.max(maxY, p.getY() + 1);
                 maxZ = Math.max(maxZ, p.getZ() + 1);
                 any = true;
+                visible.add(p.immutable());
             }
         }
         result.bounds = any ? new AABB(minX, minY, minZ, maxX, maxY, maxZ) : null;
+        result.mesh = SchemaMesh.build(this.renderLevel, visible);
         result.status = CompileStatus.SUCCESS;
         this.compiledRenderResult.set(result);
         this.compileStatus.set(CompileStatus.SUCCESS);
@@ -169,6 +183,56 @@ public class BaseSchemaRenderer implements IDrawable {
             GuiDraw.drawRect(context.getGraphics(), x, y, width, height, bg);
         }
 
+        // highlights which are drawn by the callbacks below end up in this list
+        List<SchemaRenderState.Overlay> overlays = new ArrayList<>();
+        currentOverlays = overlays;
+        try {
+            drawOverlays(x, y, width, height, mouseX, mouseY);
+        } finally {
+            currentOverlays = null;
+        }
+        submitSchema(context.getGraphics(), x, y, width, height, overlays);
+    }
+
+    /**
+     * Adds something that is drawn over the schema which is currently drawn. Does nothing outside of schemas.
+     */
+    @ApiStatus.Internal
+    public static void addOverlay(SchemaRenderState.Overlay overlay) {
+        if (currentOverlays != null) currentOverlays.add(overlay);
+    }
+
+    private void submitSchema(GuiGraphicsExtractor graphics, int x, int y, int width, int height,
+                              List<SchemaRenderState.Overlay> overlays) {
+        RenderCompileResults results = this.compiledRenderResult.get();
+        if (results == null || results.mesh == null || width <= 0 || height <= 0) return;
+
+        List<SchemaRenderState.BlockEntityEntry> blockEntities = new ArrayList<>();
+        if (isBEREnabled()) {
+            Minecraft mc = Minecraft.getInstance();
+            BlockEntityRenderDispatcher dispatcher = mc.getBlockEntityRenderDispatcher();
+            Vec3 cameraPos = new Vec3(this.camera.pos());
+            dispatcher.prepare(cameraPos);
+            float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            for (BlockEntity blockEntity : results.mesh.blockEntities()) {
+                BlockEntityRenderState state = dispatcher.tryExtractRenderState(blockEntity, partialTick, null, false);
+                if (state == null) state = dispatcher.tryExtractRenderState(blockEntity, partialTick, null, true);
+                if (state != null) {
+                    blockEntities.add(new SchemaRenderState.BlockEntityEntry(blockEntity.getBlockPos(), state));
+                }
+            }
+            dispatcher.prepare(mc.gameRenderer.mainCamera().position());
+        }
+
+        Matrix3x2f pose = new Matrix3x2f(graphics.pose());
+        ScreenRectangle scissor = graphics.peekScissorStack();
+        graphics.submitPictureInPictureRenderState(new SchemaRenderState(x, y, x + width, y + height, pose, scissor,
+                PictureInPictureRenderState.getBounds(x, y, x + width, y + height, pose, scissor),
+                new Matrix4f(this.renderProjection), new Matrix4f(this.view), isIsometric(), results.mesh,
+                blockEntities, overlays));
+    }
+
+    private void drawOverlays(int x, int y, int width, int height, int mouseX, int mouseY) {
         if (doRayTrace() || captureDebugInfo()) {
             BlockHitResult result = null;
             if (Area.isInside(x, y, width, height, mouseX, mouseY)) {
@@ -189,16 +253,20 @@ public class BaseSchemaRenderer implements IDrawable {
 
     protected void setupCamera(int width, int height) {
         float aspect = height > 0 ? (float) width / (float) height : 1.0f;
+        // the depth range of the game goes from 1 (near) to 0 (far)
+        boolean zeroToOne = RenderSystem.getDevice().getDeviceInfo().isZZeroToOne();
         Matrix4f proj;
         if (isIsometric()) {
-            float halfH = Math.max(1f, this.camera.distance() * 0.5f);
+            float halfH = Math.max(1f, this.camera.dist() * 0.5f);
             float halfW = halfH * aspect;
             proj = new Matrix4f().ortho(-halfW, halfW, -halfH, halfH, -1000f, 1000f);
+            this.renderProjection.setOrtho(-halfW, halfW, -halfH, halfH, 1000f, -1000f, zeroToOne);
         } else {
             proj = new Matrix4f().perspective((float) Math.toRadians(60.0), aspect, 0.05f, 1000f);
+            this.renderProjection.setPerspective((float) Math.toRadians(60.0), aspect, 1000f, 0.05f, zeroToOne);
         }
-        Matrix4f view = MatrixUtils.lookAt(this.camera.pos(), this.camera.lookAt());
-        proj.mul(view, this.projection);
+        this.view.set(MatrixUtils.lookAt(this.camera.pos(), this.camera.lookAt()));
+        proj.mul(this.view, this.projection);
     }
 
     protected BlockHitResult rayTrace(int mouseX, int mouseY, int width, int height) {
@@ -235,7 +303,7 @@ public class BaseSchemaRenderer implements IDrawable {
             Optional<Vec3> exit = bounds.contains(to) ? Optional.of(to) : bounds.clip(to, from);
             if (entry.isEmpty() || exit.isEmpty()) {
                 Vec3 dir = to.subtract(from);
-                return BlockHitResult.miss(to, Direction.getNearest(dir.x, dir.y, dir.z), BlockPos.containing(to));
+                return BlockHitResult.miss(to, Direction.getApproximateNearest(dir), BlockPos.containing(to));
             }
             from = entry.get();
             to = exit.get();
@@ -340,6 +408,7 @@ public class BaseSchemaRenderer implements IDrawable {
 
         protected CompileStatus status = CompileStatus.CANCELED;
         protected @Nullable AABB bounds = null;
+        protected @Nullable SchemaMesh mesh = null;
     }
 
     protected class FilteredClipContext extends ClipContext {
