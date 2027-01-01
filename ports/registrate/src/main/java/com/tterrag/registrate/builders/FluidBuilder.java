@@ -78,7 +78,8 @@ public class FluidBuilder<T extends BaseFlowingFluid, P> extends AbstractBuilder
     }
 
     protected void registerModel() {
-        OneTimeEventReceiver.addModListener(getOwner(), RegisterFluidModelsEvent.class, e -> {
+        // posted on every resource reload
+        OneTimeEventReceiver.addRepeatedModListener(getOwner(), RegisterFluidModelsEvent.class, e -> {
             NonNullSupplier<Supplier<FluidModel.Unbaked>> model = this.model;
             if (model != null) {
                 e.register(getEntry(), model.get().get());
