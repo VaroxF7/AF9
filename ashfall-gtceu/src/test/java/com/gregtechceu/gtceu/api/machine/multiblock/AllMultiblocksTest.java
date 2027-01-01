@@ -27,7 +27,7 @@ public class AllMultiblocksTest {
 
     private static final int RANGE = 40;
     /** The terminal builds these with parts missing or in the wrong place, the same as in GregTech for 1.21.1. */
-    private static final Set<String> INCOMPLETE = Set.of("distillation_tower", "large_distillery", "power_substation",
+    private static final Set<String> INCOMPLETE = Set.of("large_distillery", "power_substation",
             "charcoal_pile_igniter", "central_monitor", "research_station");
 
     @GameTest(template = "empty", batch = "allMultiblocks", timeoutTicks = 200)

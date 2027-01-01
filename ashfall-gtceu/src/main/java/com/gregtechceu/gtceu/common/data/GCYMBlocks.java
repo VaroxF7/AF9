@@ -42,8 +42,6 @@ public class GCYMBlocks {
     public static final BlockEntry<Block> CASING_INDUSTRIAL_STEAM = createCasingBlock("industrial_steam_casing",
             GTCEu.id("block/casings/gcym/industrial_steam_casing"));
 
-    public static final BlockEntry<ActiveBlock> SLICING_BLADES = createActiveCasing("slicing_blades",
-            "block/variant/slicing_blades");
     public static final BlockEntry<ActiveBlock> MOLYBDENUM_DISILICIDE_COIL_BLOCK = createActiveCasing(
             "molybdenum_disilicide_coil_block", "block/variant/molybdenum_disilicide_coil_block");
     public static final BlockEntry<ActiveBlock> ELECTROLYTIC_CELL = createActiveCasing("electrolytic_cell",

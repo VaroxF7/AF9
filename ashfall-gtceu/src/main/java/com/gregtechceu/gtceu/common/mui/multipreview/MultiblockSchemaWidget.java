@@ -37,6 +37,7 @@ public class MultiblockSchemaWidget extends SchemaWidget {
 
     private static final float DEFAULT_PITCH = 25 * Mth.DEG_TO_RAD;
     private static final float HALF_FOV = 30 * Mth.DEG_TO_RAD;
+    private static final float MIN_DISTANCE = 1.5f;
 
     @Getter
     private int yLevelFilter = Integer.MAX_VALUE;
@@ -108,6 +109,16 @@ public class MultiblockSchemaWidget extends SchemaWidget {
         if (newDistance == this.fitDistance) return;
         scale(getScale() * newDistance / this.fitDistance);
         this.fitDistance = newDistance;
+    }
+
+    /** A notch moves the camera by a tenth of its distance, so that the wheel is of use for a small and for a big structure. */
+    @Override
+    public boolean onMouseScrolled(double scrollX, double scrollY) {
+        float before = getScale();
+        if (!super.onMouseScrolled(scrollX, scrollY)) return false;
+        float distance = before * (float) Math.pow(1.1, -scrollY);
+        scale(Math.clamp(distance, MIN_DISTANCE, Math.max(MIN_DISTANCE, this.fitDistance * 3)));
+        return true;
     }
 
     private float calculateFitDistance() {

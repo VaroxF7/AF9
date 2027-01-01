@@ -1,5 +1,6 @@
 package com.gregtechceu.gtceu.client.mui.schema;
 
+import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
 import com.gregtechceu.gtceu.api.machine.multiblock.part.MultiblockPartMachine;
 import com.gregtechceu.gtceu.api.multiblock.pattern.PatternState;
@@ -20,10 +21,19 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 
 import static com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine.DEFAULT_STRUCTURE;
 
 public class MutableSchema implements ISchema {
+
+    /**
+     * Called with the controller and the preview's level once the blocks stand there and before the structure is checked. A
+     * preview knows block states only: a structure that asks for block entity data, such as the connections of a pipe,
+     * sets it here. Add to it during client setup.
+     */
+    public static final List<BiConsumer<MultiblockControllerMachine, SchemaLevel>> PREVIEW_HOOKS = new CopyOnWriteArrayList<>();
 
     @Getter
     protected final SchemaLevel level = new SchemaLevel();
@@ -78,6 +88,13 @@ public class MutableSchema implements ISchema {
         }
 
         if (controller != null) {
+            for (var hook : PREVIEW_HOOKS) {
+                try {
+                    hook.accept(controller, getLevel());
+                } catch (RuntimeException e) {
+                    GTCEu.LOGGER.warn("A preview hook failed for {}", controller.getDefinition().getId(), e);
+                }
+            }
             PatternState patternState = controller.getPatternState(DEFAULT_STRUCTURE);
             controller.checkStructurePattern(DEFAULT_STRUCTURE);
             if (patternState.getState().isValid()) {

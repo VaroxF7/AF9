@@ -14,7 +14,6 @@ import com.gregtechceu.gtceu.api.machine.multiblock.PartAbility;
 import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
 import com.gregtechceu.gtceu.api.machine.property.GTMachineModelProperties;
 import com.gregtechceu.gtceu.api.machine.trait.recipe.RecipeLogic;
-import com.gregtechceu.gtceu.api.multiblock.MultiPredicate;
 import com.gregtechceu.gtceu.api.multiblock.Predicates;
 import com.gregtechceu.gtceu.api.multiblock.pattern.MultiblockPatternBuilder;
 import com.gregtechceu.gtceu.api.multiblock.util.BlockInfo;
@@ -54,7 +53,6 @@ import brachy.modularui.value.sync.BooleanSyncValue;
 import brachy.modularui.value.sync.IntSyncValue;
 
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
 import static com.gregtechceu.gtceu.api.GTValues.*;
@@ -373,47 +371,6 @@ public class GTMultiMachines {
                                 100 - 10 * coilTier.getIntValue()))
                         .asWidget().setEnabledIf(w -> isFormed.getBoolValue()));
             })
-            .register();
-
-    public static final MachineEntry<MultiblockMachineDefinition> DISTILLATION_TOWER = REGISTRATE
-            .multiblock("distillation_tower", DistillationTowerMachine::new)
-            .rotationState(RotationState.NON_Y_AXIS)
-            .recipeType(GTRecipeTypes.DISTILLATION_RECIPES)
-            .recipeModifiers(OC_NON_PERFECT_SUBTICK, BATCH_MODE)
-            .appearanceBlock(CASING_STAINLESS_CLEAN)
-            .pattern(definition -> {
-                MultiPredicate exportPredicate = abilities(PartAbility.EXPORT_FLUIDS_1X);
-                if (GTCEu.Mods.isAE2Loaded()) {
-                    exportPredicate = exportPredicate.xor(machines(GTAEMachines.FLUID_EXPORT_HATCH_ME));
-                }
-                exportPredicate = exportPredicate.setMaxLayerLimited(1);
-                MultiPredicate maint = autoAbilities(true, false, false)
-                        .setMaxGlobalLimited(1);
-                return MultiblockPatternBuilder.start(UP, BACK, RIGHT)
-                        .slice("YSY", "YYY", "YYY")
-                        .slice("ZZZ", "Z#Z", "ZZZ")
-                        .sliceRepeatable(0, 10, "XXX", "X#X", "XXX")
-                        .slice("XXX", "XXX", "XXX")
-                        .where('S', Predicates.controller(blocks(definition.getBlock())))
-                        .where('Y', blocks(CASING_STAINLESS_CLEAN.get())
-                                .and(Predicates.abilities(PartAbility.EXPORT_ITEMS).setMaxGlobalLimited(1))
-                                .and(Predicates.abilities(PartAbility.INPUT_ENERGY).setMinGlobalLimited(1)
-                                        .setMaxGlobalLimited(2))
-                                .and(Predicates.abilities(PartAbility.IMPORT_FLUIDS).setExactLimit(1).setPreviewCount(1))
-                                .and(maint))
-                        .where('Z', blocks(CASING_STAINLESS_CLEAN.get())
-                                .and(exportPredicate)
-                                .and(maint))
-                        .where('X', blocks(CASING_STAINLESS_CLEAN.get()).and(exportPredicate))
-                        .where('#', Predicates.air())
-                        .build();
-            })
-            .allowExtendedFacing(false)
-            .partSorter(Comparator.comparingInt(p -> p.getBlockPos().getY()))
-            .workableCasingModel(GTCEu.id("block/casings/solid/machine_casing_clean_stainless_steel"),
-                    GTCEu.id("block/multiblock/distillation_tower"))
-            .tooltipLang("Fluid Refinery")
-            .defaultTooltip()
             .register();
 
     public static final MachineEntry<MultiblockMachineDefinition> VACUUM_FREEZER = REGISTRATE

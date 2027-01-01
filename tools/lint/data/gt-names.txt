@@ -523,8 +523,6 @@ laser_safe_engraving_casing
 lathe
 lava_deposit
 layer0
-layered_step_detector
-layered_step_detector_cover
 light_concrete
 light_oil_deposit
 lighter_open
