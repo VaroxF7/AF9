@@ -16,8 +16,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.FormattedCharSink;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -113,7 +111,7 @@ public class RichTextCompiler {
     }
 
     private void compileText(Component component) {
-        component.visit((style, content) -> {
+        component.visitUnbounded((style, content) -> {
             Style subStyle = style;
             int skip = 0;
             while (this.lineBreakFinder.reset(subStyle) && !iterateFormatted(content, skip, subStyle, style)) {
@@ -226,7 +224,6 @@ public class RichTextCompiler {
     /**
      * Copied and edited from {@link net.minecraft.client.StringSplitter.LineBreakFinder}.
      */
-    @OnlyIn(Dist.CLIENT)
     private class LineBreakFinder implements FormattedCharSink, FontRenderHelper.StyleSink {
 
         private float width = 0;

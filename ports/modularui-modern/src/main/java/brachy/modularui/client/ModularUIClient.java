@@ -1,5 +1,8 @@
 package brachy.modularui.client;
 
+import brachy.modularui.drawable.schema.SchemaPipRenderer;
+import brachy.modularui.drawable.schema.SchemaRenderState;
+import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import brachy.modularui.ModularUI;
 import brachy.modularui.ModularUIMenuTypes;
 import brachy.modularui.animation.AnimatorManager;
@@ -50,6 +53,8 @@ public class ModularUIClient {
     public ModularUIClient(IEventBus modBus, ModContainer modContainer) {
         modBus.addListener(this::onPreInit);
         modBus.addListener(this::registerScreens);
+        modBus.addListener((RegisterPictureInPictureRenderersEvent event) -> event.register(SchemaRenderState.class,
+                SchemaPipRenderer::new));
         modBus.addListener(this::onRegisterClientTooltipComponents);
         modBus.addListener(this::onRegisterAssetReloadListeners);
 

@@ -3,13 +3,14 @@ package com.ashfall.upscale.pipeline;
 import com.ashfall.upscale.UpscaleConfig;
 import com.ashfall.upscale.dlss.DlssVulkanUpscaler;
 import com.ashfall.upscale.dlss.StreamlineVulkanBootstrap;
+import com.ashfall.upscale.fsr.FfxNativeInstaller;
 import com.ashfall.upscale.fsr.FfxVulkanUpscaler;
 import com.ashfall.upscale.fsr.PureVulkanFsrFallback;
-import org.lwjgl.vulkan.VkDevice;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Central Ashfall Upscaler coordinator owning HAL backend probing, automatic backend selection
@@ -19,6 +20,7 @@ import java.util.Optional;
  */
 public final class UpscalerManager implements AutoCloseable {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger("Ashfall Upscale");
     private static volatile UpscalerManager INSTANCE;
 
     private final HaltonJitter haltonJitter = new HaltonJitter();
@@ -38,8 +40,11 @@ public final class UpscalerManager implements AutoCloseable {
     private boolean fallbackSupported = false;
 
     private boolean pendingCameraReset = true;
+    private volatile boolean reconfigurePending = false;
+    private String statusNote = "";
     private double smoothedDispatchMs = 0.0;
-    private double lastDispatchMs = 0.0;
+    private static final int MAX_FAILED_FRAMES = 30;
+    private int failedFrames = 0;
     private long dispatchedFrames = 0L;
 
     public UpscalerManager(List<Path> nativeSearchDirs) {
@@ -54,7 +59,11 @@ public final class UpscalerManager implements AutoCloseable {
             synchronized (UpscalerManager.class) {
                 inst = INSTANCE;
                 if (inst == null) {
-                    inst = new UpscalerManager(defaultNativeSearchDirs());
+                    List<Path> searchDirs = defaultNativeSearchDirs();
+                    if (FfxNativeInstaller.isSupportedPlatform()) {
+                        FfxNativeInstaller.install(searchDirs.getFirst());
+                    }
+                    inst = new UpscalerManager(searchDirs);
                     INSTANCE = inst;
                 }
             }
@@ -75,11 +84,8 @@ public final class UpscalerManager implements AutoCloseable {
     /**
      * Called from Blaze3D {@code VulkanBackendMixin} immediately after Vulkan device creation.
      */
-    public synchronized void onVulkanDeviceCreated(VulkanDeviceHandles handles, VkDevice lwjglDevice) {
+    public synchronized void onVulkanDeviceCreated(VulkanDeviceHandles handles) {
         this.deviceHandles = handles;
-        if (lwjglDevice != null) {
-            fallbackUpscaler.attachLwjglDevice(lwjglDevice);
-        }
         probeAllBackends();
         selectActiveBackend();
     }
@@ -93,6 +99,19 @@ public final class UpscalerManager implements AutoCloseable {
         this.dlssSupported = dlssProbe.supported();
         this.ffxSupported = ffxProbe.supported();
         this.fallbackSupported = fallbackProbe.supported();
+        this.statusNote = ffxSupported ? "" : ffxProbe.reason();
+        for (IVulkanUpscaler.ProbeResult probe : List.of(dlssProbe, ffxProbe, fallbackProbe)) {
+            LOGGER.info("{}: {} ({})", probe.detectedBackend().label(),
+                    probe.supported() ? "available" : "not available", probe.reason());
+        }
+    }
+
+    /**
+     * Re-reads the config at the start of the next frame. Config events arrive on other threads, where
+     * graphics resources must not be touched.
+     */
+    public void requestReconfigure() {
+        this.reconfigurePending = true;
     }
 
     /**
@@ -100,6 +119,7 @@ public final class UpscalerManager implements AutoCloseable {
      * and probed hardware capabilities.
      */
     public synchronized void selectActiveBackend() {
+        ffxUpscaler.setAllowMlUpgrade(UpscaleConfig.fsrAllowMlUpgrade());
         UpscaleConfig.BackendPreference pref = UpscaleConfig.backendPreference();
         IVulkanUpscaler chosen = switch (pref) {
             case OFF -> null;
@@ -157,109 +177,84 @@ public final class UpscalerManager implements AutoCloseable {
         if (enabled) {
             activeUpscaler.resize(splitState.renderWidth(), splitState.renderHeight(),
                     displayWidth, displayHeight, quality);
+            if (activeUpscaler == ffxUpscaler && !ffxUpscaler.isReady() && fallbackSupported) {
+                useFallback("AMD FSR could not start, see the log");
+                return;
+            }
             this.activeBackendType = activeUpscaler.backendType();
             if (changed) {
                 this.pendingCameraReset = true;
             }
         } else {
             this.activeBackendType = UpscaleBackendType.DISABLED;
+            this.smoothedDispatchMs = 0.0;
             lodDepthBridge.clearRenderTargetOverride();
         }
     }
 
+    /** Replaces a backend that does not work on this machine with the built-in one until the next restart. */
+    private void useFallback(String reason) {
+        LOGGER.warn("{}; using {} instead", reason, fallbackUpscaler.providerName());
+        this.statusNote = reason;
+        if (activeUpscaler == ffxUpscaler) {
+            this.ffxSupported = false;
+        } else if (activeUpscaler == dlssUpscaler) {
+            this.dlssSupported = false;
+        }
+        selectActiveBackend();
+    }
+
     /**
      * Called at the start of {@code GameRenderer#renderLevel()} before world projection setup.
+     *
+     * @param jitterAllowed false when something else (a shader pack) already does temporal anti-aliasing
      */
-    public void beginWorldPass(int displayWidth, int displayHeight) {
+    public void beginWorldPass(int displayWidth, int displayHeight, boolean jitterAllowed) {
+        if (reconfigurePending) {
+            reconfigurePending = false;
+            selectActiveBackend();
+        }
         if (displayWidth > 0 && displayHeight > 0
                 && (displayWidth != splitState.displayWidth() || displayHeight != splitState.displayHeight())) {
             onWindowResize(displayWidth, displayHeight);
         }
         boolean temporal = activeUpscaler != null && activeBackendType.requiresTemporalInputs();
-        haltonJitter.advanceFrame(splitState.renderWidth(), splitState.displayWidth(), temporal);
-        entityVelocityTracker.beginFrame(haltonJitter.frameIndex());
+        haltonJitter.advanceFrame(splitState.renderWidth(), splitState.displayWidth(), temporal && jitterAllowed);
         splitState.beginWorldPass(haltonJitter, lodDepthBridge);
     }
 
     /**
      * Called after world + Ashfall-LOD rendering finishes and BEFORE 3D hand / native UI rendering.
-     * Captures fused Vanilla+LOD Reverse-Z depth when available and dispatches the active upscaler.
+     * Records the active upscaler into the command buffer of {@code inputs}.
      */
-    public IVulkanUpscaler.DispatchMetrics endWorldPassAndUpscale(UpscaleFrameInputs baseInputs) {
+    public IVulkanUpscaler.DispatchMetrics endWorldPassAndUpscale(UpscaleFrameInputs inputs) {
         splitState.beginUpscalePass(haltonJitter);
         IVulkanUpscaler upscaler = this.activeUpscaler;
-        if (upscaler == null || !splitState.isUpscalingEnabled() || baseInputs == null) {
+        if (upscaler == null || !splitState.isUpscalingEnabled() || inputs == null) {
             return IVulkanUpscaler.DispatchMetrics.skipped(activeBackendType);
         }
-
-        UpscaleFrameInputs resolved = enrichWithLodDepth(baseInputs);
-        IVulkanUpscaler.DispatchMetrics metrics = upscaler.dispatch(resolved);
-        this.pendingCameraReset = false;
+        IVulkanUpscaler.DispatchMetrics metrics = upscaler.dispatch(inputs);
         if (metrics.executed()) {
-            this.lastDispatchMs = metrics.gpuDispatchMs();
-            this.smoothedDispatchMs = dispatchedFrames == 0L
-                    ? metrics.gpuDispatchMs()
-                    : (this.smoothedDispatchMs * 0.9 + metrics.gpuDispatchMs() * 0.1);
+            this.pendingCameraReset = false;
+            this.failedFrames = 0;
             this.dispatchedFrames++;
             this.activeBackendType = metrics.activeBackend();
+        } else if (++failedFrames >= MAX_FAILED_FRAMES && upscaler != fallbackUpscaler && fallbackSupported) {
+            this.failedFrames = 0;
+            useFallback(upscaler.providerName() + " failed " + MAX_FAILED_FRAMES + " frames in a row");
         }
         return metrics;
     }
 
-    private UpscaleFrameInputs enrichWithLodDepth(UpscaleFrameInputs base) {
-        Optional<LodDepthBridge.LodDepthSnapshot> optSnap = lodDepthBridge.captureFrameDepth();
-        if (optSnap.isEmpty()) {
-            return base;
-        }
-        LodDepthBridge.LodDepthSnapshot snap = optSnap.get();
-        VulkanImageRef depth = snap.hasFusedDepth()
-                ? new VulkanImageRef(
-                snap.fusedDepthVkImage(), snap.fusedDepthVkImageView(), 0L,
-                snap.depthVkFormat(), snap.depthVkImageLayout(),
-                snap.width(), snap.height(), 1, 1, 0, 0)
-                : base.depthInput();
-        VulkanImageRef reactive = (base.reactiveMask() == null || !base.reactiveMask().isPresent()) && snap.hasLodReactiveMask()
-                ? new VulkanImageRef(
-                snap.lodReactiveMaskVkImage(), snap.lodReactiveMaskVkImageView(), 0L,
-                9 /* VK_FORMAT_R8_UNORM */, snap.depthVkImageLayout(),
-                snap.width(), snap.height(), 1, 1, 0, 0)
-                : base.reactiveMask();
+    /** GPU time of the upscaling commands, measured with timestamps a few frames ago. */
+    public void recordGpuTime(double milliseconds) {
+        this.smoothedDispatchMs = smoothedDispatchMs == 0.0
+                ? milliseconds
+                : smoothedDispatchMs * 0.9 + milliseconds * 0.1;
+    }
 
-        return new UpscaleFrameInputs(
-                base.vkCommandBuffer(),
-                base.colorInput(),
-                depth,
-                base.motionVectors(),
-                reactive,
-                base.transparencyAndComposition(),
-                base.outputColor(),
-                base.renderWidth(),
-                base.renderHeight(),
-                base.displayWidth(),
-                base.displayHeight(),
-                base.jitterOffsetX(),
-                base.jitterOffsetY(),
-                base.motionVectorScaleX(),
-                base.motionVectorScaleY(),
-                base.frameTimeDeltaMs(),
-                base.preExposure(),
-                snap.nearPlane() > 0.0f ? snap.nearPlane() : base.cameraNear(),
-                snap.farPlane() > 0.0f ? snap.farPlane() : base.cameraFar(),
-                base.cameraFovYRadians(),
-                snap.reverseZ(),
-                base.hdrInput(),
-                base.cameraReset() || pendingCameraReset,
-                base.enableSharpening(),
-                base.sharpness(),
-                snap.currViewProj() != null ? snap.currViewProj() : base.currViewProj(),
-                snap.currInvViewProj() != null ? snap.currInvViewProj() : base.currInvViewProj(),
-                snap.prevViewProj() != null ? snap.prevViewProj() : base.prevViewProj(),
-                base.cameraPos(),
-                base.cameraUp(),
-                base.cameraRight(),
-                base.cameraFwd(),
-                snap.frameIndex() > 0 ? snap.frameIndex() : base.frameIndex()
-        );
+    public boolean isCameraResetPending() {
+        return pendingCameraReset;
     }
 
     public void beginHandPass() {
@@ -320,10 +315,6 @@ public final class UpscalerManager implements AutoCloseable {
         return smoothedDispatchMs;
     }
 
-    public double lastDispatchMs() {
-        return lastDispatchMs;
-    }
-
     public long dispatchedFrames() {
         return dispatchedFrames;
     }
@@ -340,7 +331,9 @@ public final class UpscalerManager implements AutoCloseable {
                 haltonJitter.phaseCount(),
                 smoothedDispatchMs,
                 lodDepthBridge.isAvailable(),
-                entityVelocityTracker.trackedCount()
+                entityVelocityTracker.trackedCount(),
+                activeUpscaler == fallbackUpscaler
+                        && UpscaleConfig.backendPreference() != UpscaleConfig.BackendPreference.FALLBACK ? statusNote : ""
         );
     }
 
@@ -355,7 +348,8 @@ public final class UpscalerManager implements AutoCloseable {
             int jitterPhaseCount,
             double dispatchMs,
             boolean lodDepthLinked,
-            int trackedEntities
+            int trackedEntities,
+            String note
     ) {
         public String formatSummaryLine() {
             return String.format(

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "ashfall_terrain:block/slate_bricks",
+    "top": "ashfall_terrain:block/slate_bricks",
+    "side": "ashfall_terrain:block/slate_bricks"
+  }
+}

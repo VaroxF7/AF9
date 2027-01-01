@@ -1,0 +1,6 @@
+{
+  "parent": "ashfall_terrain:block/formation_template/down_tip_merge",
+  "textures": {
+    "all": "ashfall_terrain:block/chert"
+  }
+}

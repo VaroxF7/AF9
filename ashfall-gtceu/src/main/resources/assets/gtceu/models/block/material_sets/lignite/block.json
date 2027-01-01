@@ -1,0 +1,25 @@
+{
+  "parent": "block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "gtceu:block/material_sets/lignite/block"
+  },
+  "children": {
+    "base": {
+      "parent": "gtceu:block/cube/tinted/all_0",
+      "textures": {
+        "all": "gtceu:block/material_sets/lignite/block"
+      }
+    },
+    "secondary": {
+      "parent": "gtceu:block/cube/tinted/all",
+      "textures": {
+        "all": "gtceu:block/material_sets/lignite/block_secondary"
+      }
+    }
+  },
+  "item_render_order": [
+    "base",
+    "secondary"
+  ]
+}

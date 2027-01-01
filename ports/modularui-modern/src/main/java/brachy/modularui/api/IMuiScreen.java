@@ -1,5 +1,6 @@
 package brachy.modularui.api;
 
+import brachy.modularui.screen.IClickableContainerScreen;
 import brachy.modularui.core.mixins.client.AbstractContainerScreenAccessor;
 import brachy.modularui.screen.ClientScreenHandler;
 import brachy.modularui.screen.ContainerScreenWrapper;
@@ -12,8 +13,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -25,7 +24,6 @@ import org.jetbrains.annotations.NotNull;
  * See {@link ScreenWrapper ScreenWrapper} and {@link ContainerScreenWrapper GuiContainerWrapper}
  * for default implementations.
  */
-@OnlyIn(Dist.CLIENT)
 public interface IMuiScreen {
 
     /**
@@ -85,8 +83,8 @@ public interface IMuiScreen {
      */
     @ApiStatus.NonExtendable
     default void setHoveredSlot(Slot slot) {
-        if (wrappedScreen() instanceof AbstractContainerScreenAccessor acc) {
-            acc.setHoveredSlot(slot);
+        if (wrappedScreen() instanceof IClickableContainerScreen acc) {
+            acc.modularui$setHoveredSlot(slot);
         }
     }
 

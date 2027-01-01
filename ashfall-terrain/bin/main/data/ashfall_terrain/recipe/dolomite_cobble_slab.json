@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "ashfall_terrain:dolomite_cobble"
+  },
+  "result": {
+    "id": "ashfall_terrain:dolomite_cobble_slab",
+    "count": 6
+  }
+}

@@ -10,154 +10,122 @@
             {
               "type": "minecraft:item",
               "name": "ashfall_terrain:red_sand_layer",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "ashfall_terrain:red_sand_layer",
-                  "properties": {
-                    "layers": "1"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "ashfall_terrain:red_sand_layer",
+                "state": {
+                  "layers": "1"
                 }
-              ],
-              "functions": [
-                {
-                  "function": "minecraft:set_count",
-                  "count": 1
-                }
-              ]
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 1
+              }
             },
             {
               "type": "minecraft:item",
               "name": "ashfall_terrain:red_sand_layer",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "ashfall_terrain:red_sand_layer",
-                  "properties": {
-                    "layers": "2"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "ashfall_terrain:red_sand_layer",
+                "state": {
+                  "layers": "2"
                 }
-              ],
-              "functions": [
-                {
-                  "function": "minecraft:set_count",
-                  "count": 2
-                }
-              ]
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 2
+              }
             },
             {
               "type": "minecraft:item",
               "name": "ashfall_terrain:red_sand_layer",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "ashfall_terrain:red_sand_layer",
-                  "properties": {
-                    "layers": "3"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "ashfall_terrain:red_sand_layer",
+                "state": {
+                  "layers": "3"
                 }
-              ],
-              "functions": [
-                {
-                  "function": "minecraft:set_count",
-                  "count": 3
-                }
-              ]
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 3
+              }
             },
             {
               "type": "minecraft:item",
               "name": "ashfall_terrain:red_sand_layer",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "ashfall_terrain:red_sand_layer",
-                  "properties": {
-                    "layers": "4"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "ashfall_terrain:red_sand_layer",
+                "state": {
+                  "layers": "4"
                 }
-              ],
-              "functions": [
-                {
-                  "function": "minecraft:set_count",
-                  "count": 4
-                }
-              ]
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 4
+              }
             },
             {
               "type": "minecraft:item",
               "name": "ashfall_terrain:red_sand_layer",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "ashfall_terrain:red_sand_layer",
-                  "properties": {
-                    "layers": "5"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "ashfall_terrain:red_sand_layer",
+                "state": {
+                  "layers": "5"
                 }
-              ],
-              "functions": [
-                {
-                  "function": "minecraft:set_count",
-                  "count": 5
-                }
-              ]
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 5
+              }
             },
             {
               "type": "minecraft:item",
               "name": "ashfall_terrain:red_sand_layer",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "ashfall_terrain:red_sand_layer",
-                  "properties": {
-                    "layers": "6"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "ashfall_terrain:red_sand_layer",
+                "state": {
+                  "layers": "6"
                 }
-              ],
-              "functions": [
-                {
-                  "function": "minecraft:set_count",
-                  "count": 6
-                }
-              ]
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 6
+              }
             },
             {
               "type": "minecraft:item",
               "name": "ashfall_terrain:red_sand_layer",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "ashfall_terrain:red_sand_layer",
-                  "properties": {
-                    "layers": "7"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "ashfall_terrain:red_sand_layer",
+                "state": {
+                  "layers": "7"
                 }
-              ],
-              "functions": [
-                {
-                  "function": "minecraft:set_count",
-                  "count": 7
-                }
-              ]
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 7
+              }
             },
             {
               "type": "minecraft:item",
               "name": "ashfall_terrain:red_sand_layer",
-              "conditions": [
-                {
-                  "condition": "minecraft:block_state_property",
-                  "block": "ashfall_terrain:red_sand_layer",
-                  "properties": {
-                    "layers": "8"
-                  }
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "ashfall_terrain:red_sand_layer",
+                "state": {
+                  "layers": "8"
                 }
-              ],
-              "functions": [
-                {
-                  "function": "minecraft:set_count",
-                  "count": 8
-                }
-              ]
+              },
+              "modifier": {
+                "type": "minecraft:set_count",
+                "count": 8
+              }
             }
           ]
         }

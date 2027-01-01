@@ -1,27 +1,26 @@
 package com.tterrag.registrate.providers.loot;
 
-import com.google.common.collect.BiMap;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Multimap;
 import com.tterrag.registrate.AbstractRegistrate;
 import com.tterrag.registrate.providers.ProviderType;
+import com.tterrag.registrate.providers.RegistrateDatapackProvider;
 import com.tterrag.registrate.providers.RegistrateProvider;
 import com.tterrag.registrate.util.nullness.NonNullConsumer;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.data.loot.LootTableSubProvider;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 
 import java.util.*;
@@ -79,7 +78,7 @@ public class RegistrateLootTableProvider implements RegistrateProvider {
         RegistrySetBuilder builder = new RegistrySetBuilder();
         builder.add(Registries.LOOT_TABLE, context -> new LootTableProvider(Set.of(), getTables()).run(context));
         this.delegate = DatapackBuiltinEntriesProvider.forReloadableLayer(
-                packOutput, "Loot Tables", provider, provider, builder, Set.of(parent.getModid()));
+                packOutput, "Loot Tables", RegistrateDatapackProvider.withoutReloadable(provider), provider, builder, Set.of(parent.getModid()));
     }
 
     @Override
@@ -115,8 +114,6 @@ public class RegistrateLootTableProvider implements RegistrateProvider {
         return creator;
     }
 
-    private static final BiMap<Identifier, ContextKeySet> SET_REGISTRY = Objects.requireNonNull(ObfuscationReflectionHelper.getPrivateValue(LootContextParamSets.class, null, "REGISTRY"));
-
     public List<LootTableProvider.SubProviderEntry> getTables() {
         parent.genData(ProviderType.LOOT, this);
         currentLootCreators.clear();
@@ -124,7 +121,7 @@ public class RegistrateLootTableProvider implements RegistrateProvider {
         for (LootType<?> type : LOOT_TYPES.values()) {
             builder.add(new LootTableProvider.SubProviderEntry(output -> getLootCreator(output, parent, type), type.getLootSet()));
         }
-        for (ContextKeySet set : SET_REGISTRY.values()) {
+        for (ContextKeySet set : BuiltInRegistries.CONTEXT_KEY_SET) {
             builder.add(new LootTableProvider.SubProviderEntry(output -> () -> lootActions.get(set).forEach(a -> a.accept(output::accept)), set));
         }
         return builder.build();

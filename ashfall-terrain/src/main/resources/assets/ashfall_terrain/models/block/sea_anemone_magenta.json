@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ashfall_terrain:block/sea/sea_anemone_magenta"
+  }
+}

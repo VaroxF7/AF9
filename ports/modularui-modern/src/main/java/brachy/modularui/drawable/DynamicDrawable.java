@@ -5,8 +5,6 @@ import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.function.Supplier;
 
@@ -17,7 +15,6 @@ import java.util.function.Supplier;
  */
 public record DynamicDrawable(Supplier<IDrawable> supplier) implements IDrawable {
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {
         IDrawable drawable = this.supplier.get();

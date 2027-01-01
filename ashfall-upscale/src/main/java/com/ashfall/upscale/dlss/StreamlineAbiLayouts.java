@@ -45,6 +45,8 @@ public final class StreamlineAbiLayouts {
     public static final int K_BUFFER_TYPE_HUD_LESS_COLOR = 2;
     public static final int K_BUFFER_TYPE_SCALING_INPUT_COLOR = 3;
     public static final int K_BUFFER_TYPE_SCALING_OUTPUT_COLOR = 4;
+    /** The only "trust the current frame more" mask that the DLSS plugin reads; it ignores the reactive mask (36). */
+    public static final int K_BUFFER_TYPE_BIAS_CURRENT_COLOR_HINT = 29;
     public static final int K_BUFFER_TYPE_REACTIVE_MASK_HINT = 36;
     public static final int K_BUFFER_TYPE_TRANSPARENCY_AND_COMPOSITION_MASK_HINT = 37;
 
@@ -401,23 +403,33 @@ public final class StreamlineAbiLayouts {
     }
 
     /**
-     * Writes a 16-float column-major matrix into a row-major {@code sl::float4x4} field (transposing).
+     * Writes a JOML-style matrix into a {@code sl::float4x4}.
+     *
+     * <p>JOML stores {@code M} column by column for {@code M * v}. Streamline stores rows for {@code v * M}
+     * (see {@code sl_matrix_helpers.h}), which is the transpose of a transpose: the 16 floats are identical,
+     * so they are copied in order and must NOT be transposed again.
      */
-    public static void writeRowMajorFromColMajor(MemorySegment seg, long offsetBytes, float[] colMajor16) {
-        if (colMajor16 == null || colMajor16.length < 16) {
-            // Identity matrix
-            for (int r = 0; r < 4; r++) {
-                for (int c = 0; c < 4; c++) {
-                    seg.set(ValueLayout.JAVA_FLOAT, offsetBytes + ((r * 4L + c) * 4L), r == c ? 1.0f : 0.0f);
-                }
-            }
-            return;
+    public static void writeMatrix(MemorySegment seg, long offsetBytes, float[] colMajor16) {
+        for (int i = 0; i < 16; i++) {
+            float value = colMajor16 != null && colMajor16.length >= 16 ? colMajor16[i] : (i % 5 == 0 ? 1.0f : 0.0f);
+            seg.set(ValueLayout.JAVA_FLOAT, offsetBytes + i * 4L, value);
         }
-        for (int r = 0; r < 4; r++) {
-            for (int c = 0; c < 4; c++) {
-                float val = colMajor16[c * 4 + r];
-                seg.set(ValueLayout.JAVA_FLOAT, offsetBytes + ((r * 4L + c) * 4L), val);
-            }
-        }
+    }
+
+    private static final String[] RESULT_NAMES = {
+            "Ok", "ErrorIO", "ErrorDriverOutOfDate", "ErrorOSOutOfDate", "ErrorOSDisabledHWS", "ErrorDeviceNotCreated",
+            "ErrorNoSupportedAdapterFound", "ErrorAdapterNotSupported", "ErrorNoPlugins", "ErrorVulkanAPI", "ErrorDXGIAPI",
+            "ErrorD3DAPI", "ErrorNRDAPI", "ErrorNVAPI", "ErrorReflexAPI", "ErrorNGXFailed", "ErrorJSONParsing",
+            "ErrorMissingProxy", "ErrorMissingResourceState", "ErrorInvalidIntegration", "ErrorMissingInputParameter",
+            "ErrorNotInitialized", "ErrorComputeFailed", "ErrorInitNotCalled", "ErrorExceptionHandler",
+            "ErrorInvalidParameter", "ErrorMissingConstants", "ErrorDuplicatedConstants", "ErrorMissingOrInvalidAPI",
+            "ErrorCommonConstantsMissing", "ErrorUnsupportedInterface", "ErrorFeatureMissing", "ErrorFeatureNotSupported",
+            "ErrorFeatureMissingHooks", "ErrorFeatureFailedToLoad", "ErrorFeatureWrongPriority",
+            "ErrorFeatureMissingDependency", "ErrorFeatureManagerInvalidState", "ErrorInvalidState", "WarnOutOfVRAM"
+    };
+
+    /** Name of an {@code sl::Result} (sl_result.h) for logs and the settings page. */
+    public static String resultName(int result) {
+        return result >= 0 && result < RESULT_NAMES.length ? RESULT_NAMES[result] : "result " + result;
     }
 }

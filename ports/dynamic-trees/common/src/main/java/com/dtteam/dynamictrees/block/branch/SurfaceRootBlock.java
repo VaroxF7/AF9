@@ -1,12 +1,12 @@
 package com.dtteam.dynamictrees.block.branch;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.network.RootConnections;
 import com.dtteam.dynamictrees.api.treedata.SurfaceRootShapeState;
 import com.dtteam.dynamictrees.tree.ChunkTreeHelper;
 import com.dtteam.dynamictrees.tree.TreeHelper;
 import com.dtteam.dynamictrees.tree.family.Family;
 import com.dtteam.dynamictrees.utility.CoordUtils;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -99,7 +99,7 @@ public class SurfaceRootBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     public BlockState getStateForRadius(int radius) {
-        return this.defaultBlockState().setValue(RADIUS, Math.clamp(radius, 0, getMaxRadius()));
+        return this.defaultBlockState().setValue(RADIUS, MathUtils.clamp(radius, 0, getMaxRadius()));
     }
 
     public int getMaxRadius() {
@@ -131,7 +131,7 @@ public class SurfaceRootBlock extends Block implements SimpleWaterloggedBlock {
     // RENDERING
     ///////////////////////////////////////////
 
-    public RootConnections getConnectionData(final BlockAndTintGetter level, final BlockPos pos) {
+    public RootConnections getConnectionData(final BlockGetter level, final BlockPos pos) {
         final RootConnections connections = new RootConnections();
 
         for (Direction dir : CoordUtils.HORIZONTALS) {
@@ -165,7 +165,7 @@ public class SurfaceRootBlock extends Block implements SimpleWaterloggedBlock {
         for (Direction dir : CoordUtils.HORIZONTALS) {
             final RootConnection conn = this.getSideConnectionRadius(level, pos, dir);
             if (conn != null) {
-                radii[dir.get2DDataValue()] = (byte)Math.clamp(conn.radius, 1, thisRadius);
+                radii[dir.get2DDataValue()] = (byte)MathUtils.clamp(conn.radius, 1, thisRadius);
                 connectionMade = true;
             }
         }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "ashfall_terrain:block/fireweed_bottom"
+    },
+    "half=upper": {
+      "model": "ashfall_terrain:block/fireweed_top"
+    }
+  }
+}

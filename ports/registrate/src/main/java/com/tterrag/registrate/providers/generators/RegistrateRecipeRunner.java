@@ -1,6 +1,7 @@
 package com.tterrag.registrate.providers.generators;
 
 import com.tterrag.registrate.AbstractRegistrate;
+import com.tterrag.registrate.providers.RegistrateDatapackProvider;
 import com.tterrag.registrate.providers.RegistrateProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
@@ -30,7 +31,7 @@ public class RegistrateRecipeRunner implements RegistrateProvider {
 		builder.add(RecipeProvider.asBootstrap((recipeOutput, advancementOutput) ->
 				new RegistrateRecipeProvider(this, recipeOutput, advancementOutput)));
 		this.delegate = DatapackBuiltinEntriesProvider.forReloadableLayer(
-				output, "Recipes", registries, registries, builder, Set.of(owner.getModid()));
+				output, "Recipes", RegistrateDatapackProvider.withoutReloadable(registries), registries, builder, Set.of(owner.getModid()));
 	}
 
 	@Override

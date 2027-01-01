@@ -1,0 +1,38 @@
+{
+  "type": "dynamictrees:branches",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_tool",
+            "predicate": {
+              "predicates": {
+                "minecraft:enchantments": [
+                  {
+                    "enchantments": "minecraft:silk_touch",
+                    "levels": {
+                      "min": 1
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "modifier": [
+            {
+              "type": "dynamictrees:multiply_logs_count"
+            },
+            {
+              "type": "minecraft:explosion_decay"
+            }
+          ],
+          "name": "minecraft:mushroom_stem"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "dynamictreesplus:trees/branches/mushroom_branch"
+}

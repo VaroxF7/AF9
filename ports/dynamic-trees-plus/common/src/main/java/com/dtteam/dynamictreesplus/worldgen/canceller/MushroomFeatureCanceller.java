@@ -5,48 +5,37 @@ import com.dtteam.dynamictrees.api.worldgen.FeatureCanceller;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
-import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
-import net.minecraft.world.level.levelgen.feature.configurations.RandomBooleanFeatureConfiguration;
-import net.minecraft.world.level.levelgen.feature.configurations.RandomFeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.RandomBooleanSelectorFeature;
+import net.minecraft.world.level.levelgen.feature.RandomSelectorFeature;
 
 import java.util.stream.Stream;
 
+public class MushroomFeatureCanceller<T extends Feature> extends FeatureCanceller {
+    private final Class<T> mushroomFeatureClass;
 
-public class MushroomFeatureCanceller<T extends FeatureConfiguration> extends FeatureCanceller {
-    private final Class<T> mushroomFeatureConfigClass;
-
-    public MushroomFeatureCanceller(final Identifier registryName, final Class<T> mushroomFeatureConfigClass) {
+    public MushroomFeatureCanceller(final Identifier registryName, final Class<T> mushroomFeatureClass) {
         super(registryName);
-        this.mushroomFeatureConfigClass = mushroomFeatureConfigClass;
+        this.mushroomFeatureClass = mushroomFeatureClass;
     }
 
     @Override
-    public boolean shouldCancel(final ConfiguredFeature<?, ?> configuredFeature, final BiomePropertySelectors.NormalFeatureCancellation featureCancellations) {
-        final Identifier featureRegistryName = BuiltInRegistries.FEATURE.getKey(configuredFeature.feature());
+    public boolean shouldCancel(final Feature configuredFeature, final BiomePropertySelectors.NormalFeatureCancellation featureCancellations) {
+        final Identifier featureRegistryName = BuiltInRegistries.FEATURE_TYPE.getKey(configuredFeature.codec());
 
         if (featureRegistryName == null) {
             return false;
         }
 
-        // Mushrooms come in RandomBooleanFeatureConfiguration or RandomFeatureConfiguration
-        if (configuredFeature.config() instanceof RandomFeatureConfiguration randomFeatureConfig) {
-            return randomFeatureContainsConfigClass(randomFeatureConfig.features.stream().map(w -> w.feature.value().feature().value()))
-                    && featureCancellations.shouldCancelNamespace(featureRegistryName.getNamespace());
+        if (!(configuredFeature instanceof RandomSelectorFeature) && !(configuredFeature instanceof RandomBooleanSelectorFeature)) {
+            return this.mushroomFeatureClass.isInstance(configuredFeature);
         }
 
-        if (configuredFeature.config() instanceof RandomBooleanFeatureConfiguration randomBoolConfig) {
-            return randomFeatureContainsConfigClass(randomBoolConfig.getSubFeatures().map(Holder::value))
-                    && featureCancellations.shouldCancelNamespace(featureRegistryName.getNamespace());
-        }
-
-        //If it's not in a random feature config it may be alone.
-        return this.mushroomFeatureConfigClass.isInstance(configuredFeature.config());
+        return getSubFeatures(configuredFeature).anyMatch(this.mushroomFeatureClass::isInstance) &&
+                featureCancellations.shouldCancelNamespace(featureRegistryName.getNamespace());
     }
 
-    private boolean randomFeatureContainsConfigClass(Stream<ConfiguredFeature<?, ?>> randomFeatureConfig) {
-        Stream<FeatureConfiguration> stream = randomFeatureConfig.map(ConfiguredFeature::config);
-        return stream.anyMatch(this.mushroomFeatureConfigClass::isInstance);
+    private Stream<Feature> getSubFeatures(final Feature selectorFeature) {
+        return selectorFeature.getSubFeatures().map(Holder::value);
     }
-
 }

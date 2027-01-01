@@ -68,7 +68,7 @@ package brachy.modularui.drawable.text;
     * this.timeLastDraw += (long) amount * this.speed;
     * }
     * 
-    * @OnlyIn(Dist.CLIENT)
+    * 
     * 
     * @Override
     * public void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {

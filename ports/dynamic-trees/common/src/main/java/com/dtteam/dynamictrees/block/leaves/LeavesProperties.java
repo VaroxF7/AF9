@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.block.leaves;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.cell.CellKit;
 import com.dtteam.dynamictrees.api.registry.RegistryEntry;
@@ -417,7 +418,7 @@ public class LeavesProperties extends RegistryEntry<LeavesProperties> implements
     }
 
     public BlockState getDynamicLeavesState(int hydro) {
-        return Optional.ofNullable(dynamicLeavesBlockHydroStates[Math.clamp(hydro, 0, maxHydro)])
+        return Optional.ofNullable(dynamicLeavesBlockHydroStates[MathUtils.clamp(hydro, 0, maxHydro)])
                 .orElse(Blocks.AIR.defaultBlockState());
     }
 

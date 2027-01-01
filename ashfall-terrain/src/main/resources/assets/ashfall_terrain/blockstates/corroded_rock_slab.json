@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "type=bottom": {
+      "type": "ashfall_terrain:spread",
+      "model": "ashfall_terrain:block/corroded_rock_slab"
+    },
+    "type=top": {
+      "type": "ashfall_terrain:spread",
+      "model": "ashfall_terrain:block/corroded_rock_slab_top"
+    },
+    "type=double": {
+      "type": "ashfall_terrain:spread",
+      "model": "ashfall_terrain:block/corroded_rock"
+    }
+  }
+}

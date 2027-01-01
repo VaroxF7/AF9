@@ -173,7 +173,33 @@ public class ItemBuilder<T extends Item, P> extends AbstractBuilder<Item, T, P, 
         return this;
     }
 
-    // TODO <1.21.4> alternate item coloring helper?
+    /**
+     * Compute the tints of this item in code. The function gets the layer.
+     *
+     * @param color The function, only loaded on the client
+     * @return this {@link ItemBuilder}
+     */
+    public ItemBuilder<T, P> color(NonNullSupplier<Supplier<com.tterrag.registrate.client.ItemColor>> color) {
+        if (this.color == null) {
+            RegistrateDistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> onRegister(
+                    item -> com.tterrag.registrate.client.ItemModelHandlers.registerColor(item, this.color.get().get())));
+        }
+        this.color = color;
+        return this;
+    }
+
+    @org.jspecify.annotations.Nullable
+    private NonNullSupplier<Supplier<com.tterrag.registrate.client.ItemColor>> color;
+
+    /**
+     * Configure the model of this item as plain JSON, instead of with the game's own generators.
+     *
+     * @param cons The callback which will be invoked during data generation.
+     * @return this {@link ItemBuilder}
+     */
+    public ItemBuilder<T, P> model(NonNullBiConsumer<DataGenContext<Item, T>, com.tterrag.registrate.providers.RegistrateItemModelProvider> cons) {
+        return setData(ProviderType.ITEM_MODEL_JSON, cons).setData(ProviderType.ITEM_MODEL, NonNullBiConsumer.noop());
+    }
 
     /**
      * Assign the default model to this item, which is simply a generated model with a single texture of the same name.

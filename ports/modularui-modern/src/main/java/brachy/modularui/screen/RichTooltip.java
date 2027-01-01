@@ -27,8 +27,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -127,12 +125,10 @@ public class RichTooltip implements IRichTextBuilder<RichTooltip> {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void draw(GuiContext context) {
         draw(context, ItemStack.EMPTY);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void draw(GuiContext context, ItemStack stack) {
         if (this.autoUpdate) markDirty();
         if (isEmpty()) return;
@@ -407,7 +403,7 @@ public class RichTooltip implements IRichTextBuilder<RichTooltip> {
     public static void findIngredientArea(Area area, int x, int y) {
         Screen screen = MCHelper.getCurrentScreen();
         if (screen instanceof AbstractContainerScreen<?> containerScreen) {
-            Slot slot = ((brachy.modularui.core.mixins.client.AbstractContainerScreenAccessor) containerScreen).getHoveredSlot();
+            Slot slot = ((IClickableContainerScreen) containerScreen).modularui$getHoveredSlot();
             if (slot != null) {
                 int sx = slot.x + containerScreen.getLeftPos();
                 int sy = slot.y + containerScreen.getTopPos();

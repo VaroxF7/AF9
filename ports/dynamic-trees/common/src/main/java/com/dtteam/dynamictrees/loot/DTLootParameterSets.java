@@ -26,6 +26,7 @@ public final class DTLootParameterSets {
     );
 
     public static final ContextKeySet LEAVES_BLOCK = register("leaves_block", builder ->
+            // what a broken vanilla block has, and what Dynamic Trees adds to it
             builder.required(LootContextParams.BLOCK_STATE)
                     .required(LootContextParams.ORIGIN)
                     .required(LootContextParams.TOOL)

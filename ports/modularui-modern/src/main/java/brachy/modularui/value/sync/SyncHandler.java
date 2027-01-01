@@ -8,8 +8,6 @@ import brachy.modularui.network.ModularNetworkSide;
 import brachy.modularui.utils.sides.SidedAccessHelper;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import io.netty.buffer.Unpooled;
 import lombok.Getter;
@@ -69,7 +67,6 @@ public abstract class SyncHandler<S extends SyncHandler<S>> implements ISyncOrVa
      * @param id             an internal denominator to identify this package
      * @param bufferConsumer the package builder
      */
-    @OnlyIn(Dist.CLIENT)
     public final void syncToServer(int id, @NotNull IPacketWriter<? super RegistryFriendlyByteBuf> bufferConsumer) {
         if (!isAllowC2S()) {
             ModularUI.LOGGER.throwing(Level.WARN,
@@ -134,7 +131,6 @@ public abstract class SyncHandler<S extends SyncHandler<S>> implements ISyncOrVa
      * @param buf package
      */
     @ApiStatus.OverrideOnly
-    @OnlyIn(Dist.CLIENT)
     public abstract void readOnClient(int id, RegistryFriendlyByteBuf buf);
 
     /**
@@ -230,7 +226,6 @@ public abstract class SyncHandler<S extends SyncHandler<S>> implements ISyncOrVa
         send(ModularNetwork.SERVER, panel, packet, syncHandler);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void sendToServer(String panel, RegistryFriendlyByteBuf packet, SyncHandler<?> syncHandler) {
         send(ModularNetwork.CLIENT, panel, packet, syncHandler);
     }

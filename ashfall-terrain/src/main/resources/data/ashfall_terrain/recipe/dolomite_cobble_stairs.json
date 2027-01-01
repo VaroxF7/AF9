@@ -9,7 +9,7 @@
     "#": "ashfall_terrain:dolomite_cobble"
   },
   "result": {
-    "id": "ashfall_terrain:dolomite_cobble_stairs",
-    "count": 4
+    "count": 4,
+    "id": "ashfall_terrain:dolomite_cobble_stairs"
   }
 }

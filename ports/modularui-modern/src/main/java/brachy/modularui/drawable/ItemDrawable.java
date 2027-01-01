@@ -11,8 +11,6 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -43,12 +41,16 @@ public class ItemDrawable implements IDrawable {
     @Setter
     private int cycleTime = 1000;
 
+    private static ItemStack[] stacksOf(Ingredient ingredient) {
+        return ingredient.items().map(ItemStack::new).toArray(ItemStack[]::new);
+    }
+
     private ItemDrawable() {
         this(new ItemStack[0]);
     }
 
     public ItemDrawable(Ingredient ingredient) {
-        this(ingredient.getItems());
+        this(stacksOf(ingredient));
     }
 
     public ItemDrawable(ItemStack... items) {
@@ -75,7 +77,6 @@ public class ItemDrawable implements IDrawable {
         return CODEC.codec().parse(JsonOps.INSTANCE, json).getOrThrow(JsonParseException::new);
     }
 
-    @OnlyIn(Dist.CLIENT)
     @Override
     public void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {
         if (this.items.length == 0) return;
@@ -101,7 +102,7 @@ public class ItemDrawable implements IDrawable {
     }
 
     public void ingredient(Ingredient ingredient) {
-        items(ingredient.getItems());
+        items(stacksOf(ingredient));
     }
 
     public ItemDrawable items(Collection<ItemStack> items) {

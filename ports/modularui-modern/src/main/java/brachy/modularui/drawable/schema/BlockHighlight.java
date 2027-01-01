@@ -1,5 +1,6 @@
 package brachy.modularui.drawable.schema;
 
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.BlockHitResult;
@@ -73,24 +74,72 @@ public class BlockHighlight {
         }
     }
 
+    /**
+     * Highlights a block. Only does something while a schema is drawn.
+     */
     public void renderHighlight(PoseStack poseStack, BlockPos pos, Direction direction, Vector3f camera) {
-        // Rendered via Blaze3D pipeline when a VertexConsumer is provided via renderHighlight(poseStack, consumer, ...)
+        BlockPos immutablePos = pos.immutable();
+        Vector3f cameraPos = new Vector3f(camera);
+        Matrix4f transform = new Matrix4f(poseStack.last().pose());
+        BaseSchemaRenderer.addOverlay((stack, collector) -> {
+            stack.pushPose();
+            stack.mulPose(transform);
+            collector.submitCustomGeometry(stack, RenderTypes.debugQuads(), (pose, buffer) -> {
+                PoseStack inner = new PoseStack();
+                inner.last().set(pose);
+                renderHighlight(inner, buffer, immutablePos, direction, cameraPos);
+            });
+            stack.popPose();
+        });
     }
 
+    /**
+     * Writes the highlight into a buffer of quads with position and color.
+     */
     public void renderHighlight(PoseStack poseStack, VertexConsumer consumer, BlockPos pos,
                                 @Nullable Direction direction, Vector3f camera) {
         poseStack.pushPose();
         poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
         if (this.allSides) direction = null;
         Matrix4f pose = poseStack.last().pose();
-        if (direction == null) {
+        if (this.thickness > 0) {
+            // scale frame thickness with distance to camera
+            float distance = camera.distance(pos.getX() + 0.5f, pos.getY() + 0.5f, pos.getZ() + 0.5f);
+            float offset = (float) (this.thickness * (1 + Math.max(0, Math.sqrt(distance) - 3) / 5.0f));
             for (Direction dir : Direction.values()) {
-                buildFace(pose, consumer, dir, this.color);
+                if (direction == null || direction == dir) buildFrameFace(pose, consumer, dir, offset, this.color);
             }
         } else {
-            buildFace(pose, consumer, direction, this.color);
+            for (Direction dir : Direction.values()) {
+                if (direction == null || direction == dir) buildFace(pose, consumer, dir, this.color);
+            }
         }
         poseStack.popPose();
+    }
+
+    protected static void buildFrameFace(Matrix4f pose, VertexConsumer builder, @NotNull Direction side,
+                                         float offset, int color) {
+        float[] vert = vertices[side.get3DDataValue()];
+        int last = 9;
+        for (int i = 0; i < 12; i += 3) {
+            // one quad along each edge
+            buildVertex(pose, builder, vert, last, color);
+            buildVertex(pose, builder, vert, i, color);
+            buildInnerVertex(pose, builder, vert, i, side, offset, color);
+            buildInnerVertex(pose, builder, vert, last, side, offset, color);
+            last = i;
+        }
+    }
+
+    private static void buildInnerVertex(Matrix4f pose, VertexConsumer builder, float[] vertices, int vertexIndex,
+                                         @NotNull Direction side, float offset, int color) {
+        float x = vertices[vertexIndex];
+        float y = vertices[vertexIndex + 1];
+        float z = vertices[vertexIndex + 2];
+        if (side.getAxis() != Direction.Axis.X) x += x >= 1 ? -offset : offset;
+        if (side.getAxis() != Direction.Axis.Y) y += y >= 1 ? -offset : offset;
+        if (side.getAxis() != Direction.Axis.Z) z += z >= 1 ? -offset : offset;
+        builder.addVertex(pose, x, y, z).setColor(color);
     }
 
     protected static void buildVertex(Matrix4f pose, VertexConsumer builder, float[] vertices, int vertexIndex,

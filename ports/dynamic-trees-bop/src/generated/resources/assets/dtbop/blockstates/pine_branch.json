@@ -1,7 +1,12 @@
 {
   "variants": {
     "": {
-      "model": "dtbop:block/pine_branch"
+      "type": "dynamictrees:branch",
+      "family": "dtbop:pine",
+      "textures": {
+        "bark": "biomesoplenty:block/pine_log",
+        "rings": "biomesoplenty:block/pine_log_top"
+      }
     }
   }
 }

@@ -14,13 +14,13 @@ import com.dtteam.dynamictrees.utility.MathUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class RedwoodLogic extends GrowthLogicKit {
 
-    public RedwoodLogic(ResourceLocation registryName) {
+    public RedwoodLogic(Identifier registryName) {
         super(registryName);
     }
 
@@ -66,7 +66,7 @@ public class RedwoodLogic extends GrowthLogicKit {
         // Create probability map for direction change
         for (Direction dir : Direction.values()) {
             if (!dir.equals(originDir)) {
-                BlockPos deltaPos = pos.offset(dir.getNormal());
+                BlockPos deltaPos = pos.relative(dir);
                 // Check probability for surrounding blocks
                 // Typically Air:1, Leaves:2, Branches: 2+r
                 if (signalY >= configuration.getLowestBranchHeight(context)) {

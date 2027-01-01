@@ -1,1 +1,8 @@
-{"parent": "minecraft:block/slab", "textures": {"bottom": "ashfall_terrain:block/schist", "top": "ashfall_terrain:block/schist", "side": "ashfall_terrain:block/schist"}}
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "ashfall_terrain:block/schist",
+    "top": "ashfall_terrain:block/schist",
+    "side": "ashfall_terrain:block/schist"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "ashfall_terrain:block/loose_template/sedimentary_1",
+  "textures": {
+    "texture": "ashfall_terrain:block/conglomerate"
+  }
+}

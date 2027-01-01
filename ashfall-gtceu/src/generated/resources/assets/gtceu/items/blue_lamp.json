@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "gtceu:lamp",
+    "model": "gtceu:item/blue_lamp"
+  }
+}

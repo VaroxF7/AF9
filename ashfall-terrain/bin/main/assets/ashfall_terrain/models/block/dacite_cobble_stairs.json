@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "ashfall_terrain:block/dacite_cobble",
+    "top": "ashfall_terrain:block/dacite_cobble",
+    "side": "ashfall_terrain:block/dacite_cobble"
+  }
+}

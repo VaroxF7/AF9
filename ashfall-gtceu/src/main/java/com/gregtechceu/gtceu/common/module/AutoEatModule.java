@@ -1,0 +1,68 @@
+package com.gregtechceu.gtceu.common.module;
+
+import net.minecraft.core.component.DataComponents;
+import com.gregtechceu.gtceu.api.transfer.handler.InvWrapper;
+import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
+import com.gregtechceu.gtceu.api.capability.IElectricItem;
+import com.gregtechceu.gtceu.api.item.armor.ArmorUtils;
+import com.gregtechceu.gtceu.api.item.module.ItemModule;
+import com.gregtechceu.gtceu.api.item.module.ModuleContext;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandler;
+import com.gregtechceu.gtceu.api.transfer.handler.IItemHandlerModifiable;
+
+import org.jetbrains.annotations.NotNull;
+
+public class AutoEatModule extends ItemModule {
+
+    private static final long ENERGY_PER_USE = 512;
+
+    public AutoEatModule(Identifier id) {
+        super(id);
+    }
+
+    @Override
+    public Component getInfo() {
+        return Component.translatable(getDescriptionLanguageKey(), (double) ENERGY_PER_USE / (double) 10);
+    }
+
+    @Override
+    public void onArmorTick(ModuleContext moduleContext, LivingEntity entity) {
+        if (!isEnabled(moduleContext) || !(entity instanceof Player player) || player.level().isClientSide()) return;
+        super.onArmorTick(moduleContext, entity);
+        IElectricItem electricItem = GTCapabilityHelper.getElectricItem(moduleContext.getAppliedTo());
+        if (electricItem == null) return;
+        supplyFood(electricItem, player, ENERGY_PER_USE);
+    }
+
+    public static void supplyFood(@NotNull IElectricItem item, Player player, long energyPerUse) {
+        if (item.canUse(energyPerUse / 10) && player.getFoodData().needsFood()) {
+            int slotId = -1;
+            var items = new InvWrapper(player.getInventory());
+                for (int i = 0; i < items.getSlots(); i++) {
+                    ItemStack current = items.getStackInSlot(i);
+                    if (current.has(DataComponents.FOOD)) {
+                        slotId = i;
+                        break;
+                    }
+                }
+
+                if (slotId > -1) {
+                    ItemStack stack = items.getStackInSlot(slotId);
+                    InteractionResult result = ArmorUtils.eat(player, stack);
+                    if (result instanceof InteractionResult.Success success) {
+                        ItemStack remainder = success.heldItemTransformedTo();
+                        items.setStackInSlot(slotId, remainder == null ? ItemStack.EMPTY : remainder);
+                        item.discharge(energyPerUse / 10, item.getTier(), true, false, false);
+                    }
+                }
+        }
+    }
+}

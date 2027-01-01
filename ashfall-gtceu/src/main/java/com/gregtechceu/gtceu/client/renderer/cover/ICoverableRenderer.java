@@ -1,0 +1,122 @@
+package com.gregtechceu.gtceu.client.renderer.cover;
+
+import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.capability.ICoverable;
+import com.gregtechceu.gtceu.api.cover.CoverBehavior;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.gregtechceu.gtceu.client.model.GTModelProperties;
+import com.gregtechceu.gtceu.client.model.quad.StaticFaceBakery;
+import com.gregtechceu.gtceu.client.util.RenderUtil;
+import com.gregtechceu.gtceu.common.cover.FacadeCover;
+import com.gregtechceu.gtceu.utils.GTUtil;
+
+import com.gregtechceu.gtceu.client.renderer.buffer.MultiBufferSource;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.neoforged.neoforge.model.data.ModelData;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.*;
+
+public interface ICoverableRenderer {
+
+    TextureAtlasSprite[] COVER_BACK_PLATE = new TextureAtlasSprite[1];
+
+    static void initSprites(TextureAtlas atlas) {
+        COVER_BACK_PLATE[0] = atlas.getSprite(GTCEu.id("block/cover/cover_back_plate"));
+    }
+
+    default void renderCovers(List<BakedQuad> quads, ICoverable coverable, BlockPos pos, BlockAndTintGetter level,
+                              @Nullable Direction side, RandomSource rand, ModelData modelData) {
+        Map<Direction, ModelData> coverModelData = modelData.get(GTModelProperties.COVER_MODEL_DATA);
+        double thickness = coverable.getCoverPlateThickness();
+
+        if (thickness <= 0) {
+            removeOpaqueFullBlockFacadeBacking(quads, coverable, pos, level, coverModelData);
+        }
+
+        byte coverMask = 0;
+        for (Direction face : GTUtil.DIRECTIONS) {
+            if (coverable.hasCover(face)) {
+                coverMask |= 1 << face.ordinal();
+            }
+        }
+
+        for (Direction face : GTUtil.DIRECTIONS) {
+            CoverBehavior cover = coverable.getCoverAtSide(face);
+            if (cover == null) continue;
+            // it won't ever be null on the client
+            // noinspection DataFlowIssue
+            ICoverRenderer coverRenderer = cover.getCoverRenderer().get();
+
+            if (thickness > 0 &&
+                    cover.shouldRenderPlate() && coverRenderer.shouldRenderBackPlateForSide(cover, pos, level, side)) {
+                // All faces are slightly under a full block's size to never show the beginning of
+                // the second row of pixels of the block's texture and to combat Z-fighting.
+                var cube = StaticFaceBakery.createFaceCube(face, thickness);
+
+                if (side == null) { // render back
+                    quads.add(StaticFaceBakery.bakeFace(cube, face.getOpposite(), COVER_BACK_PLATE[0], true));
+                } else if (side != face.getOpposite() &&
+                        (((coverMask >> side.ordinal()) & 1) == 0 || side == face)) { // render sides
+                            quads.add(StaticFaceBakery.bakeFace(cube, side, COVER_BACK_PLATE[0], true));
+                        }
+            }
+
+            ModelData coverData = coverModelData != null ? coverModelData.getOrDefault(face, ModelData.EMPTY) :
+                    ModelData.EMPTY;
+            coverRenderer.renderCover(quads, side, rand, cover, pos, level, coverData);
+        }
+    }
+
+    private static void removeOpaqueFullBlockFacadeBacking(List<BakedQuad> quads, ICoverable coverable, BlockPos pos,
+                                                           BlockAndTintGetter level,
+                                                           @Nullable Map<Direction, ModelData> coverModelData) {
+        EnumSet<Direction> opaqueFacadeFaces = EnumSet.noneOf(Direction.class);
+        for (Direction face : GTUtil.DIRECTIONS) {
+            CoverBehavior cover = coverable.getCoverAtSide(face);
+            if (!(cover instanceof FacadeCover facade)) continue;
+
+            RandomSource rand = RandomSource.create(facade.getFacadeState().getSeed(pos));
+            ModelData coverData = coverModelData != null ?
+                    coverModelData.getOrDefault(face, ModelData.EMPTY) : ModelData.EMPTY;
+            if (FacadeCoverRenderer.occludesFullBlockFace(facade, pos, level, rand, coverData)) {
+                opaqueFacadeFaces.add(face);
+            }
+        }
+
+        if (opaqueFacadeFaces.isEmpty()) return;
+
+        ListIterator<BakedQuad> iterator = quads.listIterator();
+        while (iterator.hasNext()) {
+            BakedQuad quad = iterator.next();
+            if (opaqueFacadeFaces.contains(quad.direction())) {
+                iterator.remove();
+            }
+        }
+    }
+
+    default void renderDynamicCovers(MetaMachine machine, float partialTick, PoseStack poseStack,
+                                     MultiBufferSource buffer, int packedLight, int packedOverlay) {
+        ICoverable coverable = machine.getCoverContainer();
+        for (Direction face : GTUtil.DIRECTIONS) {
+            CoverBehavior cover = coverable.getCoverAtSide(face);
+            IDynamicCoverRenderer renderer = cover != null ? cover.getDynamicRenderer().get() : null;
+            if (renderer != null) {
+                poseStack.pushPose();
+                RenderUtil.moveToFace(poseStack, .5f, .5f, .5f, face);
+                RenderUtil.rotateToFace(poseStack, face, Direction.NORTH);
+                poseStack.translate(-.5f, -.5f, .01f);
+                renderer.render(machine, face, partialTick, poseStack, buffer, packedLight, packedOverlay);
+                poseStack.popPose();
+            }
+        }
+    }
+}

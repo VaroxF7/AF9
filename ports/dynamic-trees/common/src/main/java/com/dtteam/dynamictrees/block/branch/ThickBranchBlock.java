@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.block.branch;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.block.fruit.FruitBlock;
 import com.dtteam.dynamictrees.block.pod.PodBlock;
 import com.dtteam.dynamictrees.data.tags.DTBlockTags;
@@ -67,7 +68,7 @@ public class ThickBranchBlock extends BasicBranchBlock implements Musable {
         if (!(state.getBlock() instanceof ThickBranchBlock)) {
             return super.getRadius(state);
         }
-        return isSameTree(state) ? Math.clamp(state.getValue(RADIUS_DOUBLE), 1, getMaxRadius()) : 0;
+        return isSameTree(state) ? MathUtils.clamp(state.getValue(RADIUS_DOUBLE), 1, getMaxRadius()) : 0;
     }
 
     @Override

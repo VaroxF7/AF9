@@ -41,7 +41,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_id               : mod_id,
             minecraft_version    : "[26.4,26.5)",
             loader_version       : libs.versions.loader.get(),
-            forge_version        : "26.4.1.0-beta",
+            forge_version        : "26.4.0.0-beta",
 
             jei_version          : forge.versions.jei.get(),
             curios_version       : forge.versions.curios.get(),

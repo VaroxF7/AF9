@@ -8,7 +8,7 @@
     "#": "ashfall_terrain:marble_cobble"
   },
   "result": {
-    "id": "ashfall_terrain:marble_cobble_wall",
-    "count": 6
+    "count": 6,
+    "id": "ashfall_terrain:marble_cobble_wall"
   }
 }

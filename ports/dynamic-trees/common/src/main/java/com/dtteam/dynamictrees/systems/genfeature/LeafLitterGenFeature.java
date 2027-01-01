@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.systems.genfeature;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.configuration.ConfigurationProperty;
 import com.dtteam.dynamictrees.api.network.MapSignal;
 import com.dtteam.dynamictrees.systems.genfeature.context.PostGenerationContext;
@@ -55,7 +56,7 @@ public class LeafLitterGenFeature extends GenFeature {
             final RandomSource random = context.random();
             int qty = configuration.get(QUANTITY);
             Block leaf_litter = configuration.get(LEAF_LITTER_BLOCK);
-            int maxAmount = Math.clamp(configuration.get(MAX_LITTER_AMOUNT), 1, 4);
+            int maxAmount = MathUtils.clamp(configuration.get(MAX_LITTER_AMOUNT), 1, 4);
 
             for (int j = 0; j < qty; j++) {
                 final BlockPos pos = context.endPoints().get(context.random().nextInt(context.endPoints().size()));
@@ -86,7 +87,7 @@ public class LeafLitterGenFeature extends GenFeature {
 
         Block leafLitter = configuration.get(LEAF_LITTER_BLOCK);
         BlockPos placePos = getPlacePos(configuration, pos, level, random);
-        int maxAmount = Math.clamp(configuration.get(MAX_LITTER_AMOUNT), 1, 4);
+        int maxAmount = MathUtils.clamp(configuration.get(MAX_LITTER_AMOUNT), 1, 4);
         if (placePos != null){
             int surroundingLitter = countLitterAround(placePos, level, leafLitter);
             if (surroundingLitter > configuration.get(MAX_LITTER_AROUND)) return false;

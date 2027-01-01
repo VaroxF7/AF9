@@ -1,0 +1,18 @@
+{
+  "type": "neoforge:add_table",
+  "condition": {
+    "type": "minecraft:all_of",
+    "terms": [
+      {
+        "type": "gtceu:config_value",
+        "config_field": "worldgen.addLoot"
+      },
+      {
+        "type": "neoforge:loot_table_id",
+        "loot_table_id": "minecraft:chests/stronghold_crossing"
+      }
+    ]
+  },
+  "priority": 0,
+  "table": "gtceu:chests/extra/stronghold_crossing"
+}

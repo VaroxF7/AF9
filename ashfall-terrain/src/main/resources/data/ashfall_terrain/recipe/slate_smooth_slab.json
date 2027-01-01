@@ -7,7 +7,7 @@
     "#": "ashfall_terrain:slate_smooth"
   },
   "result": {
-    "id": "ashfall_terrain:slate_smooth_slab",
-    "count": 6
+    "count": 6,
+    "id": "ashfall_terrain:slate_smooth_slab"
   }
 }

@@ -1,5 +1,7 @@
 package com.ashfall.upscale.pipeline;
 
+import org.joml.Matrix4f;
+
 /**
  * Deterministic Halton(2, 3) subpixel camera jitter generator for temporal upscalers
  * (AMD FSR 3.1 / FSR 4 ML and NVIDIA DLSS SR / DLAA).
@@ -138,31 +140,24 @@ public final class HaltonJitter {
     }
 
     /**
-     * Applies active subpixel jitter to a 4x4 column-major projection matrix ONLY when
-     * {@link #isWorldCameraPassActive()} is true. For GUI/HUD/hand scopes the matrix is untouched.
+     * Shifts the rendered image by the active jitter: the returned projection moves everything by
+     * {@code (jitterX, jitterY)} pixels in texture space, which is what the upscalers expect to be told.
      *
-     * @param colMajorProj 16-float column-major projection matrix (mutated in-place)
-     * @param renderWidth  world render target width in pixels
-     * @param renderHeight world render target height in pixels
-     * @param vulkanYDown  true if projection uses Vulkan Y-down clip space (negative Y offset)
-     * @return true if jitter was applied
+     * <p>The shift is applied after the projection (clip.xy += offset * clip.w), so it is also right when
+     * view bobbing or the nausea effect is baked into the matrix. Texture row 0 is NDC y = -1 in the game's
+     * Vulkan backend, hence the same sign on both axes.
+     *
+     * @return a jittered copy, or {@code projection} itself when no jitter is active
      */
-    public boolean applyToProjectionMatrix(float[] colMajorProj, int renderWidth, int renderHeight, boolean vulkanYDown) {
-        if (!isWorldCameraPassActive() || colMajorProj == null || colMajorProj.length < 16) {
-            return false;
+    public Matrix4f applyToProjection(Matrix4f projection, int renderWidth, int renderHeight) {
+        float x = activeJitterX();
+        float y = activeJitterY();
+        if ((x == 0.0f && y == 0.0f) || renderWidth <= 0 || renderHeight <= 0) {
+            return projection;
         }
-        if (renderWidth <= 0 || renderHeight <= 0) {
-            return false;
-        }
-        if (currentJitterX == 0.0f && currentJitterY == 0.0f) {
-            return false;
-        }
-        float ndcOffsetX = (2.0f * currentJitterX) / (float) renderWidth;
-        float ndcOffsetY = ((vulkanYDown ? -2.0f : 2.0f) * currentJitterY) / (float) renderHeight;
-        // Column 2 (indices 8, 9) shifts NDC x, y proportionally to -z_view (= w_clip)
-        colMajorProj[8] += ndcOffsetX;
-        colMajorProj[9] += ndcOffsetY;
-        return true;
+        return new Matrix4f()
+                .translation(2.0f * x / renderWidth, 2.0f * y / renderHeight, 0.0f)
+                .mul(projection);
     }
 
     public record JitterSample(float x, float y, int phaseIndex, int phaseCount) {

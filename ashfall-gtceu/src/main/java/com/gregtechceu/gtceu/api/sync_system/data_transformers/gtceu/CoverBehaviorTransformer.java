@@ -1,0 +1,146 @@
+package com.gregtechceu.gtceu.api.sync_system.data_transformers.gtceu;
+
+import net.minecraft.nbt.NumericTag;
+import net.minecraft.nbt.StringTag;
+import com.gregtechceu.gtceu.GTCEu;
+import com.gregtechceu.gtceu.api.capability.ICoverable;
+import com.gregtechceu.gtceu.api.cover.CoverBehavior;
+import com.gregtechceu.gtceu.api.registry.GTRegistries;
+import com.gregtechceu.gtceu.api.sync_system.data_transformers.ValueTransformer;
+
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+
+import org.jetbrains.annotations.Nullable;
+
+public class CoverBehaviorTransformer implements ValueTransformer<CoverBehavior> {
+
+    @Override
+    public Tag serializeNBT(@Nullable CoverBehavior value,
+                            CoverBehaviorTransformer.TransformerContext<CoverBehavior> context) {
+        if (value == null) {
+            var nullTag = new CompoundTag();
+            nullTag.putBoolean("null", true);
+            return nullTag;
+        }
+
+        var compound = new CompoundTag();
+        compound.putString("side", value.attachedSide.getSerializedName());
+        compound.putString("coverType", value.coverDefinition.getId().toString());
+        CompoundTag serializedCover = value.getSyncDataHolder().serializeNBT(context.lookup());
+        compound.put("data", serializedCover);
+        return compound;
+    }
+
+    @Override
+    public @Nullable CoverBehavior deserializeNBT(Tag t,
+                                                  TransformerContext<CoverBehavior> context) {
+        CompoundTag tag = ValueTransformer.assertTagType(CompoundTag.class, t, context);
+        if (tag.getBooleanOr("null", false)) {
+            return null;
+        }
+
+        if (!(context.holder() instanceof ICoverable holder)) {
+            GTCEu.LOGGER.error("Sync: Object attempting to load cover does not implement ICoverable {}", context);
+            return null;
+
+        }
+
+        CoverBehavior cover = context.currentValue();
+
+        /// Ldlib backwards compat
+        if (tag.contains("payload") && tag.contains("uid")) {
+            tag.putInt("side", tag.getCompoundOrEmpty("uid").getIntOr("side", 0));
+            tag.putString("coverType", tag.getCompoundOrEmpty("uid").getStringOr("id", ""));
+            tag.put("data", tag.getCompoundOrEmpty("payload").getCompoundOrEmpty("d"));
+        }
+
+        Direction side = null;
+        if (tag.get("side") instanceof StringTag) {
+            side = Direction.CODEC.byName(tag.getStringOr("side", ""));
+        } else if (tag.get("side") instanceof NumericTag) {
+            // backwards compat
+            side = Direction.values()[tag.getIntOr("side", 0)];
+        }
+
+        if (side == null) {
+            GTCEu.LOGGER.error("Error during NBT load: invalid side {}", tag.get("side"));
+            return null;
+        }
+
+        if (tag.isEmpty() || tag.getString("coverType").isEmpty()) {
+            holder.setCoverAtSide(null, side);
+            return null;
+        }
+        Identifier coverType = Identifier.tryParse(tag.getStringOr("coverType", ""));
+        if (cover == null || !cover.coverDefinition.getId().equals(coverType)) {
+            var coverReg = GTRegistries.COVERS.getValue(coverType);
+            if (coverReg == null) {
+                GTCEu.LOGGER.error("Error during NBT load: unknown cover type {} ({})", coverType,
+                        tag.getString("coverType"));
+                return null;
+            }
+            holder.setCoverAtSide(coverReg.createCoverBehavior(holder, side), side);
+        }
+
+        CoverBehavior newCover = holder.getCoverAtSide(side);
+        if (newCover == null) return null;
+
+        newCover.getSyncDataHolder().deserializeNBT(context.lookup(), tag.getCompoundOrEmpty("data"));
+
+        if (newCover.getAttachItem() == ItemStack.EMPTY) {
+            GTCEu.LOGGER.error("Invalid cover save state, this should never happen unless loading corrupted data.");
+            holder.setCoverAtSide(null, side);
+        }
+
+        return newCover;
+    }
+
+    @Override
+    public void writeToPacket(RegistryFriendlyByteBuf buf, @Nullable CoverBehavior value,
+                              TransformerContext<CoverBehavior> context) {
+        buf.writeBoolean(value != null);
+        if (value == null) return;
+        buf.writeEnum(value.attachedSide);
+        buf.writeIdentifier(value.coverDefinition.getId());
+        if (context.isClientFullSyncUpdate()) value.getSyncDataHolder().resyncAllFields();
+        value.getSyncDataHolder().writeClientPacket(context.lookup(), buf);
+    }
+
+    @Override
+    public @Nullable CoverBehavior readFromPacket(RegistryFriendlyByteBuf buf,
+                                                  TransformerContext<CoverBehavior> context) {
+        if (!(context.holder() instanceof ICoverable holder)) {
+            GTCEu.LOGGER.error("Sync: Object attempting to sync cover does not implement ICoverable {}", context);
+            return null;
+        }
+
+        if (!buf.readBoolean()) {
+            return null;
+        }
+
+        Direction side = buf.readEnum(Direction.class);
+        Identifier coverId = buf.readIdentifier();
+        CoverBehavior cover = context.currentValue();
+
+        if (cover == null || !cover.coverDefinition.getId().equals(coverId)) {
+            var coverReg = GTRegistries.COVERS.getValue(coverId);
+            if (coverReg == null) {
+                GTCEu.LOGGER.error("Error during packet read: unknown cover type {}", coverId);
+                return null;
+            }
+            holder.setCoverAtSide(coverReg.createCoverBehavior(holder, side), side);
+        }
+
+        CoverBehavior newCover = holder.getCoverAtSide(side);
+        if (newCover == null) return null;
+
+        newCover.getSyncDataHolder().readClientPacket(context.lookup(), buf);
+
+        return newCover;
+    }
+}

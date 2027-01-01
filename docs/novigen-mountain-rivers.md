@@ -23,4 +23,6 @@ The canyon country and its dry washes are gone with the Badlands. In the Highlan
 
 ## Under the mountains
 
-`NovigenColumns.carveMountainRiver` (config `riversThroughMountains`) carries the river through a massif in one cave: the same bed as outside, rock ledges beside the water, an arched roof, halls under thick rock with pillars on the ledges only. Water and headroom never break off between the two mouths (`NovigenTerrainRiverTest.riversRunThroughMountainsWithoutABreak`). Cave formations grow on its ceiling like in any other cave.
+`NovigenColumns.carveMountainRiver` (config `riversThroughMountains`) carries the river through a massif in one cave: rock ledges beside the water, an arched roof, a pillar here and there on the ledges only. It is a tunnel, not a cavern: the river narrows before the rock closes over it (`TerraRivers.caveWidth`, 4 to 11 blocks of water), the cave is about 15 blocks wide and 9 high, with at least 4 blocks of air over the water. Water and headroom never break off between the two mouths (`NovigenTerrainRiverTest.riversRunThroughMountainsWithoutABreak`). Cave formations grow on its ceiling like in any other cave.
+
+In Terra (`ashfall-terrain/`, Minecraft 26.4) the classes are `TerraRivers`, `TerraTerrain` and `TerraColumns`; the small caves exist only there. The 1.20.1 Novigen still has the old halls (up to 30 blocks high).

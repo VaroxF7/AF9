@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "gtceu:treated_wood_door",
+            "state": {
+              "half": "lower"
+            }
+          },
+          "name": "gtceu:treated_wood_door"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "gtceu:blocks/treated_wood_door"
+}

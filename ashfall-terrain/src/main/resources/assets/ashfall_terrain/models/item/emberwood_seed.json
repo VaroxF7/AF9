@@ -1,0 +1,6 @@
+{
+  "parent": "dynamictrees:item/standard_seed",
+  "textures": {
+    "layer0": "ashfall_terrain:item/emberwood_seed"
+  }
+}

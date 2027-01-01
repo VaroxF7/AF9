@@ -1,5 +1,6 @@
 package brachy.modularui.widgets;
 
+import net.neoforged.neoforge.common.Tags;
 import brachy.modularui.api.ITheme;
 import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.integration.recipeviewer.RecipeSlotRole;
@@ -55,7 +56,7 @@ public abstract class AbstractFluidDisplayWidget<W extends AbstractFluidDisplayW
         float c = getCapacity();
         if (c > 0 && fluid.getAmount() > 0) {
             int newH = (int) MathUtils.rescaleLinear(fluid.getAmount(), 0, c, 1, h);
-            if (!this.flipLighterThanAir || !fluid.getFluid().getFluidType().isLighterThanAir()) y += h - newH;
+            if (!this.flipLighterThanAir || !fluid.is(Tags.Fluids.LIGHTER_THAN_AIR)) y += h - newH;
             h = newH;
         }
         GuiDraw.drawFluidTexture(context.getGraphics(), fluid, x, y, w, h, context.getCurrentDrawingZ());

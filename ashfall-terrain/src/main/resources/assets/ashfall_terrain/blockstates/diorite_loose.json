@@ -1,0 +1,55 @@
+{
+  "variants": {
+    "count=1": [
+      {
+        "model": "ashfall_terrain:block/diorite_loose_1"
+      },
+      {
+        "model": "ashfall_terrain:block/diorite_loose_1",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/diorite_loose_1",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/diorite_loose_1",
+        "y": 270
+      }
+    ],
+    "count=2": [
+      {
+        "model": "ashfall_terrain:block/diorite_loose_2"
+      },
+      {
+        "model": "ashfall_terrain:block/diorite_loose_2",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/diorite_loose_2",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/diorite_loose_2",
+        "y": 270
+      }
+    ],
+    "count=3": [
+      {
+        "model": "ashfall_terrain:block/diorite_loose_3"
+      },
+      {
+        "model": "ashfall_terrain:block/diorite_loose_3",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/diorite_loose_3",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/diorite_loose_3",
+        "y": 270
+      }
+    ]
+  }
+}

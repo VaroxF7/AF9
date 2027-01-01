@@ -7,7 +7,7 @@
     "#": "ashfall_terrain:phyllite_bricks"
   },
   "result": {
-    "id": "ashfall_terrain:phyllite_bricks_slab",
-    "count": 6
+    "count": 6,
+    "id": "ashfall_terrain:phyllite_bricks_slab"
   }
 }

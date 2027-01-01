@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ashfall_terrain:block/sea/plumose_anemone_orange",
+    "particle": "ashfall_terrain:block/sea/plumose_anemone_orange"
+  }
+}

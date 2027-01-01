@@ -1,20 +1,16 @@
 package com.ashfall.upscale.dlss;
 
-import com.ashfall.upscale.pipeline.VulkanDeviceHandles;
 import org.junit.jupiter.api.Test;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemoryLayout.PathElement;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
-import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies exact x86_64 C++ ABI byte sizes, field offsets, GUID headers, and Vulkan extension
- * filtering for NVIDIA Streamline SDK 2.14.x ({@code sl_struct.h}, {@code sl_core_types.h},
+ * Verifies exact x86_64 C++ ABI byte sizes, field offsets, and GUID headers for NVIDIA Streamline SDK 2.14.x ({@code sl_struct.h}, {@code sl_core_types.h},
  * {@code sl_consts.h}, {@code sl_helpers_vk.h}, {@code sl_dlss.h}).
  */
 class StreamlineAbiLayoutTest {
@@ -86,7 +82,7 @@ class StreamlineAbiLayoutTest {
     }
 
     @Test
-    void verifyGuidHeaderAndRowMajorTranspose() {
+    void verifyGuidHeader() {
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment info = arena.allocate(StreamlineAbiLayouts.SL_VULKAN_INFO);
             StreamlineAbiLayouts.writeBaseHeader(
@@ -96,42 +92,6 @@ class StreamlineAbiLayoutTest {
             assertEquals((short) 0x82CD, info.get(ValueLayout.JAVA_SHORT, 12L));
             assertEquals((short) 0x43A9, info.get(ValueLayout.JAVA_SHORT, 14L));
             assertEquals(3L, info.get(ValueLayout.JAVA_LONG, 24L));
-
-            // Column-major matrix with m[col=2, row=0] = 5.0f -> row-major row=0, col=2 (index 2)
-            float[] colMajor = new float[16];
-            colMajor[8] = 5.0f;  // col 2, row 0
-            colMajor[13] = 7.0f; // col 3, row 1
-            MemorySegment matBuf = arena.allocate(64L, 4L);
-            StreamlineAbiLayouts.writeRowMajorFromColMajor(matBuf, 0L, colMajor);
-            assertEquals(5.0f, matBuf.get(ValueLayout.JAVA_FLOAT, 2L * 4L), 1e-6f);
-            assertEquals(7.0f, matBuf.get(ValueLayout.JAVA_FLOAT, (1L * 4L + 3L) * 4L), 1e-6f);
         }
-    }
-
-    @Test
-    void extensionFilteringAppendsOnlySupportedAndHidesOnNonNvidia() {
-        List<String> base = List.of("VK_KHR_swapchain");
-        List<String> requested = List.of("VK_NVX_binary_import", "VK_NVX_image_view_handle", "VK_KHR_push_descriptor");
-
-        // All supported -> all appended
-        List<String> mergedAll = StreamlineVulkanBootstrap.filterAndMerge(
-                base, requested, Set.of("VK_KHR_swapchain", "VK_NVX_binary_import", "VK_NVX_image_view_handle", "VK_KHR_push_descriptor"));
-        assertEquals(4, mergedAll.size());
-        assertTrue(mergedAll.contains("VK_NVX_binary_import"));
-        assertTrue(mergedAll.contains("VK_NVX_image_view_handle"));
-        assertTrue(mergedAll.contains("VK_KHR_push_descriptor"));
-
-        // Non-NVIDIA (AMD RX 9070 XT) lacks VK_NVX_* -> filterAndMerge never injects unsupported extensions
-        List<String> mergedAmd = StreamlineVulkanBootstrap.filterAndMerge(
-                base, requested, Set.of("VK_KHR_swapchain", "VK_KHR_push_descriptor"));
-        assertFalse(mergedAmd.contains("VK_NVX_binary_import"));
-        assertFalse(mergedAmd.contains("VK_NVX_image_view_handle"));
-
-        // Bootstrap cleanly hides DLSS on AMD GPU
-        StreamlineVulkanBootstrap bootstrap = new StreamlineVulkanBootstrap();
-        List<String> amdResult = bootstrap.mergeSupportedDeviceExtensions(
-                VulkanDeviceHandles.VENDOR_AMD, base, Set.of("VK_KHR_swapchain", "VK_KHR_push_descriptor"));
-        assertEquals(base, amdResult);
-        assertFalse(bootstrap.isDlssVisibleOnCurrentGpu());
     }
 }

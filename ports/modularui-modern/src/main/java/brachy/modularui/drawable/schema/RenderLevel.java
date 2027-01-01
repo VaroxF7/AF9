@@ -1,7 +1,10 @@
 package brachy.modularui.drawable.schema;
 
+import net.neoforged.neoforge.model.data.ModelData;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
@@ -11,7 +14,6 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,7 +36,7 @@ import java.util.List;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-public class RenderLevel implements LevelReader {
+public class RenderLevel implements LevelReader, BlockAndTintGetter {
 
     @Getter
     private final ISchema schema;
@@ -107,11 +109,6 @@ public class RenderLevel implements LevelReader {
     }
 
     @Override
-    public BiomeManager getBiomeManager() {
-        return level.getBiomeManager();
-    }
-
-    @Override
     public Holder<Biome> getUncachedBiome(int x, int y, int z) {
         return level.getUncachedBiome(x, y, z);
     }
@@ -142,8 +139,20 @@ public class RenderLevel implements LevelReader {
     }
 
     @Override
-    public float getShade(Direction direction, boolean shade) {
-        return level.getShade(direction, shade);
+    public CardinalLighting cardinalLighting() {
+        return CardinalLighting.DEFAULT;
+    }
+
+    @Override
+    public int getBlockTint(BlockPos pos, ColorResolver color) {
+        return color.getColor(getUncachedBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2).value(),
+                pos.getX(), pos.getZ());
+    }
+
+    @Override
+    public ModelData getModelData(BlockPos pos) {
+        BlockEntity blockEntity = getBlockEntity(pos);
+        return blockEntity == null ? ModelData.EMPTY : blockEntity.getModelData();
     }
 
     @Override

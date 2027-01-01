@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.systems.genfeature;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.configuration.ConfigurationProperty;
 import com.dtteam.dynamictrees.api.network.MapSignal;
 import com.dtteam.dynamictrees.block.branch.BranchBlock;
@@ -213,7 +214,7 @@ public class VinesGenFeature extends GenFeature {
 
     protected void placeVines(LevelAccessor level, BlockPos vinePos, BlockState vinesState, int maxLength, @Nullable BlockState tipState, VineType vineType, boolean worldGen) {
         // Generate a random length for the vine.
-        final int len = worldGen ? Math.clamp(level.getRandom().nextInt(maxLength) + 3, 3, maxLength) : 1;
+        final int len = worldGen ? MathUtils.clamp(level.getRandom().nextInt(maxLength) + 3, 3, maxLength) : 1;
         final BlockPos.MutableBlockPos mPos = new BlockPos.MutableBlockPos(vinePos.getX(), vinePos.getY(), vinePos.getZ());
 
         tipState = tipState == null ? vinesState : tipState;

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": "ashfall_terrain:formation_sulfur"
+  },
+  "result": {
+    "id": "ashfall_terrain:sulfur"
+  }
+}

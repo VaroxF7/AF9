@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "gtceu:lamp",
+    "model": "gtceu:item/green_borderless_lamp"
+  }
+}

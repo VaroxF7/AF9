@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/coral_rubble"
+      },
+      {
+        "model": "ashfall_terrain:block/coral_rubble",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/coral_rubble",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/coral_rubble",
+        "y": 270
+      }
+    ]
+  }
+}

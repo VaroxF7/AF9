@@ -12,7 +12,7 @@ import brachy.modularui.widget.Widget;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import brachy.modularui.utils.MouseButtons;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
@@ -77,11 +77,11 @@ public class SchemaWidget extends Widget<SchemaWidget> implements Interactable {
     public void onMouseDrag(int button, double dragX, double dragY) {
         float dx = (float) dragX;
         float dy = (float) dragY;
-        if (button == InputConstants.MOUSE_BUTTON_LEFT && this.enableRotation) {
+        if (button == MouseButtons.LEFT && this.enableRotation) {
             float moveScale = 0.03f;
             yaw(this.yaw + dx * moveScale);
             pitch(this.pitch + dy * moveScale);
-        } else if (button == InputConstants.MOUSE_BUTTON_MIDDLE && this.enableTranslation) {
+        } else if (button == MouseButtons.MIDDLE && this.enableTranslation) {
             float moveScale = 0.09f;
             Vector3f look = this.schemaRenderer.camera().getLookVec().normalize(); // direction camera is looking
             Vector3f right = look.cross(MathUtils.UNIT_Y, new Vector3f()).normalize(); // right relative to screen

@@ -1,5 +1,4 @@
 {
-  "replace": false,
   "values": [
     {
       "id": "biomesoplenty:woodland",
@@ -18,7 +17,7 @@
       "required": false
     },
     {
-      "id": "biomesoplenty:aspen_glade",
+      "id": "minecraft:dappled_forest",
       "required": false
     },
     {
@@ -30,7 +29,7 @@
       "required": false
     },
     {
-      "id": "biomesoplenty:jacaranda_glade",
+      "id": "biomesoplenty:lavender_field",
       "required": false
     },
     {

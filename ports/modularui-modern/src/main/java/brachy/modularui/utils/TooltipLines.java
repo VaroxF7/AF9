@@ -205,7 +205,7 @@ public class TooltipLines extends AbstractList<Either<Component, TooltipComponen
     public static Component asComponent(FormattedText text) {
         if (text instanceof Component component) return component;
         MutableComponent out = Component.empty();
-        text.visit((style, str) -> {
+        text.visitUnbounded((style, str) -> {
             out.append(Component.literal(str).setStyle(style));
             return Optional.empty();
         }, Style.EMPTY);

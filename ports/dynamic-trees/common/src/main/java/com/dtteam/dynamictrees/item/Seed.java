@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.item;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.season.ClimateZoneType;
 import com.dtteam.dynamictrees.api.worldgen.LevelContext;
@@ -163,7 +164,7 @@ public class Seed extends Item {
 
 //    @Nullable
 //    private JoCode getJoCodeForRadius(RandomSource random, int radius) {
-//        return JoCodeRegistry.getRandomCode(species.getRegistryName(), Math.clamp(radius, 2, 8), random);
+//        return JoCodeRegistry.getRandomCode(species.getRegistryName(), MathUtils.clamp(radius, 2, 8), random);
 //    }
 
     @Override

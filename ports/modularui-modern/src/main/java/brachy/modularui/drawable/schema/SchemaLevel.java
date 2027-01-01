@@ -1,5 +1,17 @@
 package brachy.modularui.drawable.schema;
 
+import java.util.Collection;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.attribute.EnvironmentAttributeSystem;
+import net.minecraft.world.clock.ClockInstance;
+import net.minecraft.world.clock.ClockManager;
+import net.neoforged.neoforge.entity.PartEntity;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.core.particles.ExplosionParticleInfo;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.level.ExplosionDamageCalculator;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.storage.LevelData;
 import brachy.modularui.ModularUI;
 import brachy.modularui.utils.BlockPosUtil;
 import brachy.modularui.utils.sides.SidedAccessHelper;
@@ -15,7 +27,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
@@ -32,6 +43,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
@@ -71,6 +83,29 @@ public class SchemaLevel extends Level implements ISchema {
     private static final ResourceKey<Level> LEVEL_ID = ResourceKey.create(Registries.DIMENSION,
             ModularUI.id("fake_level"));
 
+    private static final ClockInstance NOON = new ClockInstance() {
+
+        @Override
+        public long totalTicks() {
+            return 6000L;
+        }
+
+        @Override
+        public float partialTick() {
+            return 0;
+        }
+
+        @Override
+        public float rate() {
+            return 0;
+        }
+
+        @Override
+        public boolean isPaused() {
+            return true;
+        }
+    };
+
     private final TransientEntitySectionManager<Entity> entityStorage = new TransientEntitySectionManager<>(
             Entity.class, new EntityCallbacks());
 
@@ -90,6 +125,8 @@ public class SchemaLevel extends Level implements ISchema {
     private final DummyChunkSource chunkSource = new DummyChunkSource(this);
     private final Holder<Biome> biome;
     private final DataLayer defaultDataLayer;
+    private final WorldBorder worldBorder = new WorldBorder();
+    private @Nullable EnvironmentAttributeSystem environmentAttributes;
 
     public SchemaLevel() {
         this(SidedAccessHelper.getRegistries());
@@ -100,14 +137,11 @@ public class SchemaLevel extends Level implements ISchema {
                 createLevelData(),
                 LEVEL_ID,
                 registryAccess,
-                registryAccess.registryOrThrow(Registries.DIMENSION_TYPE)
-                        .getHolderOrThrow(BuiltinDimensionTypes.OVERWORLD),
-                () -> InactiveProfiler.INSTANCE,
+                registryAccess.lookupOrThrow(Registries.DIMENSION_TYPE)
+                        .getOrThrow(BuiltinDimensionTypes.OVERWORLD),
                 true,
-                false,
-                0,
                 SharedConstants.MAX_CHAINED_NEIGHBOR_UPDATES);
-        this.biome = registryAccess.registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.THE_VOID);
+        this.biome = registryAccess.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID);
 
         // the argument named "size" is actually the default value.
         // We want all blocks to have max light, so we create a pre-filled light data layer
@@ -116,8 +150,7 @@ public class SchemaLevel extends Level implements ISchema {
 
     private static ClientLevel.ClientLevelData createLevelData() {
         var levelData = new ClientLevel.ClientLevelData(Difficulty.NORMAL, false, false);
-        // set time of day to noon (from TimeCommand noon)
-        levelData.setDayTime(6000);
+        levelData.setSpawn(LevelData.RespawnData.DEFAULT);
         return levelData;
     }
 
@@ -126,10 +159,10 @@ public class SchemaLevel extends Level implements ISchema {
      * changed in that chunk.
      */
     protected void prepareLighting(BlockPos pos) {
-        ChunkPos minChunk = new ChunkPos(pos.offset(-1, -1, -1));
-        ChunkPos maxChunk = new ChunkPos(pos.offset(1, 1, 1));
+        ChunkPos minChunk = ChunkPos.containing(pos.offset(-1, -1, -1));
+        ChunkPos maxChunk = ChunkPos.containing(pos.offset(1, 1, 1));
         ChunkPos.rangeClosed(minChunk, maxChunk).forEach(chunkPos -> {
-            if (litSections.add(chunkPos.toLong())) {
+            if (litSections.add(chunkPos.pack())) {
                 LevelLightEngine lightEngine = getLightEngine();
                 for (int i = 0; i < getSectionsCount(); ++i) {
                     int y = getSectionYFromSectionIndex(i);
@@ -272,18 +305,18 @@ public class SchemaLevel extends Level implements ISchema {
     }
 
     @Override
-    public void playSeededSound(@Nullable Player player, double x, double y, double z, Holder<SoundEvent> sound,
+    public void playSeededSound(@Nullable Entity except, double x, double y, double z, Holder<SoundEvent> sound,
                                 SoundSource source, float volume, float pitch, long seed) {}
 
     @Override
-    public void playSeededSound(@Nullable Player player, Entity entity, Holder<SoundEvent> sound, SoundSource category,
+    public void playSeededSound(@Nullable Entity except, Entity entity, Holder<SoundEvent> sound, SoundSource category,
                                 float volume, float pitch, long seed) {}
 
     @Override
     public void sendBlockUpdated(BlockPos pos, BlockState oldState, BlockState newState, int flags) {}
 
     @Override
-    public void updateNeighborsAt(BlockPos pos, Block block) {}
+    public void updateNeighborsAt(BlockPos pos, Block block, @Nullable Orientation orientation) {}
 
     @Override
     public void updateNeighbourForOutputSignal(BlockPos pos, Block block) {}
@@ -293,21 +326,8 @@ public class SchemaLevel extends Level implements ISchema {
                                    BlockState newState, int flags, int recursionLeft) {}
 
     @Override
-    public String gatherChunkSourceStats() {
-        return "";
-    }
-
-    @Override
     public @Nullable MapItemSavedData getMapData(MapId mapId) {
         return null;
-    }
-
-    @Override
-    public void setMapData(MapId mapId, MapItemSavedData mapData) {}
-
-    @Override
-    public MapId getFreeMapId() {
-        return new MapId(0);
     }
 
     @Override
@@ -329,23 +349,46 @@ public class SchemaLevel extends Level implements ISchema {
     }
 
     @Override
-    public void levelEvent(@Nullable Player player, int type, BlockPos pos, int data) {}
+    public void levelEvent(@Nullable Entity source, int type, BlockPos pos, int data) {}
 
     @Override
     public void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, GameEvent.Context context) {}
 
     @Override
-    public float getShade(Direction direction, boolean shade) {
-        if (!shade) {
-            return 1.0f;
-        } else {
-            return switch (direction) {
-                case DOWN -> 0.5f;
-                case UP -> 1.0f;
-                case NORTH, SOUTH -> 0.8f;
-                case WEST, EAST -> 0.6f;
-            };
+    public void explode(@Nullable Entity source, @Nullable DamageSource damageSource,
+                        @Nullable ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r,
+                        boolean fire, ExplosionInteraction interactionType,
+                        @Nullable ParticleOptions smallExplosionParticles,
+                        @Nullable ParticleOptions largeExplosionParticles,
+                        WeightedList<ExplosionParticleInfo> blockParticles,
+                        @Nullable Holder<SoundEvent> explosionSound) {}
+
+    @Override
+    public void setRespawnData(LevelData.RespawnData respawnData) {}
+
+    @Override
+    public LevelData.RespawnData getRespawnData() {
+        return LevelData.RespawnData.DEFAULT;
+    }
+
+    @Override
+    public Collection<? extends PartEntity<?>> dragonParts() {
+        return List.of();
+    }
+
+    @Override
+    public ClockManager clockManager() {
+        // time never passes, it is always noon
+        return clock -> NOON;
+    }
+
+    @Override
+    public EnvironmentAttributeSystem environmentAttributes() {
+        // created lazily since it needs the finished level
+        if (this.environmentAttributes == null) {
+            this.environmentAttributes = EnvironmentAttributeSystem.builder().addStaticLayers(this).build();
         }
+        return this.environmentAttributes;
     }
 
     @Override
@@ -359,18 +402,19 @@ public class SchemaLevel extends Level implements ISchema {
     }
 
     @Override
+    public WorldBorder getWorldBorder() {
+        return this.worldBorder;
+    }
+
+    @Override
+    public int getSeaLevel() {
+        return 63;
+    }
+
+    @Override
     public FeatureFlagSet enabledFeatures() {
         return FeatureFlags.VANILLA_SET;
     }
-
-    // Neo: Variable day time code
-
-    @Getter
-    @Setter
-    private float dayTimeFraction = 0.0f;
-    @Getter
-    @Setter
-    private float dayTimePerTick = -1.0f;
 
     @Override
     public final boolean equals(Object o) {

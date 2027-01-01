@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ashfall_terrain:block/torch_coral_wall_fan"
+    },
+    "facing=east": {
+      "model": "ashfall_terrain:block/torch_coral_wall_fan",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ashfall_terrain:block/torch_coral_wall_fan",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ashfall_terrain:block/torch_coral_wall_fan",
+      "y": 270
+    }
+  }
+}

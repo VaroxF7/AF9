@@ -1,5 +1,7 @@
 package brachy.modularui.widgets.slot;
 
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import brachy.modularui.screen.IClickableContainerScreen;
 import brachy.modularui.api.ITheme;
 import brachy.modularui.api.IThemeApi;
 import brachy.modularui.api.value.ISyncOrValue;
@@ -25,8 +27,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.transfer.IndexModifier;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
@@ -215,6 +215,10 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
         return syncHandler(new ItemSlotSyncHandler(slot));
     }
 
+    public <H extends ResourceHandler<ItemResource> & IndexModifier<ItemResource>> ItemSlot slot(H itemHandler, int index) {
+        return slot(new ModularSlot(itemHandler, index));
+    }
+
     public ItemSlot slot(ItemStacksResourceHandler itemHandler, int index) {
         return slot(new ModularSlot(itemHandler, index));
     }
@@ -228,7 +232,6 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
         return this;
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void drawSlot(ModularGuiContext context, ModularSlot slot) {
         // TODO: NEA animations
         Screen screen = getScreen().getScreenWrapper().wrappedScreen();
@@ -239,19 +242,14 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
         AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) containerScreen;
         ItemStack slotStack = slot.getItem();
         boolean isDragPreview = false;
-        boolean doDrawItem = slot == acc.getClickedSlot() && !acc.getDraggingItem().isEmpty() &&
-                !acc.getIsSplittingStack();
+        SlotWidget vanillaWidget = ((IClickableContainerScreen) containerScreen).modularui$getSlotWidget(slot);
 
         ItemStack carried = containerScreen.getMenu().getCarried();
         int amount = -1;
         String format = null;
 
         if (!getSyncHandler().isPhantom()) {
-            if (slot == acc.getClickedSlot() && !acc.getDraggingItem().isEmpty() && acc.getIsSplittingStack() &&
-                    !slotStack.isEmpty()) {
-                slotStack = slotStack.copy();
-                slotStack.setCount(slotStack.getCount() / 2);
-            } else if (acc.getIsQuickCrafting() && acc.getQuickCraftSlots().contains(slot) && !carried.isEmpty()) {
+            if (acc.getIsQuickCrafting() && acc.getQuickCraftSlots().contains(vanillaWidget) && !carried.isEmpty()) {
                 if (acc.getQuickCraftSlots().size() == 1) {
                     return;
                 }
@@ -263,14 +261,14 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
 
                     int maxSize = Math.min(slotStack.getMaxStackSize(), slot.getMaxStackSize(slotStack));
                     amount = slot.getItem().getCount();
-                    amount += AbstractContainerMenu.getQuickCraftPlaceCount(acc.getQuickCraftSlots(),
+                    amount += AbstractContainerMenu.getQuickCraftPlaceCount(acc.getQuickCraftSlots().size(),
                             acc.getQuickCraftingType(), slotStack);
                     if (amount > maxSize) {
                         amount = maxSize;
                         format = ChatFormatting.YELLOW.toString();
                     }
                 } else {
-                    acc.getQuickCraftSlots().remove(slot);
+                    acc.getQuickCraftSlots().remove(vanillaWidget);
                     acc.invokeRecalculateQuickCraftRemaining();
                 }
             }
@@ -280,24 +278,22 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
         float z = context.getCurrentDrawingZ() + 100;
         context.getGraphics().pose().pushMatrix();
 
-        if (!doDrawItem) {
-            if (isDragPreview) {
-                GuiDraw.drawRect(context.getGraphics(), 1, 1, 16, 16, 0x80FFFFFF);
-            }
+        if (isDragPreview) {
+            GuiDraw.drawRect(context.getGraphics(), 1, 1, 16, 16, 0x80FFFFFF);
+        }
 
-            if (!slotStack.isEmpty()) {
-                // render the item itself
-                context.getGraphics().item(slotStack, 1, 1);
-                if (amount < 0) {
-                    amount = slotStack.getCount();
-                }
-                GuiDraw.drawStandardSlotAmountText(context, amount, format, getArea(), z);
-
-                // count of 1 is required to not render the amount overlay
-                // render other overlays like durability bar
-                context.getGraphics().itemDecorations(((ScreenAccessor) screen).getFont(),
-                        slotStack.copyWithCount(1), 1, 1, null);
+        if (!slotStack.isEmpty()) {
+            // render the item itself
+            context.getGraphics().item(slotStack, 1, 1);
+            if (amount < 0) {
+                amount = slotStack.getCount();
             }
+            GuiDraw.drawStandardSlotAmountText(context, amount, format, getArea(), z);
+
+            // count of 1 is required to not render the amount overlay
+            // render other overlays like durability bar
+            context.getGraphics().itemDecorations(((ScreenAccessor) screen).getFont(),
+                    slotStack.copyWithCount(1), 1, 1, null);
         }
         context.getGraphics().pose().popMatrix();
     }

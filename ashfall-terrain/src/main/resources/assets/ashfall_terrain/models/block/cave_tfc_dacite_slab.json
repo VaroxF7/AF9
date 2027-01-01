@@ -1,1 +1,8 @@
-{"parent": "minecraft:block/slab", "textures": {"bottom": "ashfall_terrain:block/dacite", "top": "ashfall_terrain:block/dacite", "side": "ashfall_terrain:block/dacite"}}
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "ashfall_terrain:block/dacite",
+    "top": "ashfall_terrain:block/dacite",
+    "side": "ashfall_terrain:block/dacite"
+  }
+}

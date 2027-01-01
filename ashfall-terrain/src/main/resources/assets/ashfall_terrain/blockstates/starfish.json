@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/starfish_orange"
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_orange",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_orange",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_orange",
+        "y": 270
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_red"
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_red",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_red",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_red",
+        "y": 270
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_ochre"
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_ochre",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_ochre",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/starfish_ochre",
+        "y": 270
+      }
+    ]
+  }
+}

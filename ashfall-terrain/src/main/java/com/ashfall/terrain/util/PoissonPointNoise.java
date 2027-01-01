@@ -69,6 +69,75 @@ public class PoissonPointNoise {
         }
     }
 
+    /** Per-point radius, so the land field can be a union of discs instead of a hard nearest-cell cut. */
+    public interface RadiusFunction {
+
+        double radius(int cellX, int cellZ);
+    }
+
+    /**
+     * Returns max over nearby points of (radius - distance). Unlike picking the nearest point first, this is
+     * continuous even when neighbouring points have different radii (no straight cliffs along Voronoi borders).
+     */
+    public double sampleMaxField(double x, double z, RadiusFunction radii) {
+        int queryCellX = floor(x / cellSize);
+        int queryCellZ = floor(z / cellSize);
+        double best = Double.NEGATIVE_INFINITY;
+        for (Candidate candidate : region(queryCellX, queryCellZ)) {
+            double dx = candidate.x - x;
+            double dz = candidate.z - z;
+            double value = radii.radius(candidate.cellX, candidate.cellZ) - Math.sqrt(dx * dx + dz * dz);
+            if (value > best) best = value;
+        }
+        return best;
+    }
+
+    /**
+     * The two largest values of (radius - distance), each from a different point. Output: slot 0 is what {@link #sampleMaxField} returns, slots 1 to
+     * 3 the point's X, Z and radius; slots 4 to 7 the same for the runner-up (value negative infinity when none is near).
+     */
+    public void sampleMaxFieldTwo(double x, double z, RadiusFunction radii, double[] output) {
+        int queryCellX = floor(x / cellSize);
+        int queryCellZ = floor(z / cellSize);
+        double best = Double.NEGATIVE_INFINITY, second = Double.NEGATIVE_INFINITY;
+        double bx = 0, bz = 0, br = 0, sx = 0, sz = 0, sr = 0;
+        for (Candidate candidate : region(queryCellX, queryCellZ)) {
+            double dx = candidate.x - x;
+            double dz = candidate.z - z;
+            double radius = radii.radius(candidate.cellX, candidate.cellZ);
+            double value = radius - Math.sqrt(dx * dx + dz * dz);
+            if (value > best) {
+                second = best; sx = bx; sz = bz; sr = br;
+                best = value; bx = candidate.x; bz = candidate.z; br = radius;
+            } else if (value > second) {
+                second = value; sx = candidate.x; sz = candidate.z; sr = radius;
+            }
+        }
+        output[0] = best;
+        output[1] = bx;
+        output[2] = bz;
+        output[3] = br;
+        output[4] = second;
+        output[5] = sx;
+        output[6] = sz;
+        output[7] = sr;
+    }
+
+    /**
+     * For the GPU: the points a query cell sees, exactly the list {@link #sampleMaxFieldTwo} walks for any position in that cell, in the same order.
+     * Three values per point: X, Z and the radius from {@code radii}.
+     */
+    public double[] regionTable(int queryCellX, int queryCellZ, RadiusFunction radii) {
+        Candidate[] list = region(queryCellX, queryCellZ);
+        double[] table = new double[list.length * 3];
+        for (int i = 0; i < list.length; i++) {
+            table[i * 3] = list[i].x;
+            table[i * 3 + 1] = list[i].z;
+            table[i * 3 + 2] = radii.radius(list[i].cellX, list[i].cellZ);
+        }
+        return table;
+    }
+
     /** Output contains the nearest point in slots 0-4 and the second-nearest point in slots 5-9. */
     public void sampleTwo(double x, double z, double[] output) {
         int queryCellX = floor(x / cellSize);
@@ -113,11 +182,13 @@ public class PoissonPointNoise {
         return rounds;
     }
 
-    public boolean isAccepted(int cellX, int cellZ, int round) {
+    // isAccepted and getCandidate fill the shared cell cache, so they take the same lock as region(): the island and landmark fields call
+    // them from their own locks, which do not keep another thread's region() out
+    public synchronized boolean isAccepted(int cellX, int cellZ, int round) {
         return isAccepted(candidate(cellX, cellZ, round));
     }
 
-    public void getCandidate(int cellX, int cellZ, int round, double[] output) {
+    public synchronized void getCandidate(int cellX, int cellZ, int round, double[] output) {
         Candidate candidate = candidate(cellX, cellZ, round);
         output[0] = candidate.x;
         output[1] = candidate.z;

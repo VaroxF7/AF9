@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "ashfall_terrain:dune_sand_layer",
+    "ashfall_terrain:dune_sand_layer",
+    "ashfall_terrain:dune_sand_layer",
+    "ashfall_terrain:dune_sand_layer",
+    "ashfall_terrain:dune_sand_layer",
+    "ashfall_terrain:dune_sand_layer",
+    "ashfall_terrain:dune_sand_layer",
+    "ashfall_terrain:dune_sand_layer"
+  ],
+  "result": {
+    "id": "ashfall_terrain:dune_sand"
+  }
+}

@@ -1,0 +1,330 @@
+package com.gregtechceu.gtceu.common.machine.multiblock.electric;
+
+import com.gregtechceu.gtceu.api.GTValues;
+import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
+import com.gregtechceu.gtceu.api.capability.IControllable;
+import com.gregtechceu.gtceu.api.capability.IEnergyContainer;
+import com.gregtechceu.gtceu.api.capability.IMiner;
+import com.gregtechceu.gtceu.api.capability.recipe.EURecipeCapability;
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
+import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.machine.feature.IDataInfoProvider;
+import com.gregtechceu.gtceu.api.machine.mui.MachineUIPanelBuilder;
+import com.gregtechceu.gtceu.api.machine.multiblock.WorkableElectricMultiblockMachine;
+import com.gregtechceu.gtceu.api.machine.multiblock.part.MultiblockPartMachine;
+import com.gregtechceu.gtceu.api.misc.EnergyContainerList;
+import com.gregtechceu.gtceu.api.multiblock.Predicates;
+import com.gregtechceu.gtceu.api.multiblock.pattern.PatternState;
+import com.gregtechceu.gtceu.api.transfer.fluid.FluidHandlerList;
+import com.gregtechceu.gtceu.common.data.GTBlocks;
+import com.gregtechceu.gtceu.common.data.GTMaterials;
+import com.gregtechceu.gtceu.common.item.behavior.PortableScannerBehavior;
+import com.gregtechceu.gtceu.common.machine.trait.miner.LargeMinerLogic;
+import com.gregtechceu.gtceu.common.mui.GTGuiTextures;
+import com.gregtechceu.gtceu.utils.*;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.fluids.FluidStack;
+import com.gregtechceu.gtceu.api.transfer.handler.IFluidHandler;
+
+import brachy.modularui.api.drawable.Text;
+import brachy.modularui.api.widget.IWidget;
+import brachy.modularui.drawable.ItemDrawable;
+import brachy.modularui.factory.PosGuiData;
+import brachy.modularui.screen.UISettings;
+import brachy.modularui.utils.serialization.network.ByteBufAdapters;
+import brachy.modularui.value.sync.*;
+import brachy.modularui.widgets.ToggleButton;
+import io.netty.buffer.ByteBuf;
+import lombok.Getter;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+
+import static com.gregtechceu.gtceu.common.data.GTMaterials.DrillingFluid;
+
+@ParametersAreNonnullByDefault
+public class LargeMinerMachine extends WorkableElectricMultiblockMachine
+                               implements IMiner, IControllable, IDataInfoProvider {
+
+    public static final int CHUNK_LENGTH = 16;
+    @Getter
+    private final int tier;
+    @Nullable
+    protected EnergyContainerList energyContainer;
+    @Nullable
+    protected FluidHandlerList inputFluidInventory;
+    private final int drillingFluidConsumePerTick;
+
+    public LargeMinerMachine(BlockEntityCreationInfo info, int tier, int speed, int maximumChunkDiameter, int fortune,
+                             int drillingFluidConsumePerTick) {
+        super(info, new LargeMinerLogic(fortune, speed, maximumChunkDiameter * CHUNK_LENGTH / 2));
+        this.tier = tier;
+        this.drillingFluidConsumePerTick = drillingFluidConsumePerTick;
+    }
+
+    @Override
+    public LargeMinerLogic getRecipeLogic() {
+        return (LargeMinerLogic) super.getRecipeLogic();
+    }
+
+    public static Holder<Material> getMaterial(int tier) {
+        if (tier == GTValues.EV) return GTMaterials.Steel;
+        if (tier == GTValues.IV) return GTMaterials.Titanium;
+        if (tier == GTValues.LuV) return GTMaterials.TungstenSteel;
+        return GTMaterials.Steel;
+    }
+
+    public static Block getCasingState(int tier) {
+        return GTBlocks.MATERIALS_TO_CASINGS.get(getMaterial(tier)).get();
+    }
+
+    public long getMaxVoltage() {
+        return GTValues.V[getEnergyTier()];
+    }
+
+    //////////////////////////////////////
+    // ******* Logic *********//
+    //////////////////////////////////////
+    @Override
+    public void formStructure(@NotNull String substructureName) {
+        super.formStructure(substructureName);
+        Direction opposite = this.getUpwardsFacing().getOpposite();
+        getRecipeLogic().setDir(opposite == Direction.NORTH ? Direction.UP : Direction.DOWN);
+        initializeAbilities();
+    }
+
+    @Override
+    public PatternState checkStructurePattern(String name) {
+        var patternState = super.checkStructurePattern(name);
+        if (this.getUpwardsFacing() != Direction.UP && this.getUpwardsFacing() != Direction.DOWN) {
+            patternState.setError(Predicates.PLACEHOLDER);
+        }
+        return patternState;
+    }
+
+    private void initializeAbilities() {
+        List<IEnergyContainer> energyContainers = new ArrayList<>();
+        List<IFluidHandler> fluidTanks = new ArrayList<>();
+        // Long2ObjectMap<IO> ioMap = getMultiblockState().getMatchContext().getOrCreate("ioMap",
+        // Long2ObjectMaps::emptyMap);
+        for (MultiblockPartMachine part : getParts()) {
+            // IO io = ioMap.getOrDefault(part.self().getPos().asLong(), IO.BOTH);
+            // if (io == IO.NONE) continue;
+
+            var handlerLists = part.getRecipeHandlers();
+            for (var handlerList : handlerLists) {
+                // if (!handlerList.isValid(io)) continue;
+                handlerList.getCapability(EURecipeCapability.CAP).stream()
+                        .filter(IEnergyContainer.class::isInstance)
+                        .map(IEnergyContainer.class::cast)
+                        .forEach(energyContainers::add);
+                handlerList.getCapability(FluidRecipeCapability.CAP).stream()
+                        .filter(IFluidHandler.class::isInstance)
+                        .map(IFluidHandler.class::cast)
+                        .forEach(fluidTanks::add);
+            }
+        }
+        this.energyContainer = new EnergyContainerList(energyContainers);
+        this.inputFluidInventory = new FluidHandlerList(fluidTanks);
+
+        getRecipeLogic().setVoltageTier(GTUtil.getTierByVoltage(this.energyContainer.getInputVoltage()));
+        getRecipeLogic().setOverclockAmount(
+                Math.max(1, GTUtil.getTierByVoltage(this.energyContainer.getInputVoltage()) - this.tier));
+        getRecipeLogic().initPos(getBlockPos(), getRecipeLogic().getCurrentRadius());
+    }
+
+    public int getEnergyTier() {
+        if (energyContainer == null) return this.tier;
+        return Math.min(this.tier + 1,
+                Math.max(this.tier, GTUtil.getFloorTierByVoltage(energyContainer.getInputVoltage())));
+    }
+
+    @Override
+    public boolean drainInput(boolean simulate) {
+        // drain energy
+        if (energyContainer != null && energyContainer.getEnergyStored() > 0) {
+            long energyToDrain = GTValues.VA[getEnergyTier()];
+            long resultEnergy = energyContainer.getEnergyStored() - energyToDrain;
+            if (resultEnergy >= 0L && resultEnergy <= energyContainer.getEnergyCapacity()) {
+                if (!simulate) {
+                    energyContainer.changeEnergy(-energyToDrain);
+                }
+            } else {
+                return false;
+            }
+        } else {
+            return false;
+        }
+
+        // drain fluid
+        if (inputFluidInventory != null && inputFluidInventory.handlers.length > 0) {
+            FluidStack drillingFluid = DrillingFluid
+                    .getFluid(this.drillingFluidConsumePerTick * getRecipeLogic().getOverclockAmount());
+            FluidStack fluidStack = inputFluidInventory.getFluidInTank(0);
+            if (fluidStack != FluidStack.EMPTY && fluidStack.is(DrillingFluid.getFluid()) &&
+                    fluidStack.getAmount() >= drillingFluid.getAmount()) {
+                if (!simulate) {
+                    GTTransferUtils.drainFluidAccountNotifiableList(inputFluidInventory, drillingFluid,
+                            IFluidHandler.FluidAction.EXECUTE);
+                }
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public MachineUIPanelBuilder getPanelBuilder(PosGuiData data, PanelSyncManager syncManager, UISettings settings) {
+        BooleanSyncValue silk = syncManager.getOrCreateSyncHandler("silkTouch", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> getRecipeLogic().isSilkTouchMode(),
+                        (v) -> getRecipeLogic().setSilkTouchMode(v)).allowC2S());
+        BooleanSyncValue chunk = syncManager.getOrCreateSyncHandler("chunk", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> getRecipeLogic().isChunkMode(),
+                        (v) -> getRecipeLogic().setChunkMode(v)).allowC2S());
+
+        return MachineUIPanelBuilder.panelBuilder(this).rightConfigurators(f -> f
+                .child(new ToggleButton()
+                        .value(silk)
+                        .overlay(new ItemDrawable(Items.FEATHER).asIcon().size(16))
+                        .tooltip(false, r -> r.addLine(Text.lang("gui.gtceu.machine.large_miner.silk_touch.disabled")))
+                        .tooltip(true, r -> r.addLine(Text.lang("gui.gtceu.machine.large_miner.silk_touch.enabled")))
+                        .tooltip(r -> {
+                            r.addLine(Text.lang("gui.gtceu.machine.large_miner.requires_idle").withStyle(ChatFormatting.GRAY));
+                        })
+                        .tooltipAutoUpdate(true))
+                .child(new ToggleButton()
+                        .value(chunk)
+                        .overlay(false, GTGuiTextures.BUTTON_CHUNK_ALIGN[0])
+                        .overlay(true, GTGuiTextures.BUTTON_CHUNK_ALIGN[1])
+                        .tooltip(false, r -> r.addLine(Text.lang("gui.gtceu.machine.large_miner.chunk_mode.disabled")))
+                        .tooltip(true, r -> r.addLine(Text.lang("gui.gtceu.machine.large_miner.chunk_mode.enabled")))
+                        .tooltip(r -> {
+                            r.addLine(Text.lang("gui.gtceu.machine.large_miner.requires_idle").withStyle(ChatFormatting.GRAY));
+                        })
+                        .tooltipAutoUpdate(true)));
+    }
+
+    @Override
+    public List<IWidget> getWidgetsForDisplay(PanelSyncManager syncManager) {
+        List<IWidget> widgets = new ArrayList<>();
+
+        LargeMinerLogic logic = getRecipeLogic();
+
+        BooleanSyncValue done = syncManager.getOrCreateSyncHandler("done", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> getRecipeLogic().isDone()));
+        IntSyncValue workingArea = syncManager.getOrCreateSyncHandler("workingArea", IntSyncValue.class,
+                () -> new IntSyncValue(() -> getRecipeLogic().getCurrentRadius()));
+
+        GenericSyncValue<ByteBuf, BlockPos> startPos = GenericSyncValue.builder(BlockPos.class)
+                .getter(() -> logic.checkCoordinatesInvalid() ? BlockPos.ZERO : logic.getStartPos())
+                .adapter(ByteBufAdapters.BLOCKPOS)
+                .build();
+
+        GenericSyncValue<ByteBuf, BlockPos> currentPos = GenericSyncValue.builder(BlockPos.class)
+                .getter(() -> logic.checkCoordinatesInvalid() ? BlockPos.ZERO : logic.getCurrentPos())
+                .adapter(ByteBufAdapters.BLOCKPOS)
+                .build();
+
+        syncManager.syncValue("startPos", startPos);
+        syncManager.syncValue("currentPos", currentPos);
+
+        BooleanSyncValue chunk = syncManager.getOrCreateSyncHandler("chunk", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(() -> getRecipeLogic().isChunkMode(),
+                        (v) -> getRecipeLogic().setChunkMode(v)).allowC2S());
+        IntSyncValue mineProgress = syncManager.getOrCreateSyncHandler("mineProgress", IntSyncValue.class,
+                () -> new IntSyncValue(() -> getRecipeLogic().getProgress()));
+        IntSyncValue totalMine = syncManager.getOrCreateSyncHandler("totalMine", IntSyncValue.class,
+                () -> new IntSyncValue(() -> getRecipeLogic().getMaxProgress()));
+
+        BooleanSyncValue isFormed = syncManager.getOrCreateSyncHandler("isFormed", BooleanSyncValue.class,
+                () -> new BooleanSyncValue(this::isFormed));
+
+        widgets.add(
+                Text.dynamic(() -> Component.translatable("gui.gtceu.machine.miner.start_position", startPos.getValue().toShortString()))
+                        .asWidget().setEnabledIf(w -> isFormed.getBoolValue()));
+        widgets.add(Text
+                .dynamic(() -> Component.translatable("gui.gtceu.machine.miner.current_position", currentPos.getValue().toShortString()))
+                .asWidget().setEnabledIf(w -> isFormed.getBoolValue()));
+
+        widgets.add(Text.dynamic(() -> {
+            if (chunk.getBoolValue()) {
+                return Component.translatable("machine.gtceu.miner.working_area_chunks",
+                        workingArea.getIntValue() * 2 / CHUNK_LENGTH, workingArea.getIntValue() * 2 / CHUNK_LENGTH);
+            }
+            return Component.translatable("machine.gtceu.miner.working_area", workingArea.getIntValue(),
+                    workingArea.getIntValue());
+        }).asWidget().setEnabledIf(w -> isFormed.getBoolValue()));
+
+        widgets.add(Text.lang("gui.gtceu.machine.miner.done").withStyle(ChatFormatting.GREEN).asWidget()
+                .setEnabledIf((w) -> isFormed.getBoolValue() && done.getBoolValue()));
+
+        widgets.add(Text.dynamic(() -> Component.translatable("gui.gtceu.machine.miner.progress",
+                mineProgress.getIntValue(), totalMine.getIntValue())).asWidget()
+                .setEnabledIf(w -> isFormed.getBoolValue()));
+
+        return widgets;
+    }
+
+    //////////////////////////////////////
+    // ******* Interaction *******//
+    //////////////////////////////////////
+    @Override
+    public InteractionResult onScrewdriverClick(ExtendedUseOnContext context) {
+        if (isRemote() || !this.isFormed())
+            return InteractionResult.SUCCESS;
+
+        if (!this.isActive()) {
+            int currentRadius = getRecipeLogic().getCurrentRadius();
+            if (getRecipeLogic().isChunkMode()) {
+                if (currentRadius - CHUNK_LENGTH <= 0) {
+                    getRecipeLogic().setCurrentRadius(getRecipeLogic().getMaximumRadius());
+                } else {
+                    getRecipeLogic().setCurrentRadius(currentRadius - CHUNK_LENGTH);
+                }
+                int workingAreaChunks = getRecipeLogic().getCurrentRadius() * 2 / CHUNK_LENGTH;
+                context.getPlayer()
+                        .sendSystemMessage(Component.translatable("machine.gtceu.miner.working_area_chunks",
+                                workingAreaChunks, workingAreaChunks));
+            } else {
+                if (currentRadius - CHUNK_LENGTH / 2 <= 0) {
+                    getRecipeLogic().setCurrentRadius(getRecipeLogic().getMaximumRadius());
+                } else {
+                    getRecipeLogic().setCurrentRadius(currentRadius - CHUNK_LENGTH / 2);
+                }
+                int workingArea = IMiner.getWorkingArea(getRecipeLogic().getCurrentRadius());
+                context.getPlayer().sendSystemMessage(
+                        Component.translatable("machine.gtceu.miner.working_area", workingArea, workingArea));
+            }
+            getRecipeLogic().resetArea(true);
+        } else {
+            context.getPlayer().sendSystemMessage(Component.translatable("gui.gtceu.machine.large_miner.error_radius")
+                    .withStyle(ChatFormatting.RED));
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public List<Component> getDataInfo(PortableScannerBehavior.DisplayMode mode) {
+        if (mode == PortableScannerBehavior.DisplayMode.SHOW_ALL ||
+                mode == PortableScannerBehavior.DisplayMode.SHOW_MACHINE_INFO) {
+            int workingArea = IMiner.getWorkingArea(getRecipeLogic().getCurrentRadius());
+            return Collections.singletonList(
+                    Component.translatable("machine.gtceu.miner.working_area", workingArea, workingArea));
+        }
+        return new ArrayList<>();
+    }
+}

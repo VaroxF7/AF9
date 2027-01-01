@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/giant_kelp_plant_0"
+      },
+      {
+        "model": "ashfall_terrain:block/giant_kelp_plant_0",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/giant_kelp_plant_1"
+      },
+      {
+        "model": "ashfall_terrain:block/giant_kelp_plant_1",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/giant_kelp_plant_2"
+      },
+      {
+        "model": "ashfall_terrain:block/giant_kelp_plant_2",
+        "y": 90
+      }
+    ]
+  }
+}

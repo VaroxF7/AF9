@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/geyserite"
+      },
+      {
+        "model": "ashfall_terrain:block/geyserite",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/geyserite",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/geyserite",
+        "y": 270
+      }
+    ]
+  }
+}

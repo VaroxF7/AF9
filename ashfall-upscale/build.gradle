@@ -88,6 +88,23 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 }
 
 sourceSets.main.resources.srcDir generateModMetadata
+
+// Optional: -PstreamlineSdk=<unpacked NVIDIA Streamline SDK> puts NVIDIA's signed DLSS DLLs into the jar.
+// They are under NVIDIA's own licence: never commit them, and check its terms before sharing such a jar.
+if (project.hasProperty('streamlineSdk')) {
+    def sdk = file(project.property('streamlineSdk'))
+    def dlls = ['sl.interposer.dll', 'sl.common.dll', 'sl.dlss.dll', 'nvngx_dlss.dll'].collect { new File(sdk, "bin/x64/$it") }
+    def licences = fileTree(sdk) { include '**/*license*.txt', '**/*LICENSE*.txt' }
+    tasks.named('processResources', ProcessResources).configure {
+        doFirst {
+            def missing = dlls.findAll { !it.isFile() }
+            if (missing) throw new GradleException("Not a complete Streamline SDK, missing: ${missing.join(', ')}")
+            if (licences.isEmpty()) throw new GradleException("No NVIDIA licence text found in $sdk; it has to ship with the DLLs")
+        }
+        from(dlls) { into 'natives/streamline/windows-x64' }
+        from(licences.files) { into 'natives/streamline/licences'; duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+    }
+}
 neoForge.ideSyncTask generateModMetadata
 
 tasks.named('test', Test).configure {
@@ -97,4 +114,53 @@ tasks.named('test', Test).configure {
         events 'passed', 'skipped', 'failed'
         exceptionFormat = 'full'
     }
+}
+
+// AMD's signed FSR SDK DLLs (FSR 4.1.2 on Vulkan) are not stored in git. The build downloads them from
+// AMD's release tag, checks their SHA-256 and packs them unchanged into the mod jar.
+def ffxNativesManifest = file('src/main/resources/ashfall_upscale/natives/ffx-natives.properties')
+def ffxNativesCache = new File(gradle.gradleUserHomeDir, 'caches/ashfall-upscale-ffx')
+def fetchFfxNatives = tasks.register('fetchFfxNatives') {
+    def outDir = layout.buildDirectory.dir('generated/resources/ffxNatives')
+    inputs.file(ffxNativesManifest)
+    outputs.dir(outDir)
+    doLast {
+        def manifest = new Properties()
+        ffxNativesManifest.withInputStream { manifest.load(it) }
+        def sha256 = { File f ->
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            f.eachByte(1 << 16) { bytes, len -> digest.update(bytes, 0, len) }
+            digest.digest().encodeHex().toString()
+        }
+        def target = new File(outDir.get().asFile, 'ashfall_upscale/natives')
+        def cache = new File(ffxNativesCache, manifest.getProperty('version'))
+        target.mkdirs()
+        cache.mkdirs()
+        manifest.getProperty('files').split(',').each { name ->
+            def expected = manifest.getProperty("sha256.${name}")
+            def cached = new File(cache, name)
+            if (!cached.isFile() || sha256(cached) != expected) {
+                logger.lifecycle("Downloading ${name} from AMD FSR SDK ${manifest.getProperty('version')}")
+                def part = new File(cache, "${name}.part")
+                new URI(manifest.getProperty('baseUrl') + name).toURL().withInputStream { input ->
+                    part.withOutputStream { output -> output << input }
+                }
+                def actual = sha256(part)
+                if (actual != expected) {
+                    part.delete()
+                    throw new GradleException("SHA-256 mismatch for ${name}: expected ${expected}, got ${actual}")
+                }
+                java.nio.file.Files.move(part.toPath(), cached.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+            java.nio.file.Files.copy(cached.toPath(), new File(target, name).toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+sourceSets.main.resources.srcDir fetchFfxNatives
+
+// The sources jar must not carry 36 MB of binaries.
+tasks.named('sourcesJar') {
+    exclude '**/*.dll'
 }

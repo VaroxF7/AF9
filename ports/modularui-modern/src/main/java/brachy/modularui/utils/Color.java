@@ -5,8 +5,6 @@ import brachy.modularui.api.drawable.IInterpolation;
 import brachy.modularui.utils.serialization.codec.CodecUtil;
 
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
@@ -797,7 +795,6 @@ public class Color {
 
     private static int currentGlColor = 0xFFFFFFFF;
 
-    @OnlyIn(Dist.CLIENT)
     public static int getGlColor() {
         return currentGlColor;
     }
@@ -808,7 +805,6 @@ public class Color {
      *
      * @param color argb color
      */
-    @OnlyIn(Dist.CLIENT)
     public static void setGlColor(int color) {
         if (color == 0) {
             currentGlColor = 0;
@@ -824,7 +820,6 @@ public class Color {
      *
      * @param color ARGB color.
      */
-    @OnlyIn(Dist.CLIENT)
     public static void setGlColorOpaque(int color) {
         if (color == 0) {
             currentGlColor = 0;
@@ -836,7 +831,6 @@ public class Color {
     /**
      * Resets the current rendering color to opaque white.
      */
-    @OnlyIn(Dist.CLIENT)
     public static void resetGlColor() {
         currentGlColor = 0xFFFFFFFF;
     }

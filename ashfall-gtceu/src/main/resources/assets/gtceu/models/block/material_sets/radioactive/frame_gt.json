@@ -1,0 +1,22 @@
+{
+  "parent": "gtceu:block/material_sets/dull/frame_gt",
+  "loader": "neoforge:composite",
+  "children": {
+    "base": {
+      "parent": "gtceu:block/cube/tinted/all_0",
+      "textures": {
+        "all": "gtceu:block/material_sets/dull/frame_gt"
+      }
+    },
+    "secondary": {
+      "parent": "gtceu:block/cube/tinted/all",
+      "textures": {
+        "all": "gtceu:block/material_sets/radioactive/frame_gt_secondary"
+      }
+    }
+  },
+  "item_render_order": [
+    "base",
+    "secondary"
+  ]
+}

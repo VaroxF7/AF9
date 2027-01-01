@@ -1,0 +1,39 @@
+{
+  "type": "dynamictrees:branches",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": [
+            {
+              "type": "dynamictrees:multiply_logs_count"
+            },
+            {
+              "type": "minecraft:explosion_decay"
+            }
+          ],
+          "name": "minecraft:cactus"
+        }
+      ],
+      "rolls": 1
+    },
+    {
+      "entries": [
+        {
+          "type": "dynamictrees:seed_item",
+          "modifier": [
+            {
+              "type": "dynamictrees:multiply_sticks_count"
+            },
+            {
+              "type": "minecraft:explosion_decay"
+            }
+          ]
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "dynamictreesplus:trees/branches/cactus_branch"
+}

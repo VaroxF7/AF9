@@ -2,8 +2,6 @@ package brachy.modularui;
 
 import brachy.modularui.api.widget.IWidget;
 
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
@@ -12,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-@OnlyIn(Dist.CLIENT)
 public class GuiErrorHandler {
 
     public static final GuiErrorHandler INSTANCE = new GuiErrorHandler();

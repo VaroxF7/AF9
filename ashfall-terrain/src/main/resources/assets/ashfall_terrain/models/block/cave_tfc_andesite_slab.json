@@ -1,1 +1,8 @@
-{"parent": "minecraft:block/slab", "textures": {"bottom": "ashfall_terrain:block/andesite", "top": "ashfall_terrain:block/andesite", "side": "ashfall_terrain:block/andesite"}}
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "ashfall_terrain:block/andesite",
+    "top": "ashfall_terrain:block/andesite",
+    "side": "ashfall_terrain:block/andesite"
+  }
+}

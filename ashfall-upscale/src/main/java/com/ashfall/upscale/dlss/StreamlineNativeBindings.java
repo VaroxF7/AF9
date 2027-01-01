@@ -7,11 +7,7 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
 
 /**
  * Pure Java 25 FFM ({@code java.lang.foreign.Linker}) bindings for NVIDIA Streamline
@@ -47,6 +43,11 @@ public final class StreamlineNativeBindings implements AutoCloseable {
     private static final FunctionDescriptor DESC_DLSS_SET_OPTIONS =
             FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
 
+    private static final FunctionDescriptor DESC_GET_DEVICE_PROC_ADDR =
+            FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
+    private static final FunctionDescriptor DESC_QUEUE_PRESENT =
+            FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS);
+
     private final Arena libraryArena;
     private final String loadedFrom;
     private final MethodHandle slInit;
@@ -60,6 +61,7 @@ public final class StreamlineNativeBindings implements AutoCloseable {
     private final MethodHandle slEvaluateFeature;
     private final MethodHandle slGetFeatureFunction;
     private final MethodHandle slFreeResources;
+    private final MethodHandle vkGetDeviceProcAddr;
 
     private volatile MethodHandle slDlssSetOptions;
 
@@ -76,7 +78,8 @@ public final class StreamlineNativeBindings implements AutoCloseable {
             MethodHandle slSetTagForFrame,
             MethodHandle slEvaluateFeature,
             MethodHandle slGetFeatureFunction,
-            MethodHandle slFreeResources
+            MethodHandle slFreeResources,
+            MethodHandle vkGetDeviceProcAddr
     ) {
         this.libraryArena = libraryArena;
         this.loadedFrom = loadedFrom;
@@ -91,54 +94,21 @@ public final class StreamlineNativeBindings implements AutoCloseable {
         this.slEvaluateFeature = slEvaluateFeature;
         this.slGetFeatureFunction = slGetFeatureFunction;
         this.slFreeResources = slFreeResources;
+        this.vkGetDeviceProcAddr = vkGetDeviceProcAddr;
     }
 
-    public static Optional<StreamlineNativeBindings> tryLoad(List<Path> searchDirs) {
-        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-        if (os.contains("mac") || os.contains("darwin")) {
-            return Optional.empty();
-        }
-        String libName = os.contains("win") ? "sl.interposer.dll" : "libsl.interposer.so";
-        if (searchDirs != null) {
-            for (Path dir : searchDirs) {
-                if (dir == null) {
-                    continue;
-                }
-                Path candidate = dir.resolve(libName);
-                if (Files.isRegularFile(candidate)) {
-                    Optional<StreamlineNativeBindings> loaded = loadFromPath(candidate);
-                    if (loaded.isPresent()) {
-                        return loaded;
-                    }
-                }
-            }
-        }
-        return loadFromSystemName(libName);
-    }
-
-    private static Optional<StreamlineNativeBindings> loadFromPath(Path path) {
+    /** Loads the interposer from an exact file. There is deliberately no search by bare DLL name. */
+    static StreamlineNativeBindings load(Path interposer) {
         Arena arena = Arena.ofShared();
         try {
-            SymbolLookup lookup = SymbolLookup.libraryLookup(path, arena);
-            return Optional.of(bind(arena, path.toAbsolutePath().toString(), lookup));
-        } catch (Throwable ignored) {
+            return bind(arena, interposer.toString(), SymbolLookup.libraryLookup(interposer, arena));
+        } catch (Throwable t) {
             arena.close();
-            return Optional.empty();
+            throw t;
         }
     }
 
-    private static Optional<StreamlineNativeBindings> loadFromSystemName(String libName) {
-        Arena arena = Arena.ofShared();
-        try {
-            SymbolLookup lookup = SymbolLookup.libraryLookup(libName, arena);
-            return Optional.of(bind(arena, libName, lookup));
-        } catch (Throwable ignored) {
-            arena.close();
-            return Optional.empty();
-        }
-    }
-
-    private static StreamlineNativeBindings bind(Arena arena, String origin, SymbolLookup lookup) {
+    static StreamlineNativeBindings bind(Arena arena, String origin, SymbolLookup lookup) {
         Linker linker = Linker.nativeLinker();
         return new StreamlineNativeBindings(
                 arena,
@@ -153,7 +123,8 @@ public final class StreamlineNativeBindings implements AutoCloseable {
                 linker.downcallHandle(req(lookup, "slSetTagForFrame"), DESC_SET_TAG_FOR_FRAME),
                 linker.downcallHandle(req(lookup, "slEvaluateFeature"), DESC_EVALUATE_FEATURE),
                 linker.downcallHandle(req(lookup, "slGetFeatureFunction"), DESC_GET_FEATURE_FUNCTION),
-                linker.downcallHandle(req(lookup, "slFreeResources"), DESC_FREE_RESOURCES)
+                linker.downcallHandle(req(lookup, "slFreeResources"), DESC_FREE_RESOURCES),
+                linker.downcallHandle(req(lookup, "vkGetDeviceProcAddr"), DESC_GET_DEVICE_PROC_ADDR)
         );
     }
 
@@ -207,10 +178,7 @@ public final class StreamlineNativeBindings implements AutoCloseable {
 
     public int getNewFrameToken(MemorySegment outTokenPtrPtr, MemorySegment frameIndexPtr) {
         try {
-            return (int) slGetNewFrameToken.invokeExact(
-                    outTokenPtrPtr,
-                    frameIndexPtr == null ? MemorySegment.NULL : frameIndexPtr
-            );
+            return (int) slGetNewFrameToken.invokeExact(outTokenPtrPtr, frameIndexPtr);
         } catch (Throwable t) {
             throw new IllegalStateException("slGetNewFrameToken failed", t);
         }
@@ -237,7 +205,7 @@ public final class StreamlineNativeBindings implements AutoCloseable {
                     viewportPtr,
                     tagsArrayPtr,
                     numTags,
-                    cmdBufferPtr == null ? MemorySegment.NULL : cmdBufferPtr
+                    cmdBufferPtr
             );
         } catch (Throwable t) {
             throw new IllegalStateException("slSetTagForFrame failed", t);
@@ -265,6 +233,20 @@ public final class StreamlineNativeBindings implements AutoCloseable {
             return (int) slFreeResources.invokeExact(feature, viewportPtr);
         } catch (Throwable t) {
             throw new IllegalStateException("slFreeResources failed", t);
+        }
+    }
+
+    /**
+     * Streamline's own {@code vkQueuePresentKHR}. It presents like the driver's function and also runs Streamline's
+     * per-frame cleanup, which is mandatory with manual hooking. Valid only after {@code slSetVulkanInfo}.
+     */
+    MethodHandle resolveQueuePresent(long vkDevice) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment fn = (MemorySegment) vkGetDeviceProcAddr.invokeExact(
+                    MemorySegment.ofAddress(vkDevice), arena.allocateFrom("vkQueuePresentKHR"));
+            return fn.equals(MemorySegment.NULL) ? null : Linker.nativeLinker().downcallHandle(fn, DESC_QUEUE_PRESENT);
+        } catch (Throwable t) {
+            throw new IllegalStateException("Streamline vkGetDeviceProcAddr failed", t);
         }
     }
 

@@ -58,7 +58,8 @@ public class Stencil {
         stencils.add(scissor);
         GuiGraphicsExtractor graphics = this.context.getGraphics();
         if (graphics != null) {
-            graphics.enableScissor(scissor.x, scissor.y, scissor.ex(), scissor.ey());
+            // the pose holds the position already, and in recipe viewers it also has the offset of the recipe
+            graphics.enableScissor(x, y, x + w, y + h);
         }
     }
 
