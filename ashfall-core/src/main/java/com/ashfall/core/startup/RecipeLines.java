@@ -11,8 +11,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import brachy.modularui.api.drawable.Text;
+import brachy.modularui.integration.recipeviewer.RecipeSlotRole;
+import brachy.modularui.integration.recipeviewer.RecipeViewerSlotWidget;
+import brachy.modularui.widgets.layout.Flow;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -31,6 +36,20 @@ public final class RecipeLines {
         type.getUiLayout().getRecipeUIModifiers().add((recipe, widget) -> {
             Component text = line.apply(recipe);
             if (text != null) RecipeUIModifier.textLine(Text.of(text)).buildRecipeUI(recipe, widget);
+        });
+    }
+
+    /** Items the recipe brings that are not among its outputs, in rows of seven slots (found by a search for them). */
+    public static void addOutputs(GTRecipeType type, Function<GTRecipe, List<ItemStack>> items) {
+        type.getUiLayout().getRecipeUIModifiers().add((recipe, widget) -> {
+            List<ItemStack> all = items.apply(recipe);
+            for (int from = 0; from < all.size(); from += 7) {
+                var row = Flow.row().coverChildren();
+                for (ItemStack stack : all.subList(from, Math.min(all.size(), from + 7))) {
+                    row.child(RecipeViewerSlotWidget.create(ItemStack.class).value(stack).recipeSlotRole(RecipeSlotRole.OUTPUT));
+                }
+                widget.textComponents.child(row);
+            }
         });
     }
 

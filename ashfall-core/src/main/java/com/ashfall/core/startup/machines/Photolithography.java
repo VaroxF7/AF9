@@ -131,7 +131,7 @@ public final class Photolithography {
                 .where('V', AshfallMachines.blocks("gtceu:heat_vent"))
                 .where('T', AshfallMachines.blocks("gtceu:tungstensteel_turbine_casing"))
                 .where('P', AshfallMachines.blocks("gtceu:computer_casing"))
-                .where('g', AshfallMachines.blocks("create:metal_girder"))
+                .where('g', AshfallMachines.blocks("gtceu:steel_frame", "create:metal_girder"))
                 .where('n', AshfallMachines.blocks("gtceu:magnetic_neodymium_block"))
                 .where('s', AshfallMachines.blocks("gtceu:magnetic_samarium_block"))
                 // the collision chamber's four rotor holders: UV or better, the rotors in them are for show (ashfall-core)

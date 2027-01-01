@@ -84,7 +84,19 @@ public class LabelWidget extends Widget {
         super.drawInBackground(graphics, mouseX, mouseY, partialTicks);
         Component text = component != null ? component : Component.translatable(last);
         Position at = getPosition();
-        setSize(Minecraft.getInstance().font.width(text), 10);
-        graphics.text(Minecraft.getInstance().font, text, at.x, at.y, color, dropShadow);
+        int length = Minecraft.getInstance().font.width(text);
+        setSize(length, 10);
+        // a line longer than its group is drawn smaller, so that it stays on the page
+        int room = parent == null ? length : parent.getSize().width - (at.x - parent.getPosition().x) - 4;
+        if (length <= room || room <= 0) {
+            graphics.text(Minecraft.getInstance().font, text, at.x, at.y, color, dropShadow);
+            return;
+        }
+        float scale = (float) room / length;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(at.x, at.y + 4 * (1 - scale));
+        graphics.pose().scale(scale, scale);
+        graphics.text(Minecraft.getInstance().font, text, 0, 0, color, dropShadow);
+        graphics.pose().popMatrix();
     }
 }

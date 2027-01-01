@@ -83,7 +83,7 @@ public class VoidMinerMachine extends ProcessMachine {
      * ({@code kubejs/server_scripts/mods/gtceu/miner.js}). Change both together.
      */
     public static final String[][] AREA_DIMENSIONS = {
-            { "minecraft:overworld", "allthemodium:mining" },
+            { "minecraft:overworld" },
             { "minecraft:the_nether" },
             { "minecraft:the_end" },
             { "ashfall:asteroid_field", "ashfall:ceres" },

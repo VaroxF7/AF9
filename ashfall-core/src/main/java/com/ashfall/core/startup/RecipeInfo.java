@@ -29,6 +29,7 @@ import com.ashfall.core.machine.PlasmaForgeMachine;
 
 import com.gregtechceu.gtceu.api.GTValues;
 
+import com.ashfall.core.elevator.SpaceMissionMachine;
 import net.minecraft.network.chat.Component;
 
 /** Common setup, when every registry is filled: the modes added to GregTech's machines and the lines under the recipes. */
@@ -59,6 +60,14 @@ public final class RecipeInfo {
             type.getUiLayout().getRecipeUIModifiers().add(RecipeInfo::stagedSteps);
         });
         RecipeLines.with("me_assembler", type -> RecipeLines.add(type, "ashfall.me_fabricator.recipe_hint"));
+        // which asteroid, how much and its ores: the recipe itself has no outputs, they are drawn when the drone is back
+        RecipeLines.with("space_mining", type -> {
+            RecipeLines.addFor(type, recipe -> {
+                int[] stacks = SpaceMissionMachine.stacksOf(recipe);
+                return Component.translatable("ashfall.recipe.space_mining.stack_range", stacks[0], stacks[1]);
+            });
+            RecipeLines.addOutputs(type, SpaceMissionMachine::oresOf);
+        });
         RecipeLines.with("space_mining", type -> RecipeLines.add(type,
                 data -> Component.translatable("ashfall.recipe.space_mining.module", data.getIntOr("ashfall_module", 0))));
         for (LithoMode mode : LithoMode.values()) RecipeLines.with(mode.recipeTypeId(), type -> {

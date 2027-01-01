@@ -152,6 +152,9 @@ public final class AshfallMachines {
         return block;
     }
 
+    /** The blocks a pattern asks for that are not there: nobody can build those structures (the server check wants none). */
+    public static final Set<String> UNBUILDABLE = ConcurrentHashMap.newKeySet();
+
     /**
      * A block by id (resolved when the pattern is built, after all registries are filled). A missing block is not an
      * exception: the pattern is built lazily by GregTech's recipe viewer plugin, and one unknown id (a pack without
@@ -160,6 +163,7 @@ public final class AshfallMachines {
      */
     public static Block block(String id) {
         Block block = blockOrNull(id);
+        if (block == null) UNBUILDABLE.add(id);
         return block != null ? block : MISSING_BLOCK;
     }
 
@@ -178,7 +182,10 @@ public final class AshfallMachines {
             Block block = blockOrNull(id);
             if (block != null) blocks.add(block);
         }
-        if (blocks.isEmpty()) blocks.add(MISSING_BLOCK);
+        if (blocks.isEmpty()) {
+            blocks.add(MISSING_BLOCK);
+            UNBUILDABLE.add(String.join(" or ", ids));
+        }
         return Predicates.blocks(blocks.toArray(new Block[0]));
     }
 

@@ -85,7 +85,7 @@ public final class RackUI {
         Pager pager = new Pager(rows, i -> halves.get(i / ServerRackMachine.SLOTS).moduleAt(i % ServerRackMachine.SLOTS));
         WidgetGroup main = new WidgetGroup(0, 0, WIDTH, height);
         main.addWidget(new LabelWidget(8, 6, () -> Component.translatable(halves.size() > 1 ? "ashfall.datacenter.ui.tall_rack" :
-                "block.gtceu.server_rack").getString()));
+                "machine.gtceu.server_rack").getString()));
         for (int i = 0; i < rows; i++) {
             ServerRackMachine half = halves.get(i / ServerRackMachine.SLOTS);
             int slot = i % ServerRackMachine.SLOTS;

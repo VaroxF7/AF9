@@ -92,13 +92,16 @@ final class RingDraw {
         float time = level.getGameTime() + partialTick;
 
         // the rings: their own blocks, drawn with their own models turning about the tower (RingBlocks)
-        VertexConsumer blocks = buffer.getBuffer(RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS));
+        // straight into the game's buffer: they are tens of thousands of quads each frame
+        long key = self.getBlockPos().asLong();
         for (int i = 0; i < bands.size(); i++) {
             Band band = bands.get(i);
             poseStack.pushPose();
             poseStack.translate(0.5, 0.5, band.d0() + band.t() / 2F);
             poseStack.rotate(Axis.ZP, angle[i]);
-            RingBlocks.draw(self.getBlockPos().asLong(), i, blocks, poseStack.last());
+            int ring = i;
+            buffer.collector().submitCustomGeometry(poseStack, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS),
+                    (pose, blocks) -> RingBlocks.draw(key, ring, blocks, pose));
             poseStack.popPose();
         }
         // how far the light is looked at from: the nearest ring's distance, for the level of detail

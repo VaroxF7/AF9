@@ -726,7 +726,7 @@ public class SpaceElevatorConsoleWidget extends ConsoleWidget {
         }
         Identifier id = Identifier.tryParse(asteroid);
         String path = id == null ? asteroid : id.getPath();
-        String key = "gtceu.jei.ore_vein." + path;
+        String key = id == null ? path : id.toLanguageKey("ore_vein");
         if (Language.getInstance().has(key)) return Language.getInstance().getOrDefault(key);
         StringBuilder words = new StringBuilder();
         for (String word : path.split("_")) {

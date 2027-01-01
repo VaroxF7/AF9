@@ -49,6 +49,7 @@ public final class Look {
     private Shot shot;
     private int age, tick;
     private Scenarios scenarios;
+    private MetaMachine subject;
     private int place = 400;
 
     public Look(IEventBus modBus) {
@@ -78,13 +79,22 @@ public final class Look {
     }
 
     private void plan(String what) {
-        server(() -> player().setGameMode(GameType.CREATIVE));
+        server(() -> {
+            player().setGameMode(GameType.CREATIVE);
+            player().getInventory().clearContent();
+        });
+        Minecraft.getInstance().gui.hud.toggle();
         for (String one : what.split(",")) {
             switch (one) {
                 case "item" -> items();
                 case "sky" -> skies();
                 case "mk2" -> mk2();
-                default -> machine(one);
+                default -> {
+                    if (one.startsWith("jei:")) {
+                        shots.add(new Shot("jei_" + one.substring(4), 20, () -> LookJei.show(one.substring(4))));
+                        shots.add(new Shot("close", 2, () -> Minecraft.getInstance().gui.setScreen(null)));
+                    } else machine(one);
+                }
             }
         }
     }
@@ -121,7 +131,24 @@ public final class Look {
     }
 
     private void machine(String name) {
-        if (!(GTRegistries.MACHINES.getValue(Identifier.fromNamespaceAndPath("gtceu", name)) instanceof MultiblockMachineDefinition definition)) return;
+        var found = GTRegistries.MACHINES.getValue(Identifier.fromNamespaceAndPath("gtceu", name));
+        if (found == null) {
+            ServerCheck.LOGGER.error("no machine {}", name);
+            return;
+        }
+        if (!(found instanceof MultiblockMachineDefinition definition)) {
+            shots.add(new Shot(name, 60, () -> server(() -> {
+                ServerLevel overworld = Minecraft.getInstance().getSingleplayerServer().overworld();
+                BlockPos at = new BlockPos(60000 + place++ * 32, 120, 0);
+                overworld.getChunk(at);
+                overworld.setBlockAndUpdate(at, found.defaultBlockState());
+                subject = MetaMachine.getMachine(overworld, at);
+                face(overworld, Vec3.atCenterOf(at).add(1, 1, -2), Vec3.atCenterOf(at));
+            })));
+            shots.add(new Shot(name + "_screen", 60, () -> server(() -> open(subject))));
+            shots.add(new Shot("close", 2, () -> Minecraft.getInstance().player.closeContainer()));
+            return;
+        }
         shots.add(new Shot(name, 260, () -> server(() -> {
             ServerLevel overworld = Minecraft.getInstance().getSingleplayerServer().overworld();
             Scenarios now = new Scenarios(overworld, List.of(definition), place++);
@@ -129,13 +156,25 @@ public final class Look {
             now.tick();
             scenarios = now;
             if (now.running == null) return;
-            look(now.running.machine, 1F);
+            subject = now.running.machine;
+            look(subject, 1F);
         })));
         shots.add(new Shot(name + "_screen", 40, () -> server(() -> {
-            if (scenarios.running != null) open(scenarios.running.machine);
+            if (subject != null) open(subject);
+        })));
+        if (name.equals("space_elevator")) shots.add(new Shot("close", 10, () -> Minecraft.getInstance().player.closeContainer()));
+        if (name.equals("space_elevator")) shots.add(new Shot("module_screen", 60, () -> server(() -> {
+            BlockPos at = subject.getBlockPos();
+            for (BlockPos pos : BlockPos.betweenClosed(at.offset(-20, -3, -20), at.offset(20, 8, 20))) {
+                if (subject.getLevel().getBlockEntity(pos) instanceof com.ashfall.core.elevator.SpaceModuleMachine module) {
+                    open(module);
+                    return;
+                }
+            }
         })));
         shots.add(new Shot("close", 2, () -> {
             scenarios = null;
+            subject = null;
             Minecraft.getInstance().player.closeContainer();
         }));
     }
@@ -163,12 +202,11 @@ public final class Look {
     /** The station's rings turn with its auxiliary power on. */
     private static void power(OrbitalLithographyMachine station) {
         try {
-            var field = OrbitalLithographyMachine.class.getDeclaredField("auxPowered");
-            field.setAccessible(true);
-            if (field.getBoolean(station)) return;
-            field.setBoolean(station, true);
-            station.setChanged();
-        } catch (ReflectiveOperationException e) {
+            for (var part : station.getParts()) {
+                if (part instanceof com.gregtechceu.gtceu.common.machine.multiblock.part.EnergyHatchPartMachine hatch)
+                    hatch.energyContainer.setEnergyStored(hatch.energyContainer.getEnergyCapacity());
+            }
+        } catch (RuntimeException e) {
             throw new IllegalStateException(e);
         }
     }
@@ -198,8 +236,9 @@ public final class Look {
         BlockPos pos = machine.getBlockPos();
         Direction front = machine.getFrontFacing();
         camera((ServerLevel) machine.getLevel(), Vec3.atCenterOf(pos).add(front.getStepX() * 2, -1.5, front.getStepZ() * 2), front.getOpposite().toYRot(), 0);
-        player.gameMode.useItemOn(player, player.level(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+        var result = player.gameMode.useItemOn(player, player.level(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(pos), front, pos, false));
+        ServerCheck.LOGGER.info("clicked {} at {} {}: {}", machine.getDefinition().getId(), pos, front, result);
     }
 
     private void face(ServerLevel level, Vec3 from, Vec3 to) {

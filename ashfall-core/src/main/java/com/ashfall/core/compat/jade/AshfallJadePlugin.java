@@ -18,9 +18,9 @@ public class AshfallJadePlugin implements IWailaPlugin {
 
     @Override
     public void register(IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(AshfallMachineProvider.INSTANCE, MetaMachine.class);
+        registration.registerBlockDataProvider(AshfallMachineProvider.Data.INSTANCE, MetaMachine.class);
         if (ModList.get().isLoaded("ae2")) {
-            registration.registerBlockDataProvider(AshfallControllerProvider.INSTANCE, appeng.blockentity.networking.ControllerBlockEntity.class);
+            registration.registerBlockDataProvider(AshfallControllerProvider.Data.INSTANCE, appeng.blockentity.networking.ControllerBlockEntity.class);
         }
     }
 

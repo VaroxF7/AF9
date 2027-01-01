@@ -3,6 +3,8 @@ package com.ashfall.core.elevator;
 import com.gregtechceu.gtceu.GTCEu;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.neoforged.fml.loading.FMLEnvironment;
 import com.ashfall.core.AshfallCore;
 
 import com.gregtechceu.gtceu.api.data.chemical.ChemicalHelper;
@@ -28,10 +30,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>
  * An ore is a material with GT's ore property. Its tier is the lowest tier of the world-gen layers of the veins that hold it:
  * <ol>
- * <li>stone, deepslate and the Moon ({@code ashfall_moon}): the Overworld and the Moon;</li>
- * <li>netherrack and Mars ({@code ashfall_mars}): the Nether and Mars;</li>
+ * <li>stone, deepslate and the Moon ({@code ashfall:moon}): the Overworld and the Moon;</li>
+ * <li>netherrack: the Nether;</li>
  * <li>end stone: the End;</li>
- * <li>the {@code ashfall_asteroid} layer: the Asteroid Field.</li>
+ * <li>the {@code ashfall:asteroid} layer: the Asteroid Field.</li>
  * </ol>
  * A layer GT does not know here counts as the End. An ore that no vein holds (veins of weight 0 count as no vein) is tier 4.
  * <p>
@@ -60,10 +62,10 @@ public final class OreCatalog {
     /** The tier of a world-gen layer by its key. */
     public static int tierOfLayer(String key) {
         return switch (key) {
-            case "stone", "deepslate", "ashfall_moon" -> 1;
-            case "netherrack", "ashfall_mars" -> 2;
+            case "stone", "deepslate", "moon" -> 1;
+            case "netherrack" -> 2;
             case "endstone" -> 3;
-            case "ashfall_asteroid" -> 4;
+            case "asteroid" -> 4;
             default -> 3;
         };
     }
@@ -80,8 +82,11 @@ public final class OreCatalog {
 
     private static Catalog catalog() {
         MinecraftServer server = GTCEu.getMinecraftServer();
-        if (server == null) return new Catalog(null, Map.of(), List.of());
-        Registry<GTOreDefinition> source = server.registryAccess().lookupOrThrow(GTRegistries.Keys.ORE_VEIN);
+        // a player on a server has the veins from it (the recipe viewer asks)
+        RegistryAccess access = server != null ? server.registryAccess() :
+                FMLEnvironment.getDist().isClient() ? ClientAccess.registries() : null;
+        if (access == null) return new Catalog(null, Map.of(), List.of());
+        Registry<GTOreDefinition> source = access.lookupOrThrow(GTRegistries.Keys.ORE_VEIN);
         Catalog known = catalog;
         if (known == null || known.source() != source) {
             Map<String, Integer> tiers = readTiers(source);
@@ -94,6 +99,14 @@ public final class OreCatalog {
     /** Ore material name -> tier, for every ore GT has now. */
     public static Map<String, Integer> tiers() {
         return catalog().tiers();
+    }
+
+    private static final class ClientAccess {
+
+        static RegistryAccess registries() {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            return level == null ? null : level.registryAccess();
+        }
     }
 
     private static Map<String, Integer> readTiers(Registry<GTOreDefinition> source) {

@@ -27,7 +27,7 @@ public class NineSliceTexture implements IGuiTexture {
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j < 3; j++) {
                 float w = px[i + 1] - px[i], h = py[j + 1] - py[j];
-                if (w > 0 && h > 0) GuiDraw.drawTexture(graphics, location, px[i], py[j], w, h, u[i], v[j], u[i + 1], v[j + 1]);
+                if (w > 0 && h > 0) GuiDraw.drawTexture(graphics, location, px[i], py[j], px[i] + w, py[j] + h, u[i], v[j], u[i + 1], v[j + 1]);
             }
         }
     }

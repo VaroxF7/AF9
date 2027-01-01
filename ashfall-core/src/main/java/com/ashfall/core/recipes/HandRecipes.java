@@ -17,13 +17,14 @@ import java.util.function.Consumer;
  * Recipes that were KubeJS scripts with logic the recorder cannot turn into a flat list: they ask GregTech or Java
  * for something while they run (the material registry, a ChemicalHelper lookup).
  */
-final class HandRecipes {
+public final class HandRecipes {
 
     private HandRecipes() {}
 
     static void register(RecipeOutput out) {
         fusionReactor(out);
         wireSpools(out);
+        spaceMining(out);
         spacePumping(out);
         sulfurCaves(out);
     }
@@ -84,6 +85,41 @@ final class HandRecipes {
                         .save();
             } catch (RuntimeException e) {
                 Dsl.fail("ashfall:spool_" + name, e);
+            }
+        }
+    }
+
+    /**
+     * The asteroids of each drone tier, as many as there are veins of it (OreCatalog.veinIds, which cannot be asked yet when
+     * the recipes are made; the server check compares).
+     */
+    public static final int[] ASTEROIDS = { 25, 12, 2, 10 };
+
+    /** The Space Elevator's ore expeditions: one recipe for each asteroid, picked by the programmed circuit. */
+    private static void spaceMining(RecipeOutput out) {
+        String[] drill = { "tungsten_carbide", "hsse", "naquadah_alloy", "neutronium" };
+        String[] crate = { "stainless_steel", "titanium", "tungsten_steel", "tungsten_steel" };
+        int[] hydrogen = { 64000, 80000, 96000, 100000 };
+        String[] coolant = { "hydrogen", "argon", "xenon", "endion" };
+        int[] coolantMb = { 50000, 64000, 80000, 100000 };
+        for (int tier = 1; tier <= 4; tier++) {
+            for (int circuit = 1; circuit <= ASTEROIDS[tier - 1]; circuit++) {
+                String id = "ashfall:space_mining_mk" + tier + "_" + circuit;
+                try {
+                    Dsl.gt(out, "space_mining", id)
+                            .notConsumable("ashfall:space_mining_drone_mk" + tier)
+                            .circuit(circuit)
+                            .itemInputs("gtceu:" + drill[tier - 1] + "_drill_head", "gtceu:" + crate[tier - 1] + "_crate")
+                            .inputFluids(Dsl.fluid("gtceu:hydrogen", hydrogen[tier - 1]))
+                            .inputFluids(Dsl.fluid("gtceu:supercooled_" + coolant[tier - 1], coolantMb[tier - 1]))
+                            .addData("ashfall_expedition", 1)
+                            .addData("ashfall_module", Math.min(tier, 3))
+                            .duration(24000 + 16000 * (tier - 1))
+                            .EUt(524288, 4)
+                            .save();
+                } catch (RuntimeException e) {
+                    Dsl.fail(id, e);
+                }
             }
         }
     }

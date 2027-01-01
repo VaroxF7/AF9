@@ -127,7 +127,10 @@ public final class RadiationWatch {
     public static boolean isRadioactive(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (stack.is(RADIOACTIVE_ITEMS)) return true;
-        return isRadioactive(ChemicalHelper.getMaterialStack(stack).material());
+        var entry = ChemicalHelper.getMaterialEntry(stack.getItem());
+        if (entry != null) return isRadioactive(entry.material());
+        var made = ChemicalHelper.getMaterialStack(stack);
+        return !made.isEmpty() && isRadioactive(made.material());
     }
 
     /** GT's notion: a hazard that anything triggers and that gives cancer, or an element with a half-life. */

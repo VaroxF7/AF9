@@ -54,7 +54,7 @@ import java.util.Locale;
  * <li>the Sanguinite Hearth Furnace: hearth heat bar with its preheat state, then the run-time bar.</li>
  * </ul>
  */
-public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+public enum AshfallMachineProvider implements IBlockComponentProvider {
 
     INSTANCE;
 
@@ -78,8 +78,23 @@ public enum AshfallMachineProvider implements IBlockComponentProvider, IServerDa
     // ********** Server ***********//
     //////////////////////////////////////
 
-    @Override
-    public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+    /** The server's half: Jade wants it to be an object of its own. */
+    public enum Data implements IServerDataProvider<BlockAccessor> {
+
+        INSTANCE;
+
+        @Override
+        public Identifier getUid() {
+            return UID;
+        }
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            write(data, accessor);
+        }
+    }
+
+    private static void write(CompoundTag data, BlockAccessor accessor) {
         if (!(accessor.getBlockEntity() instanceof MetaMachine machine)) return;
         CompoundTag tag = new CompoundTag();
         if (machine instanceof LithoMachine litho) {

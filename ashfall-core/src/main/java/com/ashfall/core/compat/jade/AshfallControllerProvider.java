@@ -23,7 +23,7 @@ import snownee.jade.api.config.IPluginConfig;
  * Jade tooltip of the AE2 Controller in Ashfall: the network's computing units (what the racks provide, what its members and the
  * cells in the Storage Bays use) instead of AE/FE. Only registered when AE2 is installed (see {@link AshfallJadePlugin}).
  */
-public enum AshfallControllerProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+public enum AshfallControllerProvider implements IBlockComponentProvider {
 
     INSTANCE;
 
@@ -40,8 +40,23 @@ public enum AshfallControllerProvider implements IBlockComponentProvider, IServe
         return TooltipPosition.BODY + 50;
     }
 
-    @Override
-    public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+    /** The server's half: Jade wants it to be an object of its own. */
+    public enum Data implements IServerDataProvider<BlockAccessor> {
+
+        INSTANCE;
+
+        @Override
+        public Identifier getUid() {
+            return UID;
+        }
+
+        @Override
+        public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+            write(data, accessor);
+        }
+    }
+
+    private static void write(CompoundTag data, BlockAccessor accessor) {
         if (!(accessor.getBlockEntity() instanceof ControllerBlockEntity controller)) return;
         IGridNode node = controller.getMainNode().getNode();
         IGrid grid = node == null ? null : node.getGrid();

@@ -31,7 +31,7 @@ public class ResourceTexture implements IGuiTexture {
 
     @Override
     public void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float x, float y, int w, int h) {
-        GuiDraw.drawTexture(graphics, location, x, y, w, h, u, v, u + width, v + height);
+        GuiDraw.drawTexture(graphics, location, x, y, x + w, y + h, u, v, u + width, v + height);
     }
 
     /** Draws the left, right, upper or lower share of the texture at its place in the rectangle. */
@@ -42,7 +42,7 @@ public class ResourceTexture implements IGuiTexture {
         float y0 = direction == FillDirection.DOWN_TO_UP ? 1 - s : 0;
         float sx = direction == FillDirection.LEFT_TO_RIGHT || direction == FillDirection.RIGHT_TO_LEFT ? s : 1;
         float sy = direction == FillDirection.UP_TO_DOWN || direction == FillDirection.DOWN_TO_UP ? s : 1;
-        GuiDraw.drawTexture(graphics, location, x + x0 * w, y + y0 * h, sx * w, sy * h,
+        GuiDraw.drawTexture(graphics, location, x + x0 * w, y + y0 * h, x + (x0 + sx) * w, y + (y0 + sy) * h,
                 u + x0 * width, v + y0 * height, u + (x0 + sx) * width, v + (y0 + sy) * height);
     }
 }

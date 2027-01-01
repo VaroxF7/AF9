@@ -97,6 +97,8 @@ public final class ServerCheck {
             }
             if (scenarios == null) scenarios = new Scenarios(level, all);
             if (scenarios.tick()) return;
+            check("no structure asks for a block that is not there", com.ashfall.core.startup.AshfallMachines.UNBUILDABLE.isEmpty(),
+                    com.ashfall.core.startup.AshfallMachines.UNBUILDABLE);
             LOGGER.info("DONE, {} failed", failed);
             event.getServer().halt(false);
         } catch (Exception | Error e) {

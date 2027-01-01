@@ -1,5 +1,6 @@
 {
   "textures": {
+    "particle": "ashfall:item/ai_acceleration_card",
     "layer0": "ashfall:item/ai_acceleration_card"
   },
   "elements": [

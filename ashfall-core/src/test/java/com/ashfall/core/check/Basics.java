@@ -83,6 +83,17 @@ final class Basics {
         list("loot tables", noLoot);
         list("names", noName);
         if (ModList.get().isLoaded("powah")) orb(level);
+        StringBuilder asteroids = new StringBuilder();
+        boolean every = true;
+        for (int tier = 1; tier <= 4; tier++) {
+            var veins = com.ashfall.core.elevator.OreCatalog.veinIds(tier);
+            every &= veins.size() == com.ashfall.core.recipes.HandRecipes.ASTEROIDS[tier - 1];
+            asteroids.append(tier).append(": ").append(veins.size()).append(' ').append(veins).append("; ");
+        }
+        for (var vein : level.registryAccess().lookupOrThrow(com.gregtechceu.gtceu.api.registry.GTRegistries.Keys.ORE_VEIN))
+            if (vein.veinGenerator().getAllMaterials().stream().noneMatch(m -> m.hasProperty(com.gregtechceu.gtceu.api.data.chemical.material.properties.PropertyKey.ORE)))
+                ServerCheck.LOGGER.info("INFO vein without ore {} {} {}", vein.layer(), vein.veinGenerator().getAllEntries(), vein.veinGenerator().getAllMaterials());
+        check("an expedition for every asteroid", every, asteroids);
     }
 
     private static void list(String what, List<String> missing) {

@@ -684,6 +684,20 @@ public abstract class SpaceMissionMachine extends AshfallMultiblock implements I
         return result;
     }
 
+    /** The ores the asteroid of an expedition recipe can bring, the main one first, and the stacks a flight brings in all. */
+    public static List<ItemStack> oresOf(GTRecipe recipe) {
+        List<String> veins = OreCatalog.veinIds(droneTier(recipe));
+        int circuit = circuitOf(recipe);
+        if (circuit < 1 || circuit > veins.size()) return List.of();
+        return OreCatalog.veinMaterials(veins.get(circuit - 1)).stream().map(material -> OreCatalog.ore(material, 1))
+                .filter(java.util.Objects::nonNull).toList();
+    }
+
+    public static int[] stacksOf(GTRecipe recipe) {
+        int index = Math.clamp(droneTier(recipe), 1, MIN_STACKS.length) - 1;
+        return new int[] { MIN_STACKS[index], MAX_STACKS[index] };
+    }
+
     /** The ore of an asteroid as a recipe's item outputs, {@code times} over. */
     private static List<Content> contents(List<ItemStack> ores, int times) {
         List<Content> result = new ArrayList<>();
