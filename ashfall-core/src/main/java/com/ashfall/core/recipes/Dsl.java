@@ -167,7 +167,9 @@ public final class Dsl {
     /** A recipe that threw while it was built: logged and skipped, the others still register. */
     public static void fail(String id, RuntimeException e) {
         error = null;
-        LOGGER.error("recipe {} skipped: {}", id, e.toString());
+        // a research recipe for something of a mod that is not installed has nothing to scan
+        if (String.valueOf(e.getMessage()).startsWith("Research recipe must have")) LOGGER.info("recipe {} skipped: what it researches is not in this pack", id);
+        else LOGGER.error("recipe {} skipped: {}", id, e.toString());
     }
 
     public static FluidStack fluid(String id, int amount) {

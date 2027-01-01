@@ -83,6 +83,21 @@ final class Basics {
         list("loot tables", noLoot);
         list("names", noName);
         if (ModList.get().isLoaded("powah")) orb(level);
+        for (String belt : new String[] { "asteroid_field", "ceres" }) {
+            ServerLevel space = level.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                    Identifier.fromNamespaceAndPath("ashfall", belt)));
+            java.util.Map<String, Integer> ores = new java.util.TreeMap<>();
+            int[] rock = { 0 };
+            // the field is mostly empty space: wide enough for several clusters of rocks
+            int width = 40;
+            for (int cx = 0; cx < width; cx++) for (int cz = 0; cz < width; cz++) for (var section : space.getChunk(cx, cz).getSections())
+                section.getStates().count((state, n) -> {
+                    String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+                    if (!state.isAir()) rock[0] += n;
+                    if (path.endsWith("_ore")) ores.merge(path, n, Integer::sum);
+                });
+            check("ores in " + belt, !ores.isEmpty(), rock[0] + " blocks, " + ores);
+        }
         StringBuilder asteroids = new StringBuilder();
         boolean every = true;
         for (int tier = 1; tier <= 4; tier++) {
