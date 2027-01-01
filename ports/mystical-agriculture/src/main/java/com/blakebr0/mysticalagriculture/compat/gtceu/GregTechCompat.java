@@ -26,9 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +42,10 @@ import static com.gregtechceu.gtceu.api.multiblock.util.RelativeDirection.UP;
  * The Agriculture Simulation Bed comes from Ashfall Core (1.20.1), which has no 26.4 version yet.
  */
 public final class GregTechCompat {
-    public static final GTRegistrate REGISTRATE = GTRegistrate.create(MysticalAgriculture.MOD_ID);
+    // Registrate puts every item into its default tab. Without one that is the search tab, which already has everything
+    // of the other tabs: a second copy there crashes the game when the creative inventory opens.
+    public static final GTRegistrate REGISTRATE = GTRegistrate.create(MysticalAgriculture.MOD_ID)
+            .defaultCreativeTab(ModCreativeModeTabs.CREATIVE_TAB.key());
 
     public static final GTRecipeTypeEntry ELEMENTAL = bedRecipes("agri_sim_elemental");
     public static final GTRecipeTypeEntry TIER_2 = bedRecipes("agri_sim_tier2");
@@ -99,16 +100,9 @@ public final class GregTechCompat {
     private GregTechCompat() {
     }
 
-    public static void init(IEventBus bus) {
-        bus.addListener(GregTechCompat::onBuildCreativeTab);
-
+    public static void init() {
         if (FMLEnvironment.getDist() == Dist.CLIENT)
             AgriSimRender.register();
-    }
-
-    private static void onBuildCreativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(ModCreativeModeTabs.CREATIVE_TAB.key()))
-            event.accept(AGRI_SIM.asStack());
     }
 
     private static GTRecipeTypeEntry bedRecipes(String name) {

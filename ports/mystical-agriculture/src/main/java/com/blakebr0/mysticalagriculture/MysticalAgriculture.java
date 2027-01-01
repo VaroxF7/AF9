@@ -101,7 +101,7 @@ public final class MysticalAgriculture {
 		PluginRegistry.getInstance().loadPlugins();
 
 		if (GregTechCropsPlugin.isGregTechLoaded())
-			GregTechCompat.init(bus);
+			GregTechCompat.init();
 	}
 
 	@SubscribeEvent
