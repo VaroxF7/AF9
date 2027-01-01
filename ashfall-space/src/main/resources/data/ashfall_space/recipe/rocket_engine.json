@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "ashfall_space:hull_plate",
+    "R": "minecraft:redstone_block",
+    "B": "minecraft:blast_furnace",
+    "C": "minecraft:copper_block"
+  },
+  "pattern": [
+    "PRP",
+    "PBP",
+    "C C"
+  ],
+  "result": {
+    "id": "ashfall_space:rocket_engine"
+  }
+}

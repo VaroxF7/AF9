@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "H": "ashfall_space:hull_plating",
+    "G": "minecraft:glowstone"
+  },
+  "pattern": [
+    " H ",
+    "HGH",
+    " H "
+  ],
+  "result": {
+    "id": "ashfall_space:hull_lamp",
+    "count": 4
+  }
+}

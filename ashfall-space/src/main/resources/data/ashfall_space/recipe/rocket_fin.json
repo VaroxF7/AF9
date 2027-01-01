@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "ashfall_space:hull_plate",
+    "O": "minecraft:orange_dye"
+  },
+  "pattern": [
+    "P ",
+    "PO",
+    "PP"
+  ],
+  "result": {
+    "id": "ashfall_space:rocket_fin"
+  }
+}

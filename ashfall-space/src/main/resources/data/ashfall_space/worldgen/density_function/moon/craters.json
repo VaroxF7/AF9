@@ -1,0 +1,34 @@
+{
+  "type": "ashfall_space:craters",
+  "seed": "ashfall_space:moon_craters",
+  "layers": [
+    {
+      "cell": 24,
+      "min_radius": 3,
+      "max_radius": 7,
+      "chance": 0.42,
+      "depth": 0.3
+    },
+    {
+      "cell": 72,
+      "min_radius": 9,
+      "max_radius": 22,
+      "chance": 0.5,
+      "depth": 0.3
+    },
+    {
+      "cell": 260,
+      "min_radius": 34,
+      "max_radius": 84,
+      "chance": 0.55,
+      "depth": 0.24
+    },
+    {
+      "cell": 900,
+      "min_radius": 150,
+      "max_radius": 300,
+      "chance": 0.5,
+      "depth": 0.12
+    }
+  ]
+}

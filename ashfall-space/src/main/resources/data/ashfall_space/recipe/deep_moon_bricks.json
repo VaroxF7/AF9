@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "R": "ashfall_space:deep_moon_rock"
+  },
+  "pattern": [
+    "RR",
+    "RR"
+  ],
+  "result": {
+    "id": "ashfall_space:deep_moon_bricks",
+    "count": 4
+  }
+}

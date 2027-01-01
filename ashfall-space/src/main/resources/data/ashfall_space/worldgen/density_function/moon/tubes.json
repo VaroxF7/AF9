@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:add",
+  "left": {
+    "type": "minecraft:upscale",
+    "input": {
+      "type": "minecraft:sub",
+      "left": {
+        "type": "minecraft:max",
+        "left": {
+          "type": "minecraft:abs",
+          "input": {
+            "type": "minecraft:noise",
+            "noise": "ashfall_space:moon_tube_a",
+            "xz_scale": 1,
+            "y_scale": 1.6
+          }
+        },
+        "right": {
+          "type": "minecraft:abs",
+          "input": {
+            "type": "minecraft:noise",
+            "noise": "ashfall_space:moon_tube_b",
+            "xz_scale": 1,
+            "y_scale": 1.6
+          }
+        }
+      },
+      "right": 0.075
+    },
+    "x": {
+      "cell_size": 4,
+      "mode": "interpolate_linear"
+    },
+    "y": {
+      "cell_size": 4,
+      "mode": "interpolate_linear"
+    },
+    "z": {
+      "cell_size": 4,
+      "mode": "interpolate_linear"
+    }
+  },
+  "right": {
+    "type": "minecraft:gradient",
+    "axis": "y",
+    "from_coordinate": 5,
+    "from_value": 1.0,
+    "to_coordinate": 14,
+    "to_value": 0.0
+  }
+}

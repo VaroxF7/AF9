@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "H": "ashfall_space:hull_plating",
+    "D": "minecraft:orange_dye"
+  },
+  "pattern": [
+    "HHH",
+    "HDH",
+    "HHH"
+  ],
+  "result": {
+    "id": "ashfall_space:hazard_plating",
+    "count": 8
+  }
+}

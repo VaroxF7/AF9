@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bucket",
+    "minecraft:coal_block",
+    "minecraft:coal_block",
+    "minecraft:blaze_powder"
+  ],
+  "result": {
+    "id": "ashfall_space:rocket_fuel_bucket"
+  }
+}

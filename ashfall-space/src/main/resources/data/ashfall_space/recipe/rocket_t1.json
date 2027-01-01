@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "N": "ashfall_space:rocket_nose_cone",
+    "H": "ashfall_space:rocket_hull_section",
+    "T": "ashfall_space:fuel_tank",
+    "F": "ashfall_space:rocket_fin",
+    "E": "ashfall_space:rocket_engine"
+  },
+  "pattern": [
+    " N ",
+    "HTH",
+    "FEF"
+  ],
+  "result": {
+    "id": "ashfall_space:rocket_t1"
+  }
+}

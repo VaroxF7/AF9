@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "ashfall_space:hull_plate",
+    "W": "minecraft:white_wool"
+  },
+  "pattern": [
+    "W W",
+    "P P"
+  ],
+  "result": {
+    "id": "ashfall_space:space_boots"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "ashfall_space:hull_plate",
+    "W": "minecraft:white_wool",
+    "G": "minecraft:glass"
+  },
+  "pattern": [
+    "WPW",
+    "WGW"
+  ],
+  "result": {
+    "id": "ashfall_space:space_helmet"
+  }
+}

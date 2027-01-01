@@ -1,0 +1,6 @@
+{
+  "effects": "drowning",
+  "exhaustion": 0.0,
+  "message_id": "ashfall_space.no_air",
+  "scaling": "never"
+}

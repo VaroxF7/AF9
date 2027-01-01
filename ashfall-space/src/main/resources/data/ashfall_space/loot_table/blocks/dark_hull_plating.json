@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashfall_space:dark_hull_plating"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "ashfall_space:blocks/dark_hull_plating"
+}

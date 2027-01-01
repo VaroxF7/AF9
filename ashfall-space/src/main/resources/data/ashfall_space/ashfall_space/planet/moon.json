@@ -1,0 +1,13 @@
+{
+  "dimension": "ashfall_space:moon",
+  "parent": "ashfall_space:earth",
+  "tier": 1,
+  "gravity": 0.165,
+  "oxygen": false,
+  "travel_fuel": 1000,
+  "orbit": {
+    "radius": 44,
+    "period": 48,
+    "size": 16
+  }
+}

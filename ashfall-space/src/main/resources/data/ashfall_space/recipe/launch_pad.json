@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "ashfall_space:hull_plate",
+    "D": "minecraft:black_dye",
+    "O": "minecraft:orange_dye",
+    "S": "minecraft:smooth_stone"
+  },
+  "pattern": [
+    "DOD",
+    "PPP",
+    "SSS"
+  ],
+  "result": {
+    "id": "ashfall_space:launch_pad"
+  }
+}

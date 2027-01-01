@@ -1,0 +1,57 @@
+{
+  "type": "minecraft:sequence",
+  "sequence": [
+    "minecraft:bedrock_floor",
+    {
+      "type": "minecraft:condition",
+      "if_true": {
+        "type": "minecraft:above_preliminary_surface"
+      },
+      "then_run": {
+        "type": "minecraft:condition",
+        "if_true": "minecraft:under_floor",
+        "then_run": {
+          "type": "minecraft:sequence",
+          "sequence": [
+            {
+              "type": "minecraft:condition",
+              "if_true": {
+                "type": "minecraft:biome",
+                "biome_is": "ashfall_space:moon_maria"
+              },
+              "then_run": {
+                "type": "minecraft:block",
+                "result_state": "ashfall_space:mare_regolith"
+              }
+            },
+            {
+              "type": "minecraft:block",
+              "result_state": "ashfall_space:moon_regolith"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:condition",
+      "if_true": {
+        "type": "minecraft:vertical_gradient",
+        "random_name": "ashfall_space:deep_moon_rock",
+        "true_at_and_below": {
+          "absolute": 38
+        },
+        "false_at_and_above": {
+          "absolute": 46
+        }
+      },
+      "then_run": {
+        "type": "minecraft:block",
+        "result_state": "ashfall_space:deep_moon_rock"
+      }
+    },
+    {
+      "type": "minecraft:block",
+      "result_state": "ashfall_space:moon_rock"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ Guidelines for AI coding agents working in `VaroxF7/AF9`.
 
 ## 2. Build & Verification Rules
 - **Always build & run tests before committing Java mod changes**:
-  - For **Ashfall 26.4.1 NeoForge** subprojects (`ashfall-terrain/`, `ashfall-seasons/`, `ashfall-quests/`, `ashfall-lod/`, `ashfall-upscale/`, and Wave-2 `ashfall-core/`, `ashfall-gtceu/`): run `.\gradlew.bat test` / `.\gradlew.bat build --no-daemon` inside the modified subproject.
+  - For **Ashfall 26.4.1 NeoForge** subprojects (`ashfall-terrain/`, `ashfall-seasons/`, `ashfall-space/`, `ashfall-quests/`, `ashfall-lod/`, `ashfall-upscale/`, and Wave-2 `ashfall-core/`, `ashfall-gtceu/`): run `.\gradlew.bat test` / `.\gradlew.bat build --no-daemon` inside the modified subproject.
   - For **legacy 1.20.1 Forge** subprojects (`novigen/`, `noviux/`, `af9-core/`, `gtceu-fork/`): run `.\gradlew.bat build --no-daemon` in the modified subproject.
   - Never report a build or test as passing unless it was executed after the final edit.
 - **Auto-deploy built jars to the active CurseForge test instance**:
@@ -40,6 +40,7 @@ Guidelines for AI coding agents working in `VaroxF7/AF9`.
 ### Ashfall 26.4.1 NeoForge Subprojects (`com.ashfall.*`)
 - `ashfall-terrain/` (`ashfall_terrain`) — Worldgen & Clean-Room Hydrology (port of `novigen`; **clean-room rule**: never copy ARR Streams Reflowing code).
 - `ashfall-seasons/` (`ashfall_seasons`) — Standalone data-driven seasons addon/plugin.
+- `ashfall-space/` (`ashfall_space`) — Space mod of our own: rockets, planets, oxygen. Code, art and names are original; its textures come from `tools/textures/space/` (16x16, vanilla style).
 - `ashfall-quests/` (`ashfall_quests`) — Clean-room quests & teams (**clean-room rule**: never copy ARR FTB Quests/Teams code).
 - `ashfall-lod/` (`ashfall_lod`) — Clean-room native Vulkan 1.2+ LOD engine (**clean-room rule**: never copy ARR code or shaders from `noviux/` / Voxy / SeedGen).
 - `ashfall-upscale/` (`ashfall_upscale`) — Unified Vulkan FSR 3.1/4 + DLSS SR upscaler HAL via Java 25 FFM.

@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "ashfall_space:space_suit"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "ashfall_space:space_suit"
+      }
+    ]
+  }
+}

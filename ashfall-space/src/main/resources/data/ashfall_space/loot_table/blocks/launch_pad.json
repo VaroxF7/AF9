@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashfall_space:launch_pad",
+          "condition": {
+            "type": "minecraft:match_block",
+            "blocks": "ashfall_space:launch_pad",
+            "state": {
+              "x": "1",
+              "z": "1"
+            }
+          }
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "ashfall_space:blocks/launch_pad"
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "ashfall_space:hull_plate",
+    "L": "minecraft:lightning_rod",
+    "O": "minecraft:orange_dye"
+  },
+  "pattern": [
+    " L ",
+    " O ",
+    "PPP"
+  ],
+  "result": {
+    "id": "ashfall_space:rocket_nose_cone"
+  }
+}

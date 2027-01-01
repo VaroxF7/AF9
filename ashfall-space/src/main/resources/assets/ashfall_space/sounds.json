@@ -1,0 +1,35 @@
+{
+  "countdown_beep": {
+    "subtitle": "subtitles.ashfall_space.countdown_beep",
+    "sounds": [
+      "ashfall_space:countdown_beep"
+    ]
+  },
+  "rocket_ignition": {
+    "subtitle": "subtitles.ashfall_space.rocket_ignition",
+    "sounds": [
+      {
+        "name": "ashfall_space:rocket_ignition",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "rocket_engine": {
+    "subtitle": "subtitles.ashfall_space.rocket_engine",
+    "sounds": [
+      {
+        "name": "ashfall_space:rocket_engine",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "rocket_touchdown": {
+    "subtitle": "subtitles.ashfall_space.rocket_touchdown",
+    "sounds": [
+      {
+        "name": "ashfall_space:rocket_touchdown",
+        "attenuation_distance": 32
+      }
+    ]
+  }
+}

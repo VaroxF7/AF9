@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "x=0,z=0": {
+      "model": "ashfall_space:block/launch_pad_00"
+    },
+    "x=0,z=1": {
+      "model": "ashfall_space:block/launch_pad_01"
+    },
+    "x=0,z=2": {
+      "model": "ashfall_space:block/launch_pad_02"
+    },
+    "x=1,z=0": {
+      "model": "ashfall_space:block/launch_pad_10"
+    },
+    "x=1,z=1": {
+      "model": "ashfall_space:block/launch_pad_11"
+    },
+    "x=1,z=2": {
+      "model": "ashfall_space:block/launch_pad_12"
+    },
+    "x=2,z=0": {
+      "model": "ashfall_space:block/launch_pad_20"
+    },
+    "x=2,z=1": {
+      "model": "ashfall_space:block/launch_pad_21"
+    },
+    "x=2,z=2": {
+      "model": "ashfall_space:block/launch_pad_22"
+    }
+  }
+}
