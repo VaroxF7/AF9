@@ -172,24 +172,27 @@ public class BasicRootsBlock extends BranchBlock implements SimpleWaterloggedBlo
 
     @Override
     public int setRadius(LevelAccessor level, BlockPos pos, int radius, @org.jetbrains.annotations.Nullable Direction originDir, int flags) {
-        destroyMode = DynamicTrees.DestroyMode.SET_RADIUS;
-        BlockState currentState = level.getBlockState(pos);
-        boolean replacingWater = currentState.getFluidState() == Fluids.WATER.getSource();
-        boolean replacingGround = getAerialFamily().isAcceptableSoilForRootSystem(currentState);
-        boolean setWaterlogged = replacingWater && !replacingGround;
-        boolean isFullBlock = radius >= 8;
-        Layer layer;
-        if (currentState.hasProperty(LAYER)){
-            layer = currentState.getValue(LAYER);
-            if (layer == Layer.COVERED && isFullBlock){
-                layer = Layer.FILLED;
-            }
-        } else layer = replacingGround ? Layer.COVERED : Layer.EXPOSED;
-        level.setBlock(pos, getStateForRadius(radius)
-                        .setValue(LAYER, layer)
-                        .setValue(WATERLOGGED, setWaterlogged),
-                flags);
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.SET_RADIUS);
+        try {
+            BlockState currentState = level.getBlockState(pos);
+            boolean replacingWater = currentState.getFluidState() == Fluids.WATER.getSource();
+            boolean replacingGround = getAerialFamily().isAcceptableSoilForRootSystem(currentState);
+            boolean setWaterlogged = replacingWater && !replacingGround;
+            boolean isFullBlock = radius >= 8;
+            Layer layer;
+            if (currentState.hasProperty(LAYER)){
+                layer = currentState.getValue(LAYER);
+                if (layer == Layer.COVERED && isFullBlock){
+                    layer = Layer.FILLED;
+                }
+            } else layer = replacingGround ? Layer.COVERED : Layer.EXPOSED;
+            level.setBlock(pos, getStateForRadius(radius)
+                            .setValue(LAYER, layer)
+                            .setValue(WATERLOGGED, setWaterlogged),
+                    flags);
+        } finally {
+            setDestroyMode(previousMode);
+        }
         return radius;
     }
 
@@ -385,9 +388,12 @@ public class BasicRootsBlock extends BranchBlock implements SimpleWaterloggedBlo
         // Analyze only part of the tree beyond the break point and calculate its volume, then destroy the branches.
         final NetVolumeNode volumeSum = new NetVolumeNode();
         final RootsDestroyerNode destroyer = new RootsDestroyerNode(getAerialFamily());
-        destroyMode = DynamicTrees.DestroyMode.HARVEST;
-        this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(volumeSum, destroyer));
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.HARVEST);
+        try {
+            this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(volumeSum, destroyer));
+        } finally {
+            setDestroyMode(previousMode);
+        }
 
         // Calculate main trunk height.
         int trunkHeight = 1;

@@ -251,9 +251,12 @@ public class BasicBranchBlock extends BranchBlock implements SimpleWaterloggedBl
 
     @Override
     public int setRadius(LevelAccessor level, BlockPos pos, int radius, @Nullable Direction originDir, int flags) {
-        destroyMode = DynamicTrees.DestroyMode.SET_RADIUS;
-        level.setBlock(pos, getStateForRadius(radius, level.getBlockState(pos)), flags);
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.SET_RADIUS);
+        try {
+            level.setBlock(pos, getStateForRadius(radius, level.getBlockState(pos)), flags);
+        } finally {
+            setDestroyMode(previousMode);
+        }
         return radius;
     }
 
