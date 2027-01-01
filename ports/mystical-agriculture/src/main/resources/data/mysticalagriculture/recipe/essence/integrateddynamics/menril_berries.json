@@ -8,6 +8,11 @@
     {
       "type": "mysticalagriculture:crop_enabled",
       "crop": "mysticalagriculture:menril"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "integrateddynamics:menril_berries"
     }
   ],
   "pattern": [

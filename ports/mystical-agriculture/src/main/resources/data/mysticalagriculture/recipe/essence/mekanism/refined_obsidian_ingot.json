@@ -8,6 +8,11 @@
     {
       "type": "mysticalagriculture:crop_enabled",
       "crop": "mysticalagriculture:refined_obsidian"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "mekanism:ingot_refined_obsidian"
     }
   ],
   "pattern": [

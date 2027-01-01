@@ -5,8 +5,8 @@ import com.blakebr0.cucumber.helper.BlockHelper;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -21,7 +21,7 @@ public final class ModCommands {
     public void onRegisterCommands(RegisterCommandsEvent event) {
         var dispatcher = event.getDispatcher();
 
-        dispatcher.register(ROOT.then(Commands.literal("fillenergy").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN))
+        dispatcher.register(ROOT.then(Commands.literal("fillenergy").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
                 .then(Commands.literal("block").executes(context -> {
                     var source = context.getSource();
                     var level = source.getLevel();

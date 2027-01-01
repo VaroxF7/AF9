@@ -1,0 +1,14 @@
+license="MIT"
+
+[[mods]]
+    modId="mysticalagriculture_check"
+    version="1"
+    displayName="Mystical Agriculture server check"
+    description="Only for gradlew runServerCheck"
+
+    [[dependencies.mysticalagriculture_check]]
+        modId="mysticalagriculture"
+        type="required"
+        versionRange="[0,)"
+        ordering="AFTER"
+        side="BOTH"

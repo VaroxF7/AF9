@@ -12,6 +12,11 @@
     {
       "type": "mysticalagriculture:crop_enabled",
       "crop": "mysticalagriculture:nature"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "integrateddynamics:menril_sapling"
     }
   ],
   "pattern": [

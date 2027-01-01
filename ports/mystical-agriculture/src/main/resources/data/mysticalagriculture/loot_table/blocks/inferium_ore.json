@@ -3,7 +3,6 @@
   "random_sequence": "mysticalagriculture:blocks/inferium_ore",
   "pools": [
     {
-      "name": "mysticalagriculture:inferium_ore",
       "rolls": 1,
       "entries": [
         {
@@ -12,43 +11,27 @@
             {
               "type": "minecraft:item",
               "name": "mysticalagriculture:inferium_ore",
-              "conditions": [
-                {
-                  "condition": "minecraft:match_tool",
-                  "predicate": {
-                    "predicates": {
-                      "minecraft:enchantments": [
-                        {
-                          "enchantments": "minecraft:silk_touch",
-                          "levels": {
-                            "min": 1
-                          }
-                        }
-                      ]
-                    }
-                  }
-                }
-              ]
+              "condition": "minecraft:tool/can_silk_touch"
             },
             {
               "type": "minecraft:item",
               "name": "mysticalagriculture:inferium_essence",
-              "functions": [
+              "modifier": [
                 {
-                  "function": "minecraft:set_count",
+                  "type": "minecraft:set_count",
                   "count": {
-                    "min": 2.0,
-                    "max": 4.0,
+                    "min": 2,
+                    "max": 4,
                     "type": "minecraft:uniform"
                   }
                 },
                 {
-                  "function": "minecraft:apply_bonus",
+                  "type": "minecraft:apply_bonus",
                   "enchantment": "minecraft:fortune",
                   "formula": "minecraft:ore_drops"
                 },
                 {
-                  "function": "minecraft:explosion_decay"
+                  "type": "minecraft:explosion_decay"
                 }
               ]
             }

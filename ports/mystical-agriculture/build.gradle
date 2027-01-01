@@ -60,6 +60,15 @@ tasks.register('syncTestScripts', Sync) {
 neoForge {
     version = neo_version
 
+    mods {
+        mysticalagriculture {
+            sourceSet(sourceSets.main)
+        }
+        mysticalagriculture_check {
+            sourceSet(sourceSets.test)
+        }
+    }
+
     runs {
         client {
             client()
@@ -67,6 +76,15 @@ neoForge {
 
         server {
             server()
+        }
+
+        // Ashfall: starts a server with GregTech, checks recipes, drops, ores and the bed, stops again
+        serverCheck {
+            server()
+            sourceSet = sourceSets.test
+            gameDirectory = file('run/check')
+            loadedMods = [mods.mysticalagriculture, mods.mysticalagriculture_check]
+            programArgument '--nogui'
         }
 
         data {
@@ -85,15 +103,16 @@ neoForge {
         }
     }
 
-    mods {
-        mysticalagriculture {
-            sourceSet(sourceSets.main)
-        }
-    }
+    addModdingDependenciesTo(sourceSets.test)
 }
 
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+}
+
+sourceSets.test {
+    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
 }
 
 sourceSets.main.resources {
@@ -106,6 +125,10 @@ dependencies {
 
     compileOnly "maven.modrinth:jade:${jade_version}"
     localRuntime "maven.modrinth:jade:${jade_version}"
+    // Ashfall: GregTech from this repository, "gradlew publishToMavenLocal" in ashfall-gtceu
+    compileOnly "com.gregtechceu.gtceu:ashfall_gtceu-${minecraft_version}:${gtceu_version}"
+    // its libraries are inside the jar
+    localRuntime("com.gregtechceu.gtceu:ashfall_gtceu-${minecraft_version}:${gtceu_version}") { transitive = false }
 //  implementation "curse.maven:the-one-probe-245211:${top_version}"
 //  implementation "com.blamejared.crafttweaker:CraftTweaker-neoforge-${crafttweaker_version}"
 
@@ -176,4 +199,9 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+// src/test only holds the server check, which runServerCheck starts
+tasks.named('test') {
+    failOnNoDiscoveredTests = false
 }

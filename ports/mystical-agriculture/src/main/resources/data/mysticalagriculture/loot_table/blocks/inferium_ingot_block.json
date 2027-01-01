@@ -2,7 +2,6 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "name": "mysticalagriculture:inferium_ingot_block",
       "rolls": 1,
       "entries": [
         {
@@ -10,11 +9,9 @@
           "name": "mysticalagriculture:inferium_ingot_block"
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

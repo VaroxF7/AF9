@@ -41,7 +41,7 @@ public class BaseReusableItem extends BaseItem {
 	}
 
 	public BaseReusableItem(Identifier id, int uses, boolean tooltip, Function<Properties, Properties> properties) {
-		super(id, properties.compose(p -> p.durability(Math.max(uses - 1, 0)).setNoCombineRepair()));
+		super(id, properties.compose(p -> (uses > 1 ? p.durability(uses - 1) : p.stacksTo(1)).setNoCombineRepair()));
 		this.unbreakable = uses < 1;
 		this.tooltip = tooltip;
 	}

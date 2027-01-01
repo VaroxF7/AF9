@@ -345,9 +345,10 @@ public final class ModCrops {
         registry.register(withRequiredMods(REFINED_OBSIDIAN, "mekanism"));
 
         // CHISEL
-        registry.register(withRequiredMods(MARBLE, "chisel", "astralsorcery"));
-        registry.register(withRequiredMods(LIMESTONE, "chisel", "create"));
-        registry.register(withRequiredMods(BASALT, "chisel"));
+        // not "chisel" here and for basalt: Chisel Reborn has the same mod id, but none of these stones
+        registry.register(withRequiredMods(MARBLE, "astralsorcery"));
+        registry.register(withRequiredMods(LIMESTONE, "create"));
+        registry.register(withRequiredMods(BASALT));
 
         // TWILIGHT FOREST
         registry.register(withRequiredMods(STEELEAF, "twilightforest"));
