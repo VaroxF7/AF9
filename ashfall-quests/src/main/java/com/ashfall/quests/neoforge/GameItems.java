@@ -57,7 +57,7 @@ public final class GameItems {
     private static final int LEGACY_DATA_VERSION = 3465;
     private static final int MAX_EXAMPLES = 128;
 
-    private static final Map<Map<String, Object>, Map<String, Object>> NORMALIZED = new ConcurrentHashMap<>();
+    private static final Map<Map.Entry<String, Map<String, Object>>, Map<String, Object>> NORMALIZED = new ConcurrentHashMap<>();
     private static volatile HolderLookup.@Nullable Provider registries;
 
     private GameItems() {
@@ -70,7 +70,8 @@ public final class GameItems {
             public Map<String, Object> normalize(String itemId, Map<String, Object> data) {
                 HolderLookup.Provider access = registries;
                 return access == null ? data
-                        : NORMALIZED.computeIfAbsent(data, d -> describe(patchOf(itemId, d, access), access));
+                        : NORMALIZED.computeIfAbsent(Map.entry(itemId, data),
+                                key -> describe(patchOf(itemId, data, access), access));
             }
 
             @Override

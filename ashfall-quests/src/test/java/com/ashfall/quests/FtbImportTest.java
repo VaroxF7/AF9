@@ -2,6 +2,7 @@ package com.ashfall.quests;
 
 import com.ashfall.quests.engine.DependencyGraph;
 import com.ashfall.quests.model.QuestBook;
+import com.ashfall.quests.model.QuestDefinition;
 import com.ashfall.quests.model.QuestFiles;
 import com.ashfall.quests.model.SnbtCodec;
 import org.junit.jupiter.api.DynamicTest;
@@ -12,8 +13,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,8 +35,10 @@ class FtbImportTest {
         Path quests = Path.of(System.getProperty("ashfall.quests.ftbSourceDir", "../config/ftbquests/quests"));
         QuestBook book = check(quests.getParent().getParent());
         assertEquals(new Counts(36, 1443, 1780, 1387, 44), counts(book));
-        assertTrue(book.questsById().values().stream().noneMatch(q -> q.title() != null && q.title().startsWith("{")),
-                "The titles must come from the language files of the pack");
+        List<String> untranslated = book.questsById().values().stream().map(QuestDefinition::title)
+                .filter(title -> title != null && QuestFiles.TEXT_KEY.matcher(title).matches())
+                .filter(title -> !book.settings().texts().containsKey(title.substring(1, title.length() - 1))).toList();
+        assertEquals(List.of(), untranslated, "The texts must come from the language files of the pack");
     }
 
     @TestFactory
@@ -81,7 +86,7 @@ class FtbImportTest {
         int chapters = 0;
         int quests = 0;
         int tasks = 0;
-        int rewards = 0;
+        Set<Object> rewards = new HashSet<>(); // Create Astral has the same reward id twice
         int links = 0;
         for (Map.Entry<String, String> file : files.files().entrySet()) {
             if (!file.getKey().startsWith("chapters/") || !file.getKey().endsWith(".snbt")) {
@@ -93,10 +98,10 @@ class FtbImportTest {
             for (Object quest : list(chapter, "quests")) {
                 quests++;
                 tasks += list(quest, "tasks").size();
-                rewards += list(quest, "rewards").size();
+                list(quest, "rewards").forEach(reward -> rewards.add(((Map<?, ?>) reward).get("id")));
             }
         }
-        return new Counts(chapters, quests, tasks, rewards, links);
+        return new Counts(chapters, quests, tasks, rewards.size(), links);
     }
 
     private static List<?> list(Object parent, String key) {

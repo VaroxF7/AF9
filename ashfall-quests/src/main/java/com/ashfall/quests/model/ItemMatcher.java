@@ -21,6 +21,7 @@ public sealed interface ItemMatcher
                 ItemMatcher.NotMatcher,
                 ItemMatcher.OneOfMatcher,
                 ItemMatcher.BlockMatcher,
+                ItemMatcher.DataMatcher,
                 ItemMatcher.UnknownMatcher {
 
     /** Tag given to every item that places a block, so that {@link BlockMatcher} needs no game classes. */
@@ -121,11 +122,7 @@ public sealed interface ItemMatcher
             if (mode == DataMatch.NONE || mode == DataMatch.FUZZY && components.isEmpty()) {
                 return true;
             }
-            Map<String, Object> actual = candidateComponents == null ? Map.of() : candidateComponents;
-            Map<String, Object> required = components.isEmpty() ? components
-                    : DataNormalizers.active.normalize(itemId, components);
-            return containsAllSubset(actual, required)
-                    && (mode == DataMatch.FUZZY || containsAllSubset(required, actual));
+            return hasData(itemId, candidateComponents, components, mode == DataMatch.STRICT);
         }
 
         @Override
@@ -337,6 +334,23 @@ public sealed interface ItemMatcher
         }
     }
 
+    /** Matches every item that has the listed data, whatever item it is; with {@code strict} it has nothing else. */
+    record DataMatcher(Map<String, Object> components, boolean strict) implements ItemMatcher {
+        public DataMatcher {
+            components = Collections.unmodifiableMap(new LinkedHashMap<>(components));
+        }
+
+        @Override
+        public String kind() {
+            return "data";
+        }
+
+        @Override
+        public boolean matches(String itemId, Set<String> itemTags, Map<String, Object> actual) {
+            return hasData(itemId, actual, components, strict);
+        }
+    }
+
     /** A filter this mod does not know. It matches nothing, so that no quest completes by accident. */
     record UnknownMatcher(String description) implements ItemMatcher {
         @Override
@@ -348,6 +362,16 @@ public sealed interface ItemMatcher
         public boolean matches(String itemId, Set<String> itemTags, Map<String, Object> components) {
             return false;
         }
+    }
+
+    private static boolean hasData(String itemId, Map<String, Object> actual, Map<String, Object> wanted,
+                                   boolean strict) {
+        Map<String, Object> has = actual == null ? Map.of() : actual;
+        if (has.isEmpty() || wanted.isEmpty()) {
+            return wanted.isEmpty() && (!strict || has.isEmpty());
+        }
+        Map<String, Object> required = DataNormalizers.active.normalize(itemId, wanted);
+        return containsAllSubset(has, required) && (!strict || containsAllSubset(required, has));
     }
 
     @SuppressWarnings("unchecked")

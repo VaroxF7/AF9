@@ -710,6 +710,8 @@ final class FtbQuestsReader {
             case "and" -> new ItemMatcher.AndMatcher(readMatchers(data, match));
             case "not" -> new ItemMatcher.NotMatcher(readMatchers(data, match));
             case "xor" -> new ItemMatcher.OneOfMatcher(readMatchers(data, match));
+            case "strong_nbt" -> new ItemMatcher.DataMatcher(RawData.map(data.get("value")), true);
+            case "weak_nbt" -> new ItemMatcher.DataMatcher(RawData.map(data.get("value")), false);
             case "always_true" -> new ItemMatcher.NotMatcher(List.of());
             default -> {
                 problems.add("Item filter '" + filter + "' is not supported");

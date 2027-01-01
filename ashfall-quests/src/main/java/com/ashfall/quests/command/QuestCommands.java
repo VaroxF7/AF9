@@ -3,8 +3,8 @@ package com.ashfall.quests.command;
 import com.ashfall.quests.neoforge.AshfallQuestsServerRuntime;
 import com.ashfall.quests.network.OpenBookPayload;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -43,14 +43,14 @@ public final class QuestCommands {
                                 .then(change("reset", false))
                                 .then(change("complete", true))))
                 .then(admin("block_rewards")
-                        .then(Commands.argument("blocked", BoolArgumentType.bool())
+                        .then(Commands.argument("blocked", BooleanArgument.bool())
                                 .executes(ctx -> blockRewards(ctx, ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> blockRewards(ctx, EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("open_book")
                         .executes(ctx -> open(ctx, ""))
-                        .then(Commands.argument("quest_object", StringArgumentType.greedyString())
-                                .executes(ctx -> open(ctx, StringArgumentType.getString(ctx, "quest_object")))));
+                        .then(Commands.argument("quest_object", StringArgument.greedyString())
+                                .executes(ctx -> open(ctx, StringArgument.getString(ctx, "quest_object")))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> admin(String name) {
@@ -59,14 +59,14 @@ public final class QuestCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> change(String name, boolean complete) {
         // Greedy, because ids can be "*" or start with '#'.
-        return Commands.literal(name).then(Commands.argument("quest_object", StringArgumentType.greedyString())
+        return Commands.literal(name).then(Commands.argument("quest_object", StringArgument.greedyString())
                 .executes(ctx -> changeProgress(ctx, complete)));
     }
 
     private static int changeProgress(CommandContext<CommandSourceStack> ctx, boolean complete)
             throws CommandSyntaxException {
         Collection<ServerPlayer> players = EntityArgument.getPlayers(ctx, "players");
-        String target = StringArgumentType.getString(ctx, "quest_object").trim();
+        String target = StringArgument.getString(ctx, "quest_object").trim();
         int found = 0;
         for (ServerPlayer player : players) {
             found = AshfallQuestsServerRuntime.engine().changeProgress(player.getUUID(), target, complete);
@@ -81,7 +81,7 @@ public final class QuestCommands {
     }
 
     private static int blockRewards(CommandContext<CommandSourceStack> ctx, ServerPlayer player) {
-        boolean blocked = BoolArgumentType.getBool(ctx, "blocked");
+        boolean blocked = BooleanArgument.getBool(ctx, "blocked");
         UUID id = player.getUUID();
         AshfallQuestsServerRuntime.engine().setRewardsBlocked(id, blocked);
         ctx.getSource().sendSuccess(() -> Component.translatable(

@@ -640,6 +640,8 @@ public final class QuestBookJsonCodec {
             case "not" -> new ItemMatcher.NotMatcher(parseMatcherList(obj));
             case "only_one" -> new ItemMatcher.OneOfMatcher(parseMatcherList(obj));
             case "block" -> new ItemMatcher.BlockMatcher();
+            case "data" -> new ItemMatcher.DataMatcher(
+                    getObjectMap(obj, "components"), obj.has("strict") && obj.get("strict").getAsBoolean());
             case "unknown" -> new ItemMatcher.UnknownMatcher(getString(obj, "description", ""));
             default -> new ItemMatcher.ExactItem(
                     getString(obj, "item", "minecraft:air"),
@@ -670,6 +672,10 @@ public final class QuestBookJsonCodec {
             case ItemMatcher.NotMatcher nm -> obj.add("matchers", serializeMatcherList(nm.matchers()));
             case ItemMatcher.OneOfMatcher om -> obj.add("matchers", serializeMatcherList(om.matchers()));
             case ItemMatcher.BlockMatcher ignored -> {
+            }
+            case ItemMatcher.DataMatcher dm -> {
+                obj.add("components", toJsonElement(dm.components()));
+                obj.addProperty("strict", dm.strict());
             }
             case ItemMatcher.UnknownMatcher um -> obj.addProperty("description", um.description());
         }

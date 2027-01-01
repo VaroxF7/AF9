@@ -69,6 +69,7 @@ final class FilterExpression {
                     case "item_tag" -> new ItemMatcher.TagMatcher(remap.apply(argument));
                     case "mod" -> new ItemMatcher.ModMatcher(argument);
                     case "block" -> new ItemMatcher.BlockMatcher();
+                    case "nbt", "component" -> data(argument);
                     default -> {
                         problems.add("Item filter '" + name + "' is not supported: " + text);
                         yield new ItemMatcher.UnknownMatcher(name + "(" + argument + ")");
@@ -76,6 +77,21 @@ final class FilterExpression {
                 };
             }
         }
+    }
+
+    /** {@code fuzzy:{...}} or {@code strict:{...}}. */
+    private ItemMatcher data(String argument) {
+        int start = argument.indexOf('{');
+        if (start >= 0) {
+            try {
+                return new ItemMatcher.DataMatcher(
+                        SnbtCodec.parseCompound(argument.substring(start)), argument.startsWith("strict"));
+            } catch (RuntimeException e) {
+                // Reported below.
+            }
+        }
+        problems.add("Item filter with data that cannot be read: " + text);
+        return new ItemMatcher.UnknownMatcher(argument);
     }
 
     /** The text up to the bracket that closes the current filter. */
