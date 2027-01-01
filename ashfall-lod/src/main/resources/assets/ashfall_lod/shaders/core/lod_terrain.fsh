@@ -15,66 +15,31 @@ layout(std140) uniform LodFrame {
 
 uniform sampler2D LodAtlas;
 #ifdef VANILLA_MASK
-// One bit per 16x16x16 section that the game draws itself
-uniform usamplerBuffer LodMask;
+#include <ashfall_lod:lod_mask.glsl>
 #endif
 #ifdef IMPROVED_FOG
 uniform sampler2D SkySampler;
 #endif
 
+#ifdef MESH_SHADER
+#define PER_FACE perprimitiveEXT flat
+#else
+#define PER_FACE flat
+#endif
+
 layout(location = 0) in float sphericalVertexDistance;
 layout(location = 1) in float cylindricalVertexDistance;
-layout(location = 2) in vec3 faceLight;
+layout(location = 2) PER_FACE in vec3 faceLight;
 layout(location = 3) in vec2 tileCoord;
-layout(location = 4) flat in vec4 biomeTint;
-layout(location = 5) flat in int tileIndex;
+layout(location = 4) PER_FACE in vec4 biomeTint;
+layout(location = 5) PER_FACE in int tileIndex;
 layout(location = 6) in vec3 insidePosition;
 layout(location = 7) in vec2 inQuad;
-layout(location = 8) flat in vec4 cornerLight;
+layout(location = 8) PER_FACE in vec4 cornerLight;
 
 layout(location = 0) out vec4 fragColor;
 
 const float BACKGROUND_BLEND_START = 0.9;
-
-#ifdef VANILLA_MASK
-bool drawnByGame() {
-    if (MaskLayout.w == 0) {
-        return false;
-    }
-    ivec3 section = (CameraBlockPos + ivec3(floor(insidePosition))) >> 4;
-    ivec2 away = abs(section.xz - MaskCamera.xz);
-    if (max(away.x, away.y) > MaskLayout.x >> 1) {
-        return false;
-    }
-    if (MaskCamera.w > 0) {
-        // Sections further out can still be in memory, but Sodium only draws the ones inside the render distance.
-        vec3 low = vec3((section << 4) - CameraBlockPos) + CameraOffset;
-        vec3 nearest = clamp(vec3(0.0), low, low + 16.0);
-        // Sodium rounds, always by less than one block per direction. In doubt the LOD is drawn as well.
-        float limit = float(MaskCamera.w) - 0.1;
-        // 2: a ball around the camera instead of a cylinder, a setting of Sodium.
-        bool beyond = MaskLayout.w == 2 ? dot(nearest, nearest) >= limit * limit
-            : dot(nearest.xz, nearest.xz) >= limit * limit || abs(nearest.y) >= limit;
-        if (beyond) {
-            return false;
-        }
-    } else {
-        // The game counts in chunks, also upwards and downwards.
-        int limit = -MaskCamera.w;
-        ivec2 beyond = max(away - 1, ivec2(0));
-        if (beyond.x * beyond.x + beyond.y * beyond.y >= limit * limit || abs(section.y - MaskCamera.y) > limit) {
-            return false;
-        }
-    }
-    int height = section.y - MaskLayout.z;
-    if (height < 0 || height >= MaskLayout.y * 32) {
-        return false;
-    }
-    ivec2 cell = section.xz & MaskLayout.x;
-    uint bits = texelFetch(LodMask, (cell.y * (MaskLayout.x + 1) + cell.x) * MaskLayout.y + (height >> 5)).r;
-    return ((bits >> uint(height & 31)) & 1u) != 0u;
-}
-#endif
 
 vec4 sampleTile(vec2 inTile, ivec2 tile, int level) {
     int edge = 16 >> level;
@@ -84,7 +49,7 @@ vec4 sampleTile(vec2 inTile, ivec2 tile, int level) {
 
 void main() {
     #ifdef VANILLA_MASK
-    if (drawnByGame()) {
+    if (drawnByGame((CameraBlockPos + ivec3(floor(insidePosition))) >> 4)) {
         discard;
     }
     #endif

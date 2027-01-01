@@ -36,6 +36,7 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -58,6 +59,8 @@ public final class LodClient {
     private @Nullable LodWorld fedWorld;
     private @Nullable LodRenderer renderer;
     private boolean failed;
+    /** Set if letting the graphics card choose what is visible went wrong. */
+    private boolean noCulling;
     private boolean shaderPack;
     private boolean improvedFog;
     private volatile @Nullable SavedChunkImporter importer;
@@ -128,6 +131,13 @@ public final class LodClient {
     /** @return one line about the current state, {@code null} while nothing is drawn */
     public static @Nullable String describe() {
         return instance != null && instance.renderer != null ? instance.renderer.describe() : null;
+    }
+
+    /** @param done is told how long the graphics card takes for the LOD, about a second later. Not at all while nothing is drawn */
+    public static void measure(int frames, Consumer<String> done) {
+        if (instance != null && instance.renderer != null) {
+            instance.renderer.measure(frames, done);
+        }
     }
 
     public static boolean isSettled() {
@@ -234,11 +244,21 @@ public final class LodClient {
     }
 
     private void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        var draw = Commands.literal("draw");
+        for (LodRenderer.Way way : LodRenderer.Way.values()) {
+            draw.then(Commands.literal(way.name().toLowerCase(Locale.ROOT)).executes(context -> {
+                LodRenderer.way = way;
+                context.getSource().sendSystemMessage(Component.literal("LOD: drawn " + way.description + " until the game is closed. The picture stays the same, only the speed changes."));
+                return 1;
+            }));
+        }
         dispatcher.register(Commands.literal("ashfall_lod")
+                .then(draw)
                 .then(Commands.literal("status").executes(context -> {
                     String state = describe();
                     context.getSource().sendSystemMessage(Component.literal(state != null ? "LOD: " + state
                             : shaderPack && !ShaderPacks.isSupported() ? "This version of Iris cannot draw LODs with a shader pack." : "No LODs are drawn here."));
+                    measure(GpuTimer.FRAMES, result -> context.getSource().sendSystemMessage(Component.literal("LOD: " + result)));
                     return 1;
                 }))
                 .then(Commands.literal("import").executes(context -> {
@@ -297,11 +317,11 @@ public final class LodClient {
         }
         try {
             ShaderPacks.Look look = ShaderPacks.isActive() ? ShaderPacks.look() : null;
-            if (renderer != null && !renderer.matches(world, minecraft, look)) {
+            if (renderer != null && (!renderer.matches(world, minecraft, look) || noCulling && renderer.usesCulling())) {
                 closeRenderer();
             }
             if (renderer == null) {
-                renderer = new LodRenderer(world, workers, config, minecraft, look);
+                renderer = new LodRenderer(world, workers, config, minecraft, look, noCulling ? null : vulkan());
                 LOGGER.info("Drawing the LOD of {} with the {} renderer{}", world.dimensionId(),
                         com.mojang.blaze3d.systems.RenderSystem.getDevice().getDeviceInfo().backendName(),
                         look != null ? " and the shader pack" : "");
@@ -312,6 +332,15 @@ public final class LodClient {
         } catch (RuntimeException e) {
             giveUp(e);
             closeRenderer();
+        }
+    }
+
+    private static @Nullable VulkanAccess vulkan() {
+        try {
+            return VulkanAccess.find();
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOGGER.warn("This version of the game has another Vulkan renderer than expected, so more LOD is drawn than necessary", e);
+            return null;
         }
     }
 
@@ -329,6 +358,11 @@ public final class LodClient {
 
     /** Distant terrain is decoration, it must never take the game down. */
     private void giveUp(RuntimeException reason) {
+        if (renderer != null && renderer.usesCulling()) {
+            LOGGER.error("The graphics card cannot choose which LOD is visible. From now on more than that is drawn", reason);
+            noCulling = true;
+            return;
+        }
         LOGGER.error("The LOD cannot be drawn and is off until the next world is entered", reason);
         failed = true;
     }

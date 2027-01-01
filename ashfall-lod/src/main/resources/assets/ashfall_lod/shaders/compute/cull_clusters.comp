@@ -1,0 +1,72 @@
+#version 460
+#include "compute/cull_common.glsl"
+
+// Decides for each group of quads whether it is drawn. One workgroup per run of groups.
+
+layout(local_size_x = 32) in;
+
+shared uint keep;
+
+bool canBeSeen(Cluster cluster, Section section, bool knownDepth) {
+    ivec3 low = ivec3(cluster.box, cluster.box >> 5, cluster.box >> 10) & 31;
+    ivec3 high = ivec3(cluster.box >> 15, cluster.box >> 20, cluster.box >> 25) & 31;
+    if (section.origin.y + (high.y + 1 << section.level) <= section.hiddenBelow) {
+        return false;
+    }
+    bool masked = (section.flags & MASKED) != 0;
+    if (masked && drawnByGame(section.origin + (low << section.level), section.origin + (high + 1 << section.level) - 1)) {
+        return false;
+    }
+    vec3 from = vec3(section.origin + (low << section.level) - CameraBlock.xyz) + CameraPart.xyz;
+    vec3 to = vec3(section.origin + (high + 1 << section.level) - CameraBlock.xyz) + CameraPart.xyz;
+    int face = int(cluster.size >> 6);
+    if (!masked && face < 6) {
+        // From behind, nothing of it can be seen.
+        int axis = face < 2 ? 1 : face < 4 ? 2 : 0;
+        float camera = eye()[axis];
+        if ((face & 1) == 0 ? from[axis] > camera : to[axis] < camera) {
+            return false;
+        }
+    }
+    return inPicture(from, to, knownDepth, false);
+}
+
+void main() {
+    uint index = gl_WorkGroupID.y * ROW + gl_WorkGroupID.x;
+    if (index >= Counts.x) {
+        return;
+    }
+    uint i = gl_LocalInvocationID.x;
+    if (i == 0) {
+        keep = 0;
+    }
+    barrier();
+    uvec4 run = runs[index];
+    if (i < run.y) {
+        uint id = run.x + i;
+        Cluster cluster = clusters[id];
+        Section section = sections[run.z];
+        bool translucent = (run.w & TRANSLUCENT) != 0;
+        bool seenBefore = !translucent && (cluster.seenLow | cluster.seenHigh) != 0;
+        bool draw;
+        if (CameraBlock.w == 1) {
+            // What was seen in the last frame is most likely seen again. It is drawn first and hides the rest.
+            draw = seenBefore && canBeSeen(cluster, section, false);
+        } else {
+            // cull_quads.comp leaves out those of its quads that are drawn already.
+            draw = canBeSeen(cluster, section, (Counts.z & KNOWN_DEPTH) != 0);
+            if (seenBefore && !draw) {
+                clusters[id].seenLow = 0;
+                clusters[id].seenHigh = 0;
+            }
+        }
+        if (draw) {
+            atomicOr(keep, 1u << i);
+        }
+    }
+    barrier();
+    if (i == 0) {
+        kept[index] = keep;
+        keptCounts[index] = bitCount(keep);
+    }
+}

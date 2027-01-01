@@ -43,7 +43,7 @@ final class PackMesher implements MeshBuilder {
     static final int CELL_BITS = 5;
 
     /** Edge length of the areas that share an origin. Small enough that a float is exact to a fraction of a pixel. */
-    private static final int ANCHOR_SPAN = 8192;
+    static final int ANCHOR_SPAN = 8192;
 
     private static final class Workspace {
         final int[][] quads = new int[GROUPS][];
@@ -53,6 +53,8 @@ final class PackMesher implements MeshBuilder {
         int allCount;
         int[] cells = new int[256];
         int cellInts;
+        /** {@link Clusters#order} of the quad that is being added. */
+        int near;
     }
 
     private static final ThreadLocal<Workspace> WORKSPACE = ThreadLocal.withInitial(Workspace::new);
@@ -112,7 +114,7 @@ final class PackMesher implements MeshBuilder {
         return new ColumnMesh(Arrays.copyOf(work.all, work.allCount * QUAD_INTS), new byte[0], work.allCount, sections, compact.ground());
     }
 
-    /** Appends the quads of a section to the mesh, ordered by group and cell. */
+    /** Appends the quads of a section to the mesh, ordered by group, cell and {@link Clusters#order}. */
     private static void collect(Workspace work) {
         int total = 0;
         for (int count : work.counts) {
@@ -132,7 +134,7 @@ final class PackMesher implements MeshBuilder {
             Arrays.sort(order, 0, count);
             int cell = -1;
             for (int i = 0; i < count; i++) {
-                int nextCell = (int) (order[i] >> 32);
+                int nextCell = (int) (order[i] >> 48);
                 if (nextCell != cell) {
                     cell = nextCell;
                     if (work.cellInts + 2 > work.cells.length) {
@@ -146,6 +148,12 @@ final class PackMesher implements MeshBuilder {
                 System.arraycopy(work.quads[group], (int) order[i] * QUAD_INTS, work.all, work.allCount++ * QUAD_INTS, QUAD_INTS);
             }
         }
+    }
+
+    /** @return the {@link Clusters#order} of a rectangle */
+    static int near(int x, int y, int z, int width, int height, int face) {
+        return Clusters.order(x + (face < BlockFaces.EAST ? width / 2 : 0), y + (face > BlockFaces.DOWN ? height / 2 : 0),
+                z + (face <= BlockFaces.DOWN ? height / 2 : face >= BlockFaces.EAST ? width / 2 : 0), width, height);
     }
 
     private void cut(Workspace work, int first, int second, int corners, int group, int level, boolean far, int originX, int originY, int originZ) {
@@ -185,6 +193,7 @@ final class PackMesher implements MeshBuilder {
         int surfaceInset = face == BlockFaces.UP || surface == null ? 0 : surface.inset();
         boolean cutAtSea = block.fluid() != 0 && face != BlockFaces.DOWN;
         if (far) {
+            work.near = near(x, y, z, width, height, face);
             int low = originY + y * scale;
             int left = originX + x * scale;
             int back = originZ + z * scale;
@@ -206,6 +215,7 @@ final class PackMesher implements MeshBuilder {
                 int voxelX = x + (face < BlockFaces.EAST ? a : 0);
                 int voxelY = y + (face > BlockFaces.DOWN ? b : 0);
                 int voxelZ = z + (face <= BlockFaces.DOWN ? b : face >= BlockFaces.EAST ? a : 0);
+                work.near = Clusters.order(voxelX, voxelY, voxelZ, 1, 1);
                 int low = originY + voxelY * scale;
                 int more = light | (cutAtSea ? missing(low + scale, scale, surfaceInset) : 0) << 8;
                 int cell = cell(voxelX * scale >> 4, voxelY * scale >> 4, voxelZ * scale >> 4);
@@ -265,7 +275,7 @@ final class PackMesher implements MeshBuilder {
             out = work.quads[group] = out == null ? new int[capacity * QUAD_INTS] : Arrays.copyOf(out, capacity * QUAD_INTS);
             work.order[group] = work.order[group] == null ? new long[capacity] : Arrays.copyOf(work.order[group], capacity);
         }
-        work.order[group][index] = (long) cell << 32 | index;
+        work.order[group][index] = (long) cell << 48 | (long) work.near << 32 | index;
         int at = index * QUAD_INTS;
         out[at] = left + ANCHOR_SPAN / 2 | back + ANCHOR_SPAN / 2 << 13 | flags;
         out[at + 1] = low + ANCHOR_SPAN / 2 | sizeA - 1 << 13 | sizeB - 1 << 18 | inset;

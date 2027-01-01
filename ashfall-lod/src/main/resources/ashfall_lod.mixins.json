@@ -15,7 +15,8 @@
     "ClientLevelMixin",
     "IrisFarMixin",
     "IrisShaderInputMixin",
-    "SodiumChunkFadeMixin"
+    "SodiumChunkFadeMixin",
+    "VulkanFeatureSetsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -2,6 +2,7 @@ package com.ashfall.lod.render;
 
 import com.ashfall.lod.api.LodConfig;
 import com.ashfall.lod.core.SectionKey;
+import com.ashfall.lod.vk.ShaderCompiler;
 import com.ashfall.lod.world.LodWorkers;
 import com.ashfall.lod.world.LodVoxel;
 import com.ashfall.lod.world.LodWorld;
@@ -33,6 +34,7 @@ import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -43,6 +45,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /**
  * Draws the {@link LodWorld} of one dimension. Lives on the render thread; only the meshes are built elsewhere.
@@ -96,6 +99,8 @@ final class LodRenderer implements AutoCloseable {
     private static final int LIST_TRANSLUCENT = 4;
     private static final int LIST_TRANSLUCENT_MASKED = 5;
     private static final int LISTS = 6;
+    /** The list for the same quads where the game draws a part of the section itself. */
+    private static final int[] MASKED_LIST = {0, LIST_OPAQUE_MASKED, 0, LIST_CUTOUT_MASKED, LIST_TRANSLUCENT_MASKED};
 
     private static final class Column {
         final int level;
@@ -105,6 +110,9 @@ final class LodRenderer implements AutoCloseable {
         short[] ground = NO_GROUND;
         int start;
         int count;
+        /** The same mesh in groups, if the graphics card chooses what to draw. */
+        @Nullable Clusters clusters;
+        int firstCluster;
         boolean ready;
         /** How the mesh was built, see {@link MeshBuilder}, and how it is wanted now. */
         int variant;
@@ -131,7 +139,23 @@ final class LodRenderer implements AutoCloseable {
         }
     }
 
-    private record Finished(Column column, ColumnMesh mesh, int variant) {}
+    /** Ways to draw the LOD. All look the same, they are only there to compare their speed. */
+    enum Way {
+        BEST("in the best way that the graphics card knows"),
+        NO_MESH("without mesh shaders"),
+        /** As on OpenGL. */
+        SIMPLE("without letting the graphics card leave out what is hidden");
+
+        final String description;
+
+        Way(String description) {
+            this.description = description;
+        }
+    }
+
+    static volatile Way way = Way.BEST;
+
+    private record Finished(Column column, ColumnMesh mesh, @Nullable Clusters clusters, int variant) {}
 
     private record Wish(Column column, double priority) {}
 
@@ -154,6 +178,15 @@ final class LodRenderer implements AutoCloseable {
     private final AtomicInteger building = new AtomicInteger();
     private volatile boolean closed;
 
+    /** Lets the graphics card choose what to draw. {@code null} where that is not possible. */
+    private final @Nullable GpuCulling culling;
+    /** Whether that is used in the current frame. */
+    private boolean culled;
+    /** Draws what it chose with mesh shaders. {@code null} where there are none. */
+    private @Nullable MeshDraws meshes;
+    private boolean meshed;
+    private final long mostBufferBytes;
+    private final @Nullable VulkanAccess vulkan;
     private final QuadArena arena;
     private GpuBuffer quads;
     /** One byte per quad, see {@link ColumnMesher}. {@code null} for shader packs, whose vertices contain it. */
@@ -162,9 +195,9 @@ final class LodRenderer implements AutoCloseable {
     private final int bytesPerQuad;
     private final TileAtlas atlas;
     private int[] faceData = new int[256 * BlockFaces.COUNT];
-    private final GrowingBuffer faces = new GrowingBuffer("Ashfall LOD faces", GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, 4096);
-    private final GrowingBuffer biomes = new GrowingBuffer("Ashfall LOD biome colours", GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, 4096);
-    private final GrowingBuffer maskBits = new GrowingBuffer("Ashfall LOD mask", GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, 4096);
+    private final GrowingBuffer faces;
+    private final GrowingBuffer biomes;
+    private final GrowingBuffer maskBits;
     private final GrowingBuffer drawData = new GrowingBuffer("Ashfall LOD sections", GpuBuffer.USAGE_VERTEX, 1 << 16);
     private final GrowingBuffer commands = new GrowingBuffer("Ashfall LOD draws", GpuBuffer.USAGE_INDIRECT_PARAMETERS, 1 << 16);
     private final GrowingBuffer frameData = new GrowingBuffer("Ashfall LOD frame", GpuBuffer.USAGE_UNIFORM, FRAME_BYTES);
@@ -203,10 +236,19 @@ final class LodRenderer implements AutoCloseable {
     private int drawnSections;
     private int drawnQuads;
     private boolean prepared;
+    private @Nullable GpuTimer timer;
 
     /** @param look the wishes of the active shader pack, {@code null} without one */
-    LodRenderer(LodWorld world, LodWorkers workers, LodConfig config, Minecraft minecraft, @Nullable ShaderPacks.Look look) {
+    LodRenderer(LodWorld world, LodWorkers workers, LodConfig config, Minecraft minecraft, @Nullable ShaderPacks.Look look, @Nullable VulkanAccess vulkan) {
         this.look = look;
+        this.vulkan = vulkan;
+        this.culling = vulkan != null ? startCulling(vulkan, look != null) : null;
+        this.mostBufferBytes = culling != null ? vulkan.mostBufferBytes() : 0;
+        // The shaders of packs are made for the usual way.
+        this.meshes = culling != null && look == null ? MeshDraws.create(vulkan) : null;
+        this.faces = createBuffer("Ashfall LOD faces");
+        this.biomes = createBuffer("Ashfall LOD biome colours");
+        this.maskBits = createBuffer("Ashfall LOD mask");
         this.packDraws = look != null ? new PackDraws() : null;
         this.bytesPerQuad = look != null ? PackMesher.QUAD_INTS * 4 : COMPACT_BYTES;
         this.atlas = new TileAtlas(look != null);
@@ -242,12 +284,31 @@ final class LodRenderer implements AutoCloseable {
         world.setListener((level, x, z) -> changes.add(SectionKey.pack(level, x, 0, z)));
     }
 
+    private static @Nullable GpuCulling startCulling(VulkanAccess vulkan, boolean pack) {
+        try (ShaderCompiler compiler = new ShaderCompiler()) {
+            return new GpuCulling(vulkan, compiler, pack);
+        } catch (IOException | RuntimeException | LinkageError e) {
+            LOGGER.warn("The graphics card cannot choose which LOD is visible, so more than that is drawn", e);
+            return null;
+        }
+    }
+
+    private GrowingBuffer createBuffer(String name) {
+        return new GrowingBuffer(name, GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, 4096, culling != null ? vulkan : null);
+    }
+
     private GpuBuffer createQuadBuffer(int capacity) {
+        if (culling != null) {
+            return new StorageBuffer(vulkan, look != null ? GpuBuffer.USAGE_VERTEX : GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, (long) capacity * bytesPerQuad);
+        }
         return RenderSystem.getDevice().createBuffer(() -> "Ashfall LOD quads",
                 (look != null ? GpuBuffer.USAGE_VERTEX : GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER) | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC, (long) capacity * bytesPerQuad);
     }
 
-    private static GpuBuffer createCornerBuffer(int capacity) {
+    private GpuBuffer createCornerBuffer(int capacity) {
+        if (culling != null) {
+            return new StorageBuffer(vulkan, GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, room(capacity));
+        }
         return RenderSystem.getDevice().createBuffer(() -> "Ashfall LOD corners",
                 GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC, capacity);
     }
@@ -290,19 +351,57 @@ final class LodRenderer implements AutoCloseable {
         timing.step(Timing.MASK);
         findHidden(camera.pos);
         timing.step(Timing.HORIZON);
+        // Some drivers only let such shaders have the start of a large buffer.
+        boolean readable = quads.size() <= mostBufferBytes;
+        culled = culling != null && way != Way.SIMPLE && readable;
+        meshed = culled && meshes != null && way == Way.BEST;
         buildDraws(camera, options.renderDistance, range);
         timing.step(Timing.DRAWS);
+        if (timer != null && timer.nextFrame()) {
+            timer.close();
+            timer = null;
+        }
         if (drawnSections == 0) {
             return;
         }
-        if (packDraws != null) {
+        mark(null, GpuTimer.PREPARE);
+        GpuBuffer counts = timer != null ? timer.counts() : null;
+        if (culled) {
+            GpuCulling.View view = new GpuCulling.View(camera.viewRotationMatrix, camera.pos, mask, options.renderDistance, range, maskBits.gpu(), quads,
+                    look == null ? faces.gpu() : null);
+            if (packDraws != null) {
+                packDraws.prepareGroups(culling, view, counts);
+            } else {
+                culling.prepare(List.of(lists), LIST_TRANSLUCENT, drawnQuads, view, counts);
+                RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).requestIndexCount(GpuCulling.INSTANCE_QUADS * 6);
+                uploadFrame(camera, options.renderDistance, level, range);
+            }
+        } else if (packDraws != null) {
             packDraws.upload(camera.viewRotationMatrix, camera.pos);
         } else {
             uploadDraws();
             uploadFrame(camera, options.renderDistance, level, range);
         }
+        mark(null, GpuTimer.PREPARED);
         timing.step(Timing.UPLOAD);
         prepared = true;
+    }
+
+    /** @param done is told how long the graphics card takes for the LOD, about a second from now */
+    void measure(int frames, Consumer<String> done) {
+        if (timer == null) {
+            timer = new GpuTimer(frames, culled, meshed ? "with mesh shaders" : culled ? "without mesh shaders" : "in the simple way", done);
+        }
+    }
+
+    private void mark(@Nullable RenderPass pass, int point) {
+        if (timer != null) {
+            if (pass != null) {
+                timer.mark(pass, point);
+            } else {
+                timer.mark(point);
+            }
+        }
     }
 
     private void collectChanges() {
@@ -345,12 +444,16 @@ final class LodRenderer implements AutoCloseable {
                         .writeToBuffer(quads.slice((long) start * bytesPerQuad, size), upload);
                 if (corners != null) {
                     upload.clear();
-                    upload.put(0, mesh.corners(), 0, mesh.count()).limit(mesh.count());
-                    RenderSystem.getDevice().createCommandEncoder().writeToBuffer(corners.slice(start, mesh.count()), upload);
+                    upload.put(0, mesh.corners(), 0, mesh.count()).limit(room(mesh.count()));
+                    RenderSystem.getDevice().createCommandEncoder().writeToBuffer(corners.slice(start, room(mesh.count())), upload);
                 }
                 bytes += size;
             }
             release(column);
+            if (next.clusters != null && mesh.count() > 0) {
+                column.clusters = next.clusters;
+                column.firstCluster = culling.add(next.clusters, start);
+            }
             column.sections = mesh.sections();
             column.ground = mesh.ground();
             column.variant = next.variant;
@@ -362,7 +465,13 @@ final class LodRenderer implements AutoCloseable {
         }
     }
 
-    private int allocate(int count) {
+    /** The game puts uploads one right after the other, and a picture that follows has to start at a multiple of four bytes. */
+    private static int room(int count) {
+        return count + 3 & ~3;
+    }
+
+    private int allocate(int quadCount) {
+        int count = room(quadCount);
         int start = arena.allocate(count);
         while (start < 0 && arena.capacity() < mostQuads) {
             grow((int) Math.min(mostQuads, Math.max(arena.capacity() * (look != null ? 3L : 4L) / 2, arena.capacity() + (long) count)));
@@ -421,8 +530,12 @@ final class LodRenderer implements AutoCloseable {
 
     private void release(Column column) {
         if (column.count > 0) {
-            arena.release(column.start, column.count);
+            arena.release(column.start, room(column.count));
             column.count = 0;
+        }
+        if (column.clusters != null) {
+            culling.remove(column.firstCluster, column.clusters.count());
+            column.clusters = null;
         }
         column.sections = new ColumnMesh.Section[0];
         column.ground = NO_GROUND;
@@ -760,7 +873,9 @@ final class LodRenderer implements AutoCloseable {
             workers.submitMesh(wishes.get(i).priority, () -> {
                 try {
                     if (!closed) {
-                        finished.add(new Finished(column, mesher.build(column.level, column.x, column.z, variant), variant));
+                        ColumnMesh mesh = mesher.build(column.level, column.x, column.z, variant);
+                        Clusters clusters = culling != null ? Clusters.of(mesh, column.level, column.x, column.z, look != null) : null;
+                        finished.add(new Finished(column, mesh, clusters, variant));
                     }
                 } finally {
                     building.decrementAndGet();
@@ -778,7 +893,7 @@ final class LodRenderer implements AutoCloseable {
             mask = new VanillaMask(level, radius);
         }
         mask.scan(level, levelRenderer, (int) Math.floor(camera.x) >> 4, (int) Math.floor(camera.z) >> 4, radius);
-        if (look == null && mask.takeChanged()) {
+        if ((look == null || culling != null) && mask.takeChanged()) {
             writeInts(maskBits, mask.bits());
         }
     }
@@ -841,7 +956,11 @@ final class LodRenderer implements AutoCloseable {
         }
         drawnSections = 0;
         drawnQuads = 0;
-        ByteBuffer data = drawData.staging(countSections() * DRAW_DATA_BYTES);
+        int most = countSections();
+        ByteBuffer data = drawData.staging(most * DRAW_DATA_BYTES);
+        if (culled) {
+            culling.begin(most);
+        }
         VanillaMask.View drawnByGame = mask.new View(camera.pos, renderDistance, range);
         if (packDraws != null) {
             packDraws.clear();
@@ -859,7 +978,8 @@ final class LodRenderer implements AutoCloseable {
                     (float) (minX + span), (float) (top - camera.pos.y), (float) (minZ + span))) {
                 continue;
             }
-            for (ColumnMesh.Section section : column.sections) {
+            for (int s = 0; s < column.sections.length; s++) {
+                ColumnMesh.Section section = column.sections[s];
                 if (section.top() <= column.hiddenBelow || !frustum.testAab((float) minX, (float) (section.bottom() - camera.pos.y), (float) minZ,
                         (float) (minX + span), (float) (section.top() - camera.pos.y), (float) (minZ + span))) {
                     continue;
@@ -868,50 +988,76 @@ final class LodRenderer implements AutoCloseable {
                 int visible = masked ? 0x3F : visibleFaces(minX, minY, minZ, span);
                 int first = column.start + section.first();
                 if (packDraws != null) {
-                    if (packDraws.add(section, first, column.level, column.x, column.z, visibleFaces(minX, minY, minZ, span), column.skirts,
-                            masked ? drawnByGame : null)) {
+                    int towards = visibleFaces(minX, minY, minZ, span);
+                    VanillaMask.View cut = masked ? drawnByGame : null;
+                    if (culled ? packDraws.addGroups(culling, section, column.clusters.sections()[s], column.firstCluster, column.level, column.x, column.z, towards,
+                            column.skirts, cut, column.hiddenBelow)
+                            : packDraws.add(section, first, column.level, column.x, column.z, towards, column.skirts, cut)) {
                         drawnSections++;
                         drawnQuads = packDraws.quads();
                     }
                     continue;
                 }
-                int[] counts = section.counts();
-                boolean any = addRuns(lists[masked ? LIST_OPAQUE_MASKED : LIST_OPAQUE], first, counts, 0, visible);
-                for (int i = 0; i < BlockFaces.COUNT; i++) {
-                    first += counts[i];
+                int[] parts = culled ? column.clusters.sections()[s] : section.counts();
+                if (culled) {
+                    first = column.firstCluster + parts[0];
                 }
-                any |= addRuns(lists[masked ? LIST_CUTOUT_MASKED : LIST_CUTOUT], first, counts, BlockFaces.COUNT, visible);
-                for (int i = 0; i < BlockFaces.COUNT; i++) {
-                    first += counts[BlockFaces.COUNT + i];
-                }
-                int translucent = counts[ColumnMesh.TRANSLUCENT_GROUP];
-                if (translucent > 0) {
-                    addRun(lists[masked ? LIST_TRANSLUCENT_MASKED : LIST_TRANSLUCENT], first, translucent);
-                    any = true;
-                }
-                first += translucent;
-                for (int side = 0; side < 4; side++) {
-                    int count = counts[ColumnMesh.FLUID_SKIRTS + side];
-                    if (count > 0 && (column.skirts >> side & 1) != 0) {
-                        addRun(lists[masked ? LIST_TRANSLUCENT_MASKED : LIST_TRANSLUCENT], first, count);
-                        any = true;
+                if (addSection(first, parts, culled ? 1 : 0, section.counts(), visible, column.skirts, masked)) {
+                    if (culled) {
+                        culling.section(column.x * span, section.y() * span, column.z * span, column.level, masked ? GpuCulling.MASKED : 0, column.hiddenBelow);
+                    } else {
+                        data.putInt(column.x * span).putInt(section.y() * span).putInt(column.z * span).putInt(column.level);
                     }
-                    first += count;
-                }
-                for (int side = 0; side < 4; side++) {
-                    int count = counts[ColumnMesh.DARK_SKIRTS + side];
-                    if (count > 0 && (column.skirts >> side + 4 & 1) != 0) {
-                        addRun(lists[masked ? LIST_OPAQUE_MASKED : LIST_OPAQUE], first, count);
-                        any = true;
-                    }
-                    first += count;
-                }
-                if (any) {
-                    data.putInt(column.x * span).putInt(section.y() * span).putInt(column.z * span).putInt(column.level);
                     drawnSections++;
                 }
             }
         }
+    }
+
+    /**
+     * @param first    the first quad of the section, or its first group of quads for {@link GpuCulling}
+     * @param parts    from {@code offset} on, the number of quads or groups of each kind, see {@link ColumnMesh#GROUPS}
+     * @param quadsOf  the number of quads of each kind
+     * @return whether any of it is drawn
+     */
+    private boolean addSection(int first, int[] parts, int offset, int[] quadsOf, int visible, int skirts, boolean masked) {
+        boolean any = false;
+        for (int group = 0; group < ColumnMesh.GROUPS; group++) {
+            int count = parts[offset + group];
+            if (count > 0) {
+                int kind;
+                boolean wanted = true;
+                if (group < ColumnMesh.TRANSLUCENT_GROUP) {
+                    kind = group < BlockFaces.COUNT ? LIST_OPAQUE : LIST_CUTOUT;
+                    wanted = (visible >> group % BlockFaces.COUNT & 1) != 0;
+                } else if (group < ColumnMesh.DARK_SKIRTS) {
+                    kind = LIST_TRANSLUCENT;
+                    wanted = group == ColumnMesh.TRANSLUCENT_GROUP || (skirts >> group - ColumnMesh.FLUID_SKIRTS & 1) != 0;
+                } else {
+                    kind = LIST_OPAQUE;
+                    wanted = (skirts >> group - ColumnMesh.DARK_SKIRTS + 4 & 1) != 0;
+                }
+                if (wanted) {
+                    addRun(lists[masked ? MASKED_LIST[kind] : kind], first, count);
+                    drawnQuads += quadsOf[group];
+                    any = true;
+                }
+            }
+            first += count;
+        }
+        return any;
+    }
+
+    /** Adds to the last run if this one goes on where it ended. */
+    private void addRun(IntArrayList list, int first, int count) {
+        int last = list.size() - 3;
+        if (last >= 0 && list.getInt(last + 2) == drawnSections && list.getInt(last) + list.getInt(last + 1) == first) {
+            list.set(last + 1, list.getInt(last + 1) + count);
+            return;
+        }
+        list.add(first);
+        list.add(count);
+        list.add(drawnSections);
     }
 
     private int countSections() {
@@ -929,38 +1075,6 @@ final class LodRenderer implements AutoCloseable {
                 | (minZ + span > 0 ? 1 << BlockFaces.NORTH : 0)
                 | (minX < 0 ? 1 << BlockFaces.EAST : 0)
                 | (minX + span > 0 ? 1 << BlockFaces.WEST : 0);
-    }
-
-    private boolean addRuns(IntArrayList list, int first, int[] counts, int group, int visible) {
-        int runStart = first;
-        int run = 0;
-        boolean any = false;
-        for (int face = 0; face < BlockFaces.COUNT; face++) {
-            int count = counts[group + face];
-            if ((visible >> face & 1) != 0) {
-                run += count;
-            } else if (count > 0) {
-                if (run > 0) {
-                    addRun(list, runStart, run);
-                    any = true;
-                }
-                runStart = first + count;
-                run = 0;
-            }
-            first += count;
-        }
-        if (run > 0) {
-            addRun(list, runStart, run);
-            any = true;
-        }
-        return any;
-    }
-
-    private void addRun(IntArrayList list, int first, int count) {
-        list.add(first);
-        list.add(count);
-        list.add(drawnSections);
-        drawnQuads += count;
     }
 
     private void uploadDraws() {
@@ -1011,11 +1125,28 @@ final class LodRenderer implements AutoCloseable {
         if (!prepared) {
             return;
         }
+        if (meshed) {
+            meshes.newFrame();
+        }
+        mark(pass, GpuTimer.SOLID);
+        drawOpaqueLists(pass, improvedFog);
+        mark(pass, GpuTimer.LOOK_AGAIN);
+        if (culled) {
+            culling.lookAgain(pass);
+        }
+        mark(pass, GpuTimer.LOOKED_AGAIN);
+        if (culled) {
+            drawOpaqueLists(pass, improvedFog);
+        }
+        mark(pass, GpuTimer.SOLID_DONE);
+    }
+
+    private void drawOpaqueLists(RenderPass pass, boolean improvedFog) {
         if (packDraws != null) {
-            packDraws.drawOpaque(pass, quads, atlas.view());
+            packDraws.drawOpaque(pass, culled ? culling.quads() : quads, atlas.view(), culled ? culling : null);
             return;
         }
-        bind(pass);
+        bind(pass, improvedFog);
         draw(pass, LodPipelines.Kind.OPAQUE, true, improvedFog, LIST_OPAQUE_MASKED);
         draw(pass, LodPipelines.Kind.OPAQUE, false, improvedFog, LIST_OPAQUE);
         draw(pass, LodPipelines.Kind.CUTOUT, true, improvedFog, LIST_CUTOUT_MASKED);
@@ -1023,19 +1154,27 @@ final class LodRenderer implements AutoCloseable {
     }
 
     void drawTranslucent(RenderPass pass, boolean improvedFog) {
-        if (prepared && packDraws != null) {
-            packDraws.drawTranslucent(pass, quads, atlas.view());
+        if (prepared) {
+            mark(pass, GpuTimer.WATER);
+            drawTranslucentLists(pass, improvedFog);
+            mark(pass, GpuTimer.WATER_DONE);
+        }
+    }
+
+    private void drawTranslucentLists(RenderPass pass, boolean improvedFog) {
+        if (packDraws != null) {
+            packDraws.drawTranslucent(pass, culled ? culling.quads() : quads, atlas.view(), culled ? culling : null);
             return;
         }
-        if (!prepared || lists[LIST_TRANSLUCENT].isEmpty() && lists[LIST_TRANSLUCENT_MASKED].isEmpty()) {
+        if (lists[LIST_TRANSLUCENT].isEmpty() && lists[LIST_TRANSLUCENT_MASKED].isEmpty()) {
             return;
         }
-        bind(pass);
+        bind(pass, improvedFog);
         draw(pass, LodPipelines.Kind.TRANSLUCENT, false, improvedFog, LIST_TRANSLUCENT);
         draw(pass, LodPipelines.Kind.TRANSLUCENT, true, improvedFog, LIST_TRANSLUCENT_MASKED);
     }
 
-    private void bind(RenderPass pass) {
+    private void bind(RenderPass pass, boolean improvedFog) {
         RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
         pass.setUniform("LodFrame", frameData.gpu().slice(0, FRAME_BYTES));
         pass.setUniform("LodQuads", quads.slice());
@@ -1045,8 +1184,19 @@ final class LodRenderer implements AutoCloseable {
         pass.setUniform("LodMask", maskBits.gpu().slice());
         pass.setUniform("LodAtlas", atlas.view(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST, true));
         pass.setUniform("Sampler2", Minecraft.getInstance().gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-        pass.setVertexBuffer(0, drawData.gpu().slice());
+        if (culled) {
+            pass.setUniform("LodVisible", culling.quads().slice());
+            pass.setUniform("LodSections", culling.sections().slice());
+            pass.setUniform("LodDraws", culling.draws().slice());
+        } else {
+            pass.setVertexBuffer(0, drawData.gpu().slice());
+        }
         pass.setIndexBuffer(indices.getBuffer(), indices.type());
+        if (meshed) {
+            // The game only knows its own pipelines. One of them has to be bound, so that it notices that it is gone afterwards.
+            pass.setPipeline(RenderSystem.getCompiledPipeline(LodPipelines.get(LodPipelines.Kind.OPAQUE, false, improvedFog, true), pass.activeSubpass()));
+            meshed = meshes.prepare(pass);
+        }
     }
 
     private void draw(RenderPass pass, LodPipelines.Kind kind, boolean masked, boolean improvedFog, int list) {
@@ -1054,7 +1204,22 @@ final class LodRenderer implements AutoCloseable {
         if (count == 0) {
             return;
         }
-        pass.setPipeline(RenderSystem.getCompiledPipeline(LodPipelines.get(kind, masked, improvedFog), pass.activeSubpass()));
+        if (meshed) {
+            try {
+                meshes.draw(pass, culling, list, kind, masked, improvedFog);
+                return;
+            } catch (RuntimeException | LinkageError e) {
+                LOGGER.warn("This graphics card cannot use the mesh shaders of the LOD, so it is drawn without them", e);
+                meshes.close();
+                meshes = null;
+                meshed = false;
+            }
+        }
+        pass.setPipeline(RenderSystem.getCompiledPipeline(LodPipelines.get(kind, masked, improvedFog, culled), pass.activeSubpass()));
+        if (culled) {
+            pass.drawIndexedIndirect(culling.draw(list), 1);
+            return;
+        }
         if (RenderSystem.isMultidrawIndirectAvailable()) {
             int most = RenderSystem.getDevice().getDeviceInfo().limits().maxDrawIndirectDrawCount();
             for (int done = 0; done < count; done += most) {
@@ -1079,7 +1244,7 @@ final class LodRenderer implements AutoCloseable {
         for (Long2ObjectOpenHashMap<Column> level : columns) {
             meshes += level.size();
         }
-        return String.format(java.util.Locale.ROOT, "%d areas, %d sections, %.2fM quads drawn | %d meshes, %d building, %d/%d MB | %d data steps waiting%s%s | %s",
+        return String.format(java.util.Locale.ROOT, "%d areas, %d sections, %.2fM faces in view | %d meshes, %d building, %d/%d MB | %d data steps waiting%s%s | %s",
                 selected.size(), drawnSections, drawnQuads / 1.0E6, meshes, building.get(),
                 (long) arena.used() * bytesPerQuad >> 20, (long) arena.capacity() * bytesPerQuad >> 20, world.pendingWork(),
                 zoomedPixels > pixels ? String.format(java.util.Locale.ROOT, " | zoom %.1f", zoomedPixels / pixels) : "",
@@ -1095,11 +1260,15 @@ final class LodRenderer implements AutoCloseable {
         return out;
     }
 
-    /** @return whether nothing is left to be built for the current view */
+    boolean usesCulling() {
+        return culling != null;
+    }
+
     boolean forPack() {
         return look != null;
     }
 
+    /** @return whether nothing is left to be built for the current view */
     boolean settled() {
         return building.get() == 0 && finished.isEmpty() && wishes.isEmpty() && changes.isEmpty() && world.pendingWork() == 0;
     }
@@ -1120,6 +1289,15 @@ final class LodRenderer implements AutoCloseable {
         faces.close();
         biomes.close();
         maskBits.close();
+        if (culling != null) {
+            culling.close();
+        }
+        if (meshes != null) {
+            meshes.close();
+        }
+        if (timer != null) {
+            timer.close();
+        }
         drawData.close();
         commands.close();
         frameData.close();

@@ -1,0 +1,109 @@
+#version 460
+#include "compute/cull_common.glsl"
+
+// Decides for each quad of the visible groups whether it is drawn. One workgroup per group.
+
+layout(local_size_x = 64) in;
+
+shared uint seen[2];
+
+#ifdef FOR_PACKS
+bool canBeSeen(uint index, Section section) {
+    uint at = index * 5;
+    uvec2 quad = uvec2(quads[at], quads[at + 1]);
+    int level = section.level;
+    int scale = 1 << level;
+    // The same as in lod_pack_quad.glsl
+    ivec3 anchor = ivec3((section.origin.x >> 13 << 13) + 4096, 0, (section.origin.z >> 13 << 13) + 4096);
+    ivec3 low = ivec3(quad.x & 8191u, quad.y & 8191u, quad.x >> 13 & 8191u) - 4096 + anchor;
+    int face = int(quad.x >> 29);
+    bool masked = (section.flags & MASKED) != 0;
+    if (masked && drawnByGame(low >> 4)) {
+        return false;
+    }
+    int a = int((quad.y >> 13 & 31u) + 1u) * scale;
+    int b = int((quad.y >> 18 & 31u) + 1u) * scale;
+    ivec3 size = face < 2 ? ivec3(a, scale, b) : face < 4 ? ivec3(a, b, scale) : ivec3(scale, b, a);
+    vec3 from = vec3(low - CameraBlock.xyz) + CameraPart.xyz;
+    vec3 to = from + vec3(size);
+    if (!masked) {
+        // Some packs let water move up and down.
+        int axis = face < 2 ? 1 : face < 4 ? 2 : 0;
+        float camera = eye()[axis];
+        if ((face & 1) == 0 ? from[axis] > camera + 1.0 : to[axis] < camera - 1.0) {
+            return false;
+        }
+    }
+    float more = 0.03 * float(scale);
+    return inPicture(from - more, to + more, (Counts.z & KNOWN_DEPTH) != 0, false);
+}
+#else
+bool canBeSeen(uint index, Section section) {
+    uvec2 quad = uvec2(quads[index * 2], quads[index * 2 + 1]);
+    int scale = 1 << section.level;
+    // The same as in lod_face.glsl
+    ivec3 low = section.origin + ivec3(quad.x & 31u, quad.x >> 10 & 31u, quad.x >> 5 & 31u) * scale;
+    int face = int(quad.x >> 25 & 7u);
+    int a = int((quad.x >> 15 & 31u) + 1u) * scale;
+    int b = int((quad.x >> 20 & 31u) + 1u) * scale;
+    ivec3 size = face < 2 ? ivec3(a, scale, b) : face < 4 ? ivec3(a, b, scale) : ivec3(scale, b, a);
+    bool masked = (section.flags & MASKED) != 0;
+    if (masked && drawnByGame(low, low + size - 1)) {
+        return false;
+    }
+    vec3 from = vec3(low - CameraBlock.xyz) + CameraPart.xyz;
+    vec3 to = from + vec3(size);
+    int axis = face < 2 ? 1 : face < 4 ? 2 : 0;
+    bool positive = (face & 1) == 0;
+    uint look = faces[(quad.y & 0xFFFFu) * 6 + face];
+    bool plane = (look >> 31) == 0u;
+    if (plane) {
+        // Where the face itself is. That of a fluid can be lower than its voxel.
+        float inset = float(look >> 16 & 63u) / 64.0;
+        float place = positive ? to[axis] - inset : from[axis] + inset;
+        from[axis] = place;
+        to[axis] = place;
+    }
+    if (!masked) {
+        float camera = eye()[axis];
+        if (positive ? from[axis] > camera : to[axis] < camera) {
+            return false;
+        }
+    }
+    return inPicture(from, to, (Counts.z & KNOWN_DEPTH) != 0, plane);
+}
+#endif
+
+void main() {
+    uint index = gl_WorkGroupID.y * ROW + gl_WorkGroupID.x;
+    if (index >= visibleGroups) {
+        return;
+    }
+    uint i = gl_LocalInvocationID.x;
+    if (i < 2) {
+        seen[i] = 0;
+    }
+    barrier();
+    uvec2 entry = visible[index];
+    uint id = entry.x & ~SEE_THROUGH;
+    bool translucent = id != entry.x;
+    Cluster cluster = clusters[id];
+    uvec2 seenBefore = translucent ? uvec2(0) : uvec2(cluster.seenLow, cluster.seenHigh);
+    uint bit = 1u << (i & 31);
+    bool first = CameraBlock.w == 1;
+    // First those of the last frame, then all: the ones that were missing, and to know it for the next frame.
+    if (i <= (cluster.size & 63u) && (!first || (seenBefore[i >> 5] & bit) != 0) && canBeSeen(cluster.first + i, sections[entry.y])) {
+        atomicOr(seen[i >> 5], bit);
+    }
+    barrier();
+    if (i < 2) {
+        kept[index * 2 + i] = first ? seen[i] : seen[i] & ~seenBefore[i];
+    }
+    if (i == 0) {
+        keptCounts[index] = bitCount(first ? seen[0] : seen[0] & ~seenBefore.x) + bitCount(first ? seen[1] : seen[1] & ~seenBefore.y);
+        if (!first && !translucent && (seen[0] != seenBefore.x || seen[1] != seenBefore.y)) {
+            clusters[id].seenLow = seen[0];
+            clusters[id].seenHigh = seen[1];
+        }
+    }
+}

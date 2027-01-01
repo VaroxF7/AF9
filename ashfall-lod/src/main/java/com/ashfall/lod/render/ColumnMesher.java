@@ -56,6 +56,7 @@ final class ColumnMesher implements MeshBuilder {
         final int[][] quads = new int[ColumnMesh.GROUPS][512];
         final byte[][] corners = new byte[ColumnMesh.GROUPS][256];
         final int[] counts = new int[ColumnMesh.GROUPS];
+        long[] order = new long[1024];
         int[] all = new int[8192];
         byte[] allCorners = new byte[4096];
         int allCount;
@@ -316,9 +317,35 @@ final class ColumnMesher implements MeshBuilder {
             work.allCorners = Arrays.copyOf(work.allCorners, work.all.length / 2);
         }
         for (int group = 0; group < work.counts.length; group++) {
+            if (group < ColumnMesh.TRANSLUCENT_GROUP) {
+                collectSorted(work, group);
+                continue;
+            }
             System.arraycopy(work.quads[group], 0, work.all, work.allCount * 2, work.counts[group] * 2);
             System.arraycopy(work.corners[group], 0, work.allCorners, work.allCount, work.counts[group]);
             work.allCount += work.counts[group];
+        }
+    }
+
+    /** Appends the quads of a group so that neighbours follow each other, see {@link Clusters}. */
+    private static void collectSorted(Workspace work, int group) {
+        int count = work.counts[group];
+        if (work.order.length < count) {
+            work.order = new long[Math.max(count, work.order.length * 2)];
+        }
+        int[] quads = work.quads[group];
+        for (int i = 0; i < count; i++) {
+            int first = quads[i * 2];
+            work.order[i] = (long) PackMesher.near(first & 31, first >> 10 & 31, first >> 5 & 31, (first >> 15 & 31) + 1, (first >> 20 & 31) + 1,
+                    first >> 25 & 7) << 32 | i;
+        }
+        Arrays.sort(work.order, 0, count);
+        for (int i = 0; i < count; i++) {
+            int from = (int) work.order[i];
+            int to = work.allCount++;
+            work.all[to * 2] = quads[from * 2];
+            work.all[to * 2 + 1] = quads[from * 2 + 1];
+            work.allCorners[to] = work.corners[group][from];
         }
     }
 

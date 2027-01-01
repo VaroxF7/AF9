@@ -54,6 +54,15 @@ public final class ShaderCompiler implements AutoCloseable {
         return compileResource(shaderFileName, shadercKind, Map.of());
     }
 
+    /** @param mesh a mesh shader, otherwise a fragment shader */
+    public byte[] compileTerrain(String name, String source, boolean mesh) {
+        return compileGlsl(name, source, mesh ? Shaderc.shaderc_mesh_shader : Shaderc.shaderc_fragment_shader, Map.of());
+    }
+
+    public byte[] compileCompute(String shaderFileName, Map<String, String> macros) throws IOException {
+        return compileResource(shaderFileName, Shaderc.shaderc_compute_shader, macros);
+    }
+
     public byte[] compileResource(String shaderFileName, int shadercKind, Map<String, String> macros) throws IOException {
         String cacheKey = shaderFileName + "#" + macros;
         byte[] cached = spirvCache.get(cacheKey);

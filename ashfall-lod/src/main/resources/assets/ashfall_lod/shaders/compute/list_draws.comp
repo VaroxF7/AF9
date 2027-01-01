@@ -1,0 +1,50 @@
+#version 460
+#include "compute/cull_common.glsl"
+
+// One indirect draw per list. First the groups of each list, which the next shaders read, then the quads.
+
+layout(local_size_x = 16) in;
+
+// Quads per instance and per workgroup of the mesh shader, see lod_terrain.vsh and lod_terrain.msh.
+#define INSTANCE 64
+#define MESH 32
+
+uint start(uint index, uint total, uint all) {
+    return index < total ? sumBefore(index) : all;
+}
+
+void main() {
+    uint list = gl_GlobalInvocationID.x;
+    if (list >= Counts.y) {
+        return;
+    }
+    uint at = list * DRAW_INTS;
+    #ifdef QUADS
+    uint firstGroup = draws[at + 5];
+    uint first = start(firstGroup, visibleGroups, visibleQuads);
+    uint count = start(firstGroup + draws[at + 6], visibleGroups, visibleQuads) - first;
+    draws[at + 2] = 0;
+    draws[at + 3] = 0;
+    #ifdef FOR_PACKS
+    // Instances of four corners, whose data is that of a quad.
+    draws[at] = 6;
+    draws[at + 1] = count;
+    draws[at + 4] = first;
+    #else
+    // The shaders look up the rest by the number of the list.
+    draws[at] = 6 * INSTANCE;
+    draws[at + 1] = (count + INSTANCE - 1) / INSTANCE;
+    draws[at + 4] = list << 24;
+    uint workgroups = (count + MESH - 1) / MESH;
+    draws[at + 8] = min(workgroups, ROW);
+    draws[at + 9] = (workgroups + ROW - 1) / ROW;
+    draws[at + 10] = 1;
+    draws[at + 12] = first;
+    draws[at + 13] = count;
+    #endif
+    #else
+    uint first = start(lists[list].x, Counts.x, visibleGroups);
+    draws[at + 5] = first;
+    draws[at + 6] = start(lists[list].y, Counts.x, visibleGroups) - first;
+    #endif
+}

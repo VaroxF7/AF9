@@ -1,0 +1,31 @@
+#version 460
+#include "compute/cull_common.glsl"
+
+// First step of a running sum: how much comes before each number within its block, and how much each block has.
+
+layout(local_size_x = 256) in;
+
+shared uint sums[2][BLOCK];
+
+void main() {
+    uint i = gl_LocalInvocationID.x;
+    uint index = gl_WorkGroupID.x * BLOCK + i;
+    #ifdef QUADS
+    uint total = visibleGroups;
+    #else
+    uint total = Counts.x;
+    #endif
+    uint value = index < total ? keptCounts[index] : 0;
+    sums[0][i] = value;
+    int from = 0;
+    for (uint reach = 1; reach < BLOCK; reach <<= 1) {
+        barrier();
+        sums[1 - from][i] = sums[from][i] + (i >= reach ? sums[from][i - reach] : 0);
+        from = 1 - from;
+    }
+    barrier();
+    before[index] = sums[from][i] - value;
+    if (i == BLOCK - 1) {
+        blocksBefore[gl_WorkGroupID.x] = sums[from][i];
+    }
+}
