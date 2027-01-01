@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ashfall:block/dtpf_bridge_casing"
+    },
+    "active=true": {
+      "model": "ashfall:block/dtpf_bridge_casing_active"
+    }
+  }
+}

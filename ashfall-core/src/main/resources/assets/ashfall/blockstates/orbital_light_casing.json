@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ashfall:block/orbital_light_casing"
+    },
+    "active=true": {
+      "model": "ashfall:block/orbital_light_casing_active"
+    }
+  }
+}

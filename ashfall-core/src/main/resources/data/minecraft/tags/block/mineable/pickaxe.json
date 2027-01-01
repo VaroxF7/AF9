@@ -1,0 +1,220 @@
+{
+  "values": [
+    {
+      "id": "ashfall:impact_slag",
+      "required": false
+    },
+    {
+      "id": "ashfall:arf_excimer_laser",
+      "required": false
+    },
+    {
+      "id": "ashfall:black_plutonium_item_pipe_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:bolted_iridium_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:cutter_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:stainless_firebox_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:shock_capacitor_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:collision_containment_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:collision_shield_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:water_filter_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:orbital_magnet_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:orbital_light_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:orbital_combined_structure_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:orbital_truss_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:orbital_girder_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:orbital_deck_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:satellite_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:bolted_naquadah_alloy_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:endion_coil_block",
+      "required": false
+    },
+    {
+      "id": "ashfall:euv_light_source",
+      "required": false
+    },
+    {
+      "id": "ashfall:hearth_pipe_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:hearth_support_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:krf_excimer_laser",
+      "required": false
+    },
+    {
+      "id": "ashfall:laser_containment_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:laser_resistant_plate",
+      "required": false
+    },
+    {
+      "id": "ashfall:mining_black_plutonium_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:mining_neutronium_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:plascrete_filter_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:plascrete_pipe_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:rebolted_iridium_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:rebolted_naquadah_alloy_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:resonant_endion_coil_block",
+      "required": false
+    },
+    {
+      "id": "ashfall:space_elevator_base_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:space_elevator_cable",
+      "required": false
+    },
+    {
+      "id": "ashfall:space_elevator_internal_structure",
+      "required": false
+    },
+    {
+      "id": "ashfall:space_elevator_motor_mk1",
+      "required": false
+    },
+    {
+      "id": "ashfall:space_elevator_motor_mk2",
+      "required": false
+    },
+    {
+      "id": "ashfall:space_elevator_motor_mk3",
+      "required": false
+    },
+    {
+      "id": "ashfall:space_elevator_motor_mk4",
+      "required": false
+    },
+    {
+      "id": "ashfall:space_elevator_motor_mk5",
+      "required": false
+    },
+    {
+      "id": "ashfall:ultra_high_strength_concrete_floor",
+      "required": false
+    },
+    {
+      "id": "ashfall:nuclear_graphite_block",
+      "required": false
+    },
+    {
+      "id": "ashfall:ptfe_black_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:aluminium_tranquillite_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:ae2_machine_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:dtpf_module_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:dtpf_transcendent_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:dtpf_injection_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:dtpf_bridge_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:inconel_625_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:inconel_718_casing",
+      "required": false
+    },
+    {
+      "id": "ashfall:inconel_718_slope",
+      "required": false
+    },
+    {
+      "id": "ashfall:fuel_loader",
+      "required": false
+    },
+    {
+      "id": "ashfall:cargo_loader",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "parent": "minecraft:block/block",
+  "dynamic_renders": [
+    {
+      "type": "ashfall:saw_blade",
+      "back": 1.0,
+      "side": 2.5,
+      "size": 3.0,
+      "up": 0.0
+    }
+  ],
+  "loader": "gtceu:machine",
+  "machine": "gtceu:industrial_cutting_machine",
+  "texture_overrides": {
+    "all": "ashfall:block/cutter_casing"
+  },
+  "variants": {
+    "recipe_logic_status=idle": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/cutter_casing"
+        }
+      }
+    },
+    "recipe_logic_status=suspend": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/cutter_casing"
+        }
+      }
+    },
+    "recipe_logic_status=waiting": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/cutter_casing"
+        }
+      }
+    },
+    "recipe_logic_status=working": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/cutter_casing"
+        }
+      }
+    }
+  }
+}

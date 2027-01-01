@@ -1,0 +1,18 @@
+{
+  "attributes": {
+    "minecraft:visual/fog_color": "#000000",
+    "minecraft:visual/sky_color": "#000000"
+  },
+  "carvers": [],
+  "downfall": 0.0,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "features": [
+    [
+      "ashfall:asteroid_field"
+    ]
+  ],
+  "has_precipitation": false,
+  "temperature": 0.5
+}

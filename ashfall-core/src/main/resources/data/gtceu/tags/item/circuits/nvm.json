@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "ashfall:nvm_processor",
+      "required": false
+    },
+    {
+      "id": "ashfall:nvm_processor_mainframe",
+      "required": false
+    }
+  ]
+}

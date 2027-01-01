@@ -1,0 +1,11 @@
+{
+  "type": "ashfall:kronos",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "ashfall:kronos"
+    },
+    "settings": "ashfall:kronos"
+  }
+}

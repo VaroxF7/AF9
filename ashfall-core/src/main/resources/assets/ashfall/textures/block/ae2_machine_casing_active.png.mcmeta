@@ -1,0 +1,9 @@
+{
+  "animation": {
+    "frametime": 3,
+    "interpolate": true
+  },
+  "ldlib": {
+    "connection": "ashfall:block/ae2_machine_casing_active_ctm"
+  }
+}

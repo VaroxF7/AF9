@@ -1,0 +1,11 @@
+{
+  "type": "ashfall:helios",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "ashfall:helios"
+    },
+    "settings": "ashfall:helios"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashfall:endion_coil_block"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "ashfall:blocks/endion_coil_block"
+}

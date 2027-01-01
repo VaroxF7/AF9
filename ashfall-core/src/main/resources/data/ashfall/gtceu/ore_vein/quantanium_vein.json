@@ -1,0 +1,35 @@
+{
+  "cluster_size": 16,
+  "density": 1.0,
+  "dimension_filter": [
+    "ashfall:asteroid_field"
+  ],
+  "discard_chance_on_air_exposure": 0.0,
+  "generator": {
+    "type": "gtceu:dike",
+    "blocks": [
+      {
+        "block": "gtceu:quantanium",
+        "max_y": 270,
+        "min_y": 5,
+        "weight": 1
+      }
+    ],
+    "max_y": 270,
+    "min_y": 5
+  },
+  "height_range": {
+    "height": {
+      "type": "minecraft:uniform",
+      "max_inclusive": {
+        "absolute": 270
+      },
+      "min_inclusive": {
+        "absolute": 5
+      }
+    }
+  },
+  "indicators": [],
+  "layer": "ashfall:asteroid",
+  "weight": 30
+}

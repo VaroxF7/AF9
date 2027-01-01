@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.ashfall.core.mixin",
+  "plugin": "com.ashfall.core.mixin.AshfallMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+  ],
+  "mixins": [
+    "world.SnowUnderTreesTickMixin",
+    "world.SugarCaneWaterloggedMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

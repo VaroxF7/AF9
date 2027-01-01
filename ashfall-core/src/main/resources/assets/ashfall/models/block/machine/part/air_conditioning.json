@@ -1,0 +1,7 @@
+{
+  "parent": "gtceu:block/overlay/2_layer/front_emissive",
+  "textures": {
+    "overlay": "ashfall:block/overlay/machine/overlay_air_conditioning",
+    "overlay_emissive": "ashfall:block/overlay/machine/overlay_air_conditioning_emissive"
+  }
+}

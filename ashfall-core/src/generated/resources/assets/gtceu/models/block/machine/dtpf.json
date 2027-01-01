@@ -1,0 +1,52 @@
+{
+  "parent": "minecraft:block/block",
+  "dynamic_renders": [
+    {
+      "type": "ashfall:force_field",
+      "end": 40.4,
+      "injectors": "4.00,0.00,37.00;-4.00,0.00,37.00;4.00,0.00,36.00;-4.00,0.00,36.00;4.00,0.00,35.00;-4.00,0.00,35.00;0.00,-4.00,32.00;0.00,4.00,32.00;0.00,-4.00,31.00;0.00,4.00,31.00;0.00,-4.00,30.00;0.00,4.00,30.00;4.00,0.00,27.00;-4.00,0.00,27.00;4.00,0.00,26.00;-4.00,0.00,26.00;4.00,0.00,25.00;-4.00,0.00,25.00;0.00,-4.00,22.00;0.00,4.00,22.00;0.00,-4.00,21.00;0.00,4.00,21.00;0.00,-4.00,20.00;0.00,4.00,20.00;4.00,0.00,17.00;-4.00,0.00,17.00;4.00,0.00,16.00;-4.00,0.00,16.00;4.00,0.00,15.00;-4.00,0.00,15.00;0.00,-4.00,12.00;0.00,4.00,12.00;0.00,-4.00,11.00;0.00,4.00,11.00;0.00,-4.00,10.00;0.00,4.00,10.00;4.00,0.00,7.00;-4.00,0.00,7.00;4.00,0.00,6.00;-4.00,0.00,6.00;4.00,0.00,5.00;-4.00,0.00,5.00",
+      "radius": 2.6,
+      "start": 1.6,
+      "style": 1
+    }
+  ],
+  "loader": "gtceu:machine",
+  "machine": "gtceu:dtpf",
+  "texture_overrides": {
+    "all": "ashfall:block/dtpf_injection_casing"
+  },
+  "variants": {
+    "recipe_logic_status=idle": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/dtpf_injection_casing"
+        }
+      }
+    },
+    "recipe_logic_status=suspend": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/dtpf_injection_casing"
+        }
+      }
+    },
+    "recipe_logic_status=waiting": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/dtpf_injection_casing"
+        }
+      }
+    },
+    "recipe_logic_status=working": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/dtpf_injection_casing"
+        }
+      }
+    }
+  }
+}

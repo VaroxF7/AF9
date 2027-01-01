@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ashfall:item/wafers/coated_silicon_wafer"
+  }
+}

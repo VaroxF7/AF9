@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ashfall:item/wafers/contaminated_strange_matter_wafer"
+  }
+}

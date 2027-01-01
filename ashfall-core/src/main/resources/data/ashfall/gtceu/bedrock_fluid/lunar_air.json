@@ -1,0 +1,14 @@
+{
+  "depleted_yield": 25,
+  "depletion_amount": 1,
+  "depletion_chance": 100,
+  "dimension_filter": [
+    "ashfall_space:moon"
+  ],
+  "fluid": "gtceu:lunar_air",
+  "weight": 100,
+  "yield": {
+    "max": 600,
+    "min": 250
+  }
+}

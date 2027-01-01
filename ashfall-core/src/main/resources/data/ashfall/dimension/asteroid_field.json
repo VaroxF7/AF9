@@ -1,0 +1,17 @@
+{
+  "type": "ashfall:asteroid_field",
+  "generator": {
+    "type": "minecraft:noise",
+    "biome_source": {
+      "type": "ashfall:certus_regions",
+      "base": "ashfall:asteroid_field",
+      "crystal": "ashfall:certus_crystal_asteroids",
+      "spacing": 3000,
+      "jitter": 500,
+      "radius": 180,
+      "chance": 0.6,
+      "salt": 1
+    },
+    "settings": "ashfall:void"
+  }
+}

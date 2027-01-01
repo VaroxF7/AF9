@@ -1,0 +1,202 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+version = mod_version
+group = maven_group
+
+base {
+    archivesName = "ashfall_core-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+sourceSets {
+    if (project.hasProperty('pending')) main.java.srcDir 'src/pending/java' // the part still to port
+    // Resources made by the data generators (gradlew runData)
+    main.resources {
+        srcDir 'src/generated/resources'
+        exclude '.cache'
+    }
+    test {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.output + main.runtimeClasspath
+    }
+}
+
+repositories {
+    exclusiveContent {
+        // built from ../ports and ../ashfall-gtceu with "gradlew publishToMavenLocal"
+        forRepository { mavenLocal() }
+        filter {
+            includeGroup('com.tterrag.registrate')
+            includeGroup('brachy.modularui')
+            includeGroup('com.gregtechceu.gtceu')
+        }
+    }
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.blamejared.com' } }
+        filter {
+            includeGroup('mezz.jei')
+            includeGroupByRegex('net\\.mezzdev.*')
+        }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven/' } }
+        filter { includeGroup('maven.modrinth') }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.theillusivec4.top/' } }
+        filter { includeGroup('top.theillusivec4.curios') }
+    }
+}
+
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+    // Ashfall GT ships it inside its jar, and the game must not find it twice
+    runtimeClasspath.exclude group: 'com.tterrag.registrate'
+    testRuntimeClasspath.exclude group: 'com.tterrag.registrate'
+}
+
+dependencies {
+    compileOnly 'org.jetbrains:annotations:26.1.0'
+
+    // Ashfall GT, with the libraries it ships inside its jar
+    implementation("com.gregtechceu.gtceu:ashfall_gtceu-${minecraft_version}:${gtceu_version}")
+
+    // Optional mods
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    compileOnly "maven.modrinth:jade:${jade_version}"
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+    compileOnly "maven.modrinth:ae2:${ae2_version}"
+
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    localRuntime "maven.modrinth:jade:${jade_version}"
+    localRuntime "maven.modrinth:ae2:${ae2_version}"
+    localRuntime "maven.modrinth:guideme:${guideme_version}"
+    localRuntime "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+}
+
+neoForge {
+    version = neo_version
+
+    addModdingDependenciesTo(sourceSets.test)
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        ashfall_check {
+            sourceSet(sourceSets.test)
+        }
+    }
+
+    runs {
+        client {
+            client()
+            loadedMods = [mods.named(mod_id).get()]
+        }
+        server {
+            server()
+            loadedMods = [mods.named(mod_id).get()]
+            gameDirectory = file('run/server')
+            programArgument '--nogui'
+        }
+        // Starts a server, builds and runs the machines, stops again; -Pmachine=<text> for one machine
+        serverCheck {
+            server()
+            sourceSet = sourceSets.test
+            gameDirectory = file('run/check')
+            loadedMods = [mods.named(mod_id).get(), mods.ashfall_check]
+            programArgument '--nogui'
+            systemProperty 'ashfall.check', providers.gradleProperty('machine').getOrElse('')
+        }
+        data {
+            clientData()
+            loadedMods = [mods.named(mod_id).get()]
+            gameDirectory = file('run/data')
+            programArguments.addAll('--mod', mod_id, '--all',
+                    '--output', file('src/generated/resources/').absolutePath,
+                    // GregTech's textures and models, which Ashfall's machines are built from
+                    '--existing', file('../ashfall-gtceu/src/main/resources/').absolutePath,
+                    '--existing', file('../ashfall-gtceu/src/generated/resources/').absolutePath,
+                    '--existing', file('src/main/resources/').absolutePath)
+        }
+        configureEach {
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            if (project.hasProperty('dumpRecipes')) systemProperty 'ashfall.dumpRecipes', project.property('dumpRecipes')
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+}
+
+// Fills in the versions in neoforge.mods.toml
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_version            : mod_version,
+            mod_license            : mod_license,
+            mod_author             : mod_author,
+            gtceu_version          : gtceu_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:-removal'
+    options.compilerArgs << '-Xmaxerrs' << '20000'
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = base.archivesName.get()
+            from components.java
+        }
+    }
+}
+
+// lets the server's console take commands
+tasks.withType(JavaExec).configureEach { standardInput = System.in }
+
+// all tests are game tests, see runGameTestServer
+tasks.named("test") { failOnNoDiscoveredTests = false }
+
+// src/main/lang/gtceu/en_us.json: our own names for what data generation names from the id ("Ai Trainer"); they win
+processResources {
+    def names = file('src/main/lang/gtceu/en_us.json')
+    def out = new File(destinationDir, 'assets/gtceu/lang/en_us.json')
+    inputs.file names
+    doLast {
+        def merged = new groovy.json.JsonSlurper().parse(out) + new groovy.json.JsonSlurper().parse(names)
+        out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(merged))
+    }
+}
+
+// the check's server: a flat, empty world that never falls asleep
+tasks.named('runServerCheck') {
+    def folder = file('run/check')
+    doFirst {
+        folder.mkdirs()
+        new File(folder, 'eula.txt').text = 'eula=true'
+        new File(folder, 'server.properties').text = ['level-type=minecraft\\:flat', 'generate-structures=false', 'max-tick-time=-1',
+                'online-mode=false', 'spawn-monsters=false', 'pause-when-empty-seconds=-1'].join('\n')
+    }
+}

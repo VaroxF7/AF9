@@ -1,0 +1,12 @@
+{
+  "dimension": "ashfall:zephyr",
+  "tier": 3,
+  "gravity": 2.6,
+  "oxygen": false,
+  "travel_fuel": 5000,
+  "orbit": {
+    "radius": 160,
+    "period": 1100,
+    "size": 36
+  }
+}

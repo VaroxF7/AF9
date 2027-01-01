@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ashfall:block/logistics_loader_side",
+    "down": "ashfall:block/logistics_loader_bottom",
+    "up": "ashfall:block/cargo_loader_top",
+    "north": "ashfall:block/cargo_loader_front",
+    "east": "ashfall:block/logistics_loader_side",
+    "south": "ashfall:block/logistics_loader_side",
+    "west": "ashfall:block/logistics_loader_side"
+  }
+}

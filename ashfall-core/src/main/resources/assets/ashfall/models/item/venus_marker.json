@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/cube",
+  "gui_light": "front",
+  "textures": {
+    "down": "ashfall:block/dim_markers/venus/down",
+    "east": "ashfall:block/dim_markers/venus/east",
+    "north": "ashfall:block/dim_markers/venus/north",
+    "south": "ashfall:block/dim_markers/venus/south",
+    "up": "ashfall:block/dim_markers/venus/up",
+    "west": "ashfall:block/dim_markers/venus/west",
+    "particle": "#north"
+  }
+}
