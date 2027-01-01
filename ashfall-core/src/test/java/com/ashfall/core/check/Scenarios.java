@@ -79,10 +79,17 @@ final class Scenarios {
     private final ServerLevel overworld;
     private final Deque<Scenario> todo = new ArrayDeque<>();
     private int place;
-    private Scenario running;
+    /** For {@link Look}: the machine is kept running instead of being hurried to its end. */
+    boolean hold;
+    Scenario running;
     private ServerLevel last;
 
     Scenarios(ServerLevel level, List<MultiblockMachineDefinition> machines) {
+        this(level, machines, 0);
+    }
+
+    Scenarios(ServerLevel level, List<MultiblockMachineDefinition> machines, int place) {
+        this.place = place;
         this.overworld = level;
         for (MultiblockMachineDefinition definition : machines) {
             switch (definition.getId().getPath()) {
@@ -228,6 +235,9 @@ final class Scenarios {
                 if (part instanceof LaserHatchPartMachine laser)
                     for (var trait : laser.getAllTraits()) if (trait instanceof NotifiableLaserContainer store) store.setEnergyStored(store.getEnergyCapacity());
                 if (part instanceof MaintenanceHatchPartMachine maintenance) maintenance.fixAllMaintenanceProblems();
+                // the hatches stand with their fronts into the structure, where an output would push into its neighbour
+                if (part instanceof ItemBusPartMachine bus && bus.getInventory().handlerIO == IO.OUT) bus.setWorkingEnabled(false);
+                if (part instanceof FluidHatchPartMachine hatch && hatch.tank.handlerIO == IO.OUT) hatch.setWorkingEnabled(false);
             }
         }
 
@@ -464,6 +474,9 @@ final class Scenarios {
             }
         }
 
+        /** What the machine went through, for a run that fails. */
+        private final StringBuilder history = new StringBuilder();
+        private String said;
         private GTRecipe fed;
         private boolean compute;
 
@@ -486,14 +499,18 @@ final class Scenarios {
                 if (!name.equals("staged_assembly")) feed(machine, recipe);
             }
             if (age < 4) return false;
+            if (hold) return false;
             if (machine.recipeLogic.isWorking()) {
                 started = true;
                 machine.recipeLogic.setProgress(Math.max(machine.recipeLogic.getProgress(), machine.recipeLogic.getMaxProgress() - 2));
             }
             List<String> made = output(machine);
+            String now = machine.isFormed() + " " + state(machine);
+            if (!now.equals(said)) history.append(age).append(": ").append(now).append("; ");
+            said = now;
             if (made.isEmpty() && age < 120) return false;
             boolean ok = !made.isEmpty() || recipe.outputs.isEmpty() && (started || !RecipeHelper.matchRecipe(machine, recipe).isSuccess());
-            ServerCheck.check("runs " + name, ok, recipe.id + " -> " + made + " " + (started ? "" : "(not seen working) ") + state(machine) + (ok ? "" : " " + refusal(machine, recipe)));
+            ServerCheck.check("runs " + name, ok, recipe.id + " -> " + made + " " + (started ? "" : "(not seen working) ") + state(machine) + (ok ? "" : " " + history + refusal(machine, recipe)));
             return true;
         }
     }

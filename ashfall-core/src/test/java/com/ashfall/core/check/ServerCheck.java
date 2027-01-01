@@ -1,11 +1,25 @@
 package com.ashfall.core.check;
 
+import com.ashfall.core.machine.OrbitalLithographyMachine;
+
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.ashfall.core.machine.OrbitalLithographyMachine;
+
 import com.gregtechceu.gtceu.api.machine.MultiblockMachineDefinition;
+import com.ashfall.core.machine.OrbitalLithographyMachine;
+
 import com.gregtechceu.gtceu.api.machine.multiblock.MultiblockControllerMachine;
+import com.ashfall.core.machine.OrbitalLithographyMachine;
+
 import com.gregtechceu.gtceu.api.multiblock.error.PatternError;
+import com.ashfall.core.machine.OrbitalLithographyMachine;
+
 import com.gregtechceu.gtceu.api.multiblock.util.AutobuildHelper;
+import com.ashfall.core.machine.OrbitalLithographyMachine;
+
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
+import com.ashfall.core.machine.OrbitalLithographyMachine;
+
 import com.gregtechceu.gtceu.common.mui.multipreview.MultiblockSchemaInfo;
 
 import net.minecraft.core.BlockPos;
@@ -16,6 +30,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -31,7 +46,7 @@ import java.util.List;
  * {@code gradlew runServerCheck}: starts a server, builds every multiblock of Ashfall Core in every facing the way the
  * terminal does, and runs the scenarios of {@link Scenarios}. {@code -Pmachine=<text>}: only what has the text in its name.
  */
-@Mod("ashfall_check")
+@Mod(value = "ashfall_check", dist = Dist.DEDICATED_SERVER)
 public final class ServerCheck {
 
     static final Logger LOGGER = LoggerFactory.getLogger("ASHFALL-CHECK");
@@ -105,10 +120,30 @@ public final class ServerCheck {
             if (!controller.isFormed()) break;
         }
         check("structure " + definition.getId().getPath(), all, result);
+        if (definition.getId().getPath().equals("orbital_lithography_station")) {
+            MultiblockControllerMachine tower = build(level, definition, Direction.UP, new BlockPos(slot++ * SPACING, 200, 0), true);
+            release(level, tower.getBlockPos());
+            int[][] box = {{999, 999, 999}, {-999, -999, -999}};
+            int count = 0;
+            for (BlockPos at : BlockPos.betweenClosed(tower.getBlockPos().offset(-60, -110, -60), tower.getBlockPos().offset(60, 110, 60))) {
+                if (level.getBlockState(at).isAir()) continue;
+                count++;
+                BlockPos off = at.subtract(tower.getBlockPos());
+                int[] o = {off.getX(), off.getY(), off.getZ()};
+                for (int i = 0; i < 3; i++) { box[0][i] = Math.min(box[0][i], o[i]); box[1][i] = Math.max(box[1][i], o[i]); }
+            }
+            LOGGER.info("INFO tower {} blocks {}", count, java.util.Arrays.deepToString(box));
+            check("structure orbital array mk2", tower.isFormed(), why(tower));
+        }
     }
 
     /** Builds the machine at the place as the terminal does in creative mode. */
     static MultiblockControllerMachine build(ServerLevel level, MultiblockMachineDefinition definition, Direction facing, BlockPos at) {
+        return build(level, definition, facing, at, false);
+    }
+
+    /** @param big the orbital station in its Mk2 size */
+    static MultiblockControllerMachine build(ServerLevel level, MultiblockMachineDefinition definition, Direction facing, BlockPos at, boolean big) {
         int x = at.getX() >> 4, z = at.getZ() >> 4;
         for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) level.setChunkForced(x + dx, z + dz, true);
         for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) level.getChunk(x + dx, z + dz);
@@ -117,6 +152,7 @@ public final class ServerCheck {
         if (property != null && property.getPossibleValues().contains(facing)) state = state.setValue(property, facing);
         level.setBlock(at, state, Block.UPDATE_ALL);
         MultiblockControllerMachine controller = (MultiblockControllerMachine) MetaMachine.getMachine(level, at);
+        if (big) ((OrbitalLithographyMachine) controller).setExtended(true);
         var player = FakePlayerFactory.getMinecraft(level);
         player.setGameMode(GameType.CREATIVE);
         AutobuildHelper.tryBuildStructure(level, player, ItemStack.EMPTY, new MultiblockSchemaInfo(definition), controller, false);

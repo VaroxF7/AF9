@@ -127,6 +127,16 @@ neoForge {
             programArgument '--nogui'
             systemProperty 'ashfall.check', providers.gradleProperty('machine').getOrElse('')
         }
+        // A client that takes pictures by itself in the world of the last check; -Plook=item,sky,mk2,<machine ids>
+        look {
+            client()
+            sourceSet = sourceSets.test
+            gameDirectory = file('run/look')
+            loadedMods = [mods.named(mod_id).get(), mods.ashfall_check]
+            programArguments.addAll('--quickPlaySingleplayer', 'look', '--width', '1280', '--height', '720')
+            systemProperty 'ashfall.look', providers.gradleProperty('look').getOrElse('')
+            systemProperty 'renderpearl.vulkan.allowcpudevice', 'true'
+        }
         data {
             clientData()
             loadedMods = [mods.named(mod_id).get()]
@@ -196,6 +206,18 @@ processResources {
     doLast {
         def merged = new groovy.json.JsonSlurper().parse(out) + new groovy.json.JsonSlurper().parse(names)
         out.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(merged))
+    }
+}
+
+tasks.named('runLook') {
+    doFirst {
+        def folder = file('run/look')
+        copy {
+            from file('run/check/world')
+            into new File(folder, 'saves/look')
+        }
+        new File(folder, 'options.txt').text = ['renderDistance:12', 'simulationDistance:6', 'maxFps:30', 'guiScale:2', 'pauseOnLostFocus:false',
+                'tutorialStep:none', 'onboardAccessibility:false', 'bobView:false', 'particles:2'].join('\n')
     }
 }
 

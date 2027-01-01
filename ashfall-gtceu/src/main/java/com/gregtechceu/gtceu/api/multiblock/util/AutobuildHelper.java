@@ -96,7 +96,8 @@ public class AutobuildHelper {
         PatternOrientation schemaOrientation = schemaInfo.getOrientation();
         PatternOrientation worldOrientation = PatternOrientation.of(controller, schemaInfo.isFlipped());
 
-        StructurePattern pattern = controller.getStructurePatterns().get(DEFAULT_STRUCTURE);
+        // the controller's own pattern: a machine with two sizes (addons) hands over the one that is switched on
+        StructurePattern pattern = controller.getSubstructurePattern(DEFAULT_STRUCTURE);
         StructureHelper structureHelper = pattern.createStructureHelperFromSchemaInfo(schemaInfo);
 
         Map<BlockPos, BlockInfo> schemaStructure = new HashMap<>();
