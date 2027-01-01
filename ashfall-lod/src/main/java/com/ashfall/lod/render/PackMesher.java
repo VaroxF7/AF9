@@ -15,14 +15,22 @@ import java.util.concurrent.atomic.AtomicIntegerArray;
  * draws itself. So the rectangles are cut into single block faces again, and the faces are sorted into cells of 16 blocks
  * that can be left out one by one.
  *
- * <p>Layout of a vertex, seven ints: position as three floats, relative to the {@link #anchor}; colour RGBA8; place in the
- * atlas, two unsigned shorts; block light, sky light, two bytes, and block number, one short; centre of the picture, two
- * unsigned shorts. The direction comes from {@link LodPipelines#PACK_FACE}, once per draw.
+ * <p>In {@link MeshBuilder#FAR} meshes a voxel is so small on screen that a picture on it could not be told from its average
+ * colour. There flat rectangles stay whole, in that colour. Upright ones stay whole along their width, with the picture
+ * stretched over it, because the grass on top of a block can still be seen. There are no cells.
+ *
+ * <p>Layout of a quad, five ints, which {@code lod_pack_quad.glsl} unpacks:
+ * <pre>
+ * first:  x 13 | z 13 | level 3 | face 3, the place relative to the {@link #anchor}, plus 4096
+ * second: y + 4096, 13 | size along a - 1, 5 | size along b - 1, 5 | far 1 | fluid 1 | inset in 1/64 block, 7
+ * third:  red 8 | green 8 | blue 8 | corners 8 as in {@link ColumnMesher}
+ * fourth: the pack's number of the block 16 | picture 16
+ * fifth:  block light 4 | sky light 4 | how much is missing at the top in 1/64 block, 11 | darkness in alpha 1 | darkness per block 12
+ * </pre>
  */
 final class PackMesher implements MeshBuilder {
 
-    static final int VERTEX_INTS = 7;
-    static final int QUAD_INTS = VERTEX_INTS * 4;
+    static final int QUAD_INTS = 5;
 
     static final int OPAQUE = 0;
     static final int CUTOUT = BlockFaces.COUNT;
@@ -55,6 +63,8 @@ final class PackMesher implements MeshBuilder {
     private final BiomeTints tints;
     private final ShaderPacks.Look look;
     private final float[] shade;
+    /** The part of the fifth int that is the same everywhere. */
+    private final int darkness;
     private final int seaLevel;
     /** Biome colours by biome and slot, 0 where not asked for yet. */
     private volatile AtomicIntegerArray colors = new AtomicIntegerArray(LodVoxel.MAX_BIOMES * BiomeTints.SLOTS);
@@ -67,6 +77,7 @@ final class PackMesher implements MeshBuilder {
         this.tints = tints;
         this.look = look;
         this.shade = shade;
+        this.darkness = Math.round(Math.clamp(look.cornerDarkness(), 0f, 1f) * 4095f) << 20 | (look.darknessInAlpha() ? 1 << 19 : 0);
         this.seaLevel = seaLevel;
     }
 
@@ -76,8 +87,9 @@ final class PackMesher implements MeshBuilder {
     }
 
     @Override
-    public ColumnMesh build(int level, int x, int z) {
-        ColumnMesh compact = mesher.build(level, x, z);
+    public ColumnMesh build(int level, int x, int z, int variant) {
+        boolean far = (variant & FAR) != 0;
+        ColumnMesh compact = mesher.build(level, x, z, variant);
         Workspace work = WORKSPACE.get();
         work.allCount = 0;
         int span = SectionKey.SECTION_SIZE << level;
@@ -91,13 +103,13 @@ final class PackMesher implements MeshBuilder {
             int at = section.first();
             for (int group = 0; group < section.counts().length; group++) {
                 for (int n = section.counts()[group]; n > 0; n--, at++) {
-                    cut(work, compact.quads()[at * 2], compact.quads()[at * 2 + 1], compact.corners()[at], group, level, originX, section.y() * span, originZ);
+                    cut(work, compact.quads()[at * 2], compact.quads()[at * 2 + 1], compact.corners()[at], group, level, far, originX, section.y() * span, originZ);
                 }
             }
             collect(work);
-            sections[i] = new ColumnMesh.Section(section.y(), first, work.counts.clone(), Arrays.copyOf(work.cells, work.cellInts));
+            sections[i] = new ColumnMesh.Section(section.y(), first, section.bottom(), section.top(), work.counts.clone(), far ? null : Arrays.copyOf(work.cells, work.cellInts));
         }
-        return new ColumnMesh(Arrays.copyOf(work.all, work.allCount * QUAD_INTS), new byte[0], work.allCount, sections);
+        return new ColumnMesh(Arrays.copyOf(work.all, work.allCount * QUAD_INTS), new byte[0], work.allCount, sections, compact.ground());
     }
 
     /** Appends the quads of a section to the mesh, ordered by group and cell. */
@@ -136,7 +148,7 @@ final class PackMesher implements MeshBuilder {
         }
     }
 
-    private void cut(Workspace work, int first, int second, int corners, int group, int level, int originX, int originY, int originZ) {
+    private void cut(Workspace work, int first, int second, int corners, int group, int level, boolean far, int originX, int originY, int originZ) {
         int x = first & 31;
         int z = first >> 5 & 31;
         int y = first >> 10 & 31;
@@ -152,7 +164,7 @@ final class PackMesher implements MeshBuilder {
         BakedBlock.Face side = block.faces()[face];
         BlockTable.PackFace picture = blocks.packFace(model, face);
         int id = model == 0 ? -1 : look.blockId(palette.state(model));
-        int kind = blockLight << 4 | skyLight << 12 | id << 16;
+        int light = blockLight | skyLight << 4;
         float bright = side.shaded() ? shade[face] : 1f;
         int plain = color(-1, bright);
         int tinted = side.tint() == 0 ? plain : color(tint(biome, side.tint()), bright);
@@ -167,28 +179,53 @@ final class PackMesher implements MeshBuilder {
         }
 
         int scale = 1 << level;
-        float inset = side.inset() / 64f;
+        int flags = level << 26 | face << 29;
+        int inset = side.inset() << 25 | (block.fluid() != 0 ? 1 << 24 : 0);
         BakedBlock.Face surface = block.fluid() != 0 ? block.faces()[BlockFaces.UP] : null;
+        int surfaceInset = face == BlockFaces.UP || surface == null ? 0 : surface.inset();
+        boolean cutAtSea = block.fluid() != 0 && face != BlockFaces.DOWN;
+        if (far) {
+            int low = originY + y * scale;
+            int left = originX + x * scale;
+            int back = originZ + z * scale;
+            int more = light | (cutAtSea ? missing(low + scale, scale, surfaceInset) : 0) << 8;
+            inset |= 1 << 23;
+            if (face <= BlockFaces.DOWN) {
+                int color = picture.mixed() != null ? color(picture.mixed().color(tint(biome, side.tint())), bright) : tinted;
+                add(work, target, 0, flags, left, low, back, width, height, inset, color, corners, id, picture.plain(), more);
+            } else {
+                add(work, target, 0, flags, left, low, back, width, 1, inset, picture.overlay() < 0 ? tinted : plain, corners, id, picture.tile(), more);
+                if (picture.overlay() >= 0) {
+                    add(work, CUTOUT + face, 0, flags, left, low, back, width, 1, inset, tinted, corners, id, picture.overlay(), more);
+                }
+            }
+            return;
+        }
         for (int b = 0; b < height; b++) {
             for (int a = 0; a < width; a++) {
                 int voxelX = x + (face < BlockFaces.EAST ? a : 0);
                 int voxelY = y + (face > BlockFaces.DOWN ? b : 0);
                 int voxelZ = z + (face <= BlockFaces.DOWN ? b : face >= BlockFaces.EAST ? a : 0);
-                float low = originY + voxelY * scale;
-                float high = low + scale;
-                if (block.fluid() != 0 && face != BlockFaces.DOWN && high >= seaLevel && low < seaLevel) {
-                    // The same as in lod_terrain.vsh: at sea level the true height of the water is known.
-                    high = seaLevel - (face == BlockFaces.UP || surface == null ? 0f : surface.inset() / 64f);
-                }
+                int low = originY + voxelY * scale;
+                int more = light | (cutAtSea ? missing(low + scale, scale, surfaceInset) : 0) << 8;
                 int cell = cell(voxelX * scale >> 4, voxelY * scale >> 4, voxelZ * scale >> 4);
-                float left = originX + voxelX * scale;
-                float back = originZ + voxelZ * scale;
-                add(work, target, cell, face, left, low, back, high, scale, inset, picture.overlay() < 0 ? tinted : plain, corners, kind, picture.tile());
+                int left = originX + voxelX * scale;
+                int back = originZ + voxelZ * scale;
+                add(work, target, cell, flags, left, low, back, 1, 1, inset, picture.overlay() < 0 ? tinted : plain, corners, id, picture.tile(), more);
                 if (picture.overlay() >= 0) {
-                    add(work, CUTOUT + face, cell, face, left, low, back, high, scale, inset, tinted, corners, kind, picture.overlay());
+                    add(work, CUTOUT + face, cell, flags, left, low, back, 1, 1, inset, tinted, corners, id, picture.overlay(), more);
                 }
             }
         }
+    }
+
+    /**
+     * At sea level the true height of the water is known, the same as in lod_terrain.vsh.
+     *
+     * @return how far a fluid ends below the top of its voxel, in 1/64 block
+     */
+    private int missing(int high, int scale, int surfaceInset) {
+        return high >= seaLevel && high - scale < seaLevel ? (high - seaLevel) * 64 + surfaceInset : 0;
     }
 
     private int tint(int biome, int slot) {
@@ -218,59 +255,22 @@ final class PackMesher implements MeshBuilder {
         return 0xFF000000 | b << 16 | g << 8 | r;
     }
 
-    /** @param blocks how many blocks darken the corner, see {@link ColumnMesher} */
-    private int darken(int color, int blocks) {
-        if (blocks == 0 || look.cornerDarkness() == 0f) {
-            return color;
-        }
-        float light = 1f - blocks * look.cornerDarkness();
-        return look.darknessInAlpha() ? color & 0xFFFFFF | Math.round(light * 255f) << 24 : color(color, light);
-    }
-
-    private void add(Workspace work, int group, int cell, int face, float left, float low, float back, float high, int scale, float inset,
-                            int color, int corners, int kind, int tile) {
+    /** Adds a quad, see the layout above. Sizes are in voxels, the other numbers are already in their place. */
+    private void add(Workspace work, int group, int cell, int flags, int left, int low, int back, int sizeA, int sizeB, int inset, int color, int corners,
+            int id, int tile, int more) {
         int index = work.counts[group]++;
         int[] out = work.quads[group];
         if (out == null || (index + 1) * QUAD_INTS > out.length) {
-            int capacity = out == null ? 256 : out.length / QUAD_INTS * 2;
+            int capacity = out == null ? 1024 : out.length / QUAD_INTS * 2;
             out = work.quads[group] = out == null ? new int[capacity * QUAD_INTS] : Arrays.copyOf(out, capacity * QUAD_INTS);
             work.order[group] = work.order[group] == null ? new long[capacity] : Arrays.copyOf(work.order[group], capacity);
         }
         work.order[group][index] = (long) cell << 32 | index;
         int at = index * QUAD_INTS;
-        int middle = TileAtlas.packPlace(tile, 0.5f, 0.5f);
-        for (int corner = 0; corner < 4; corner++) {
-            // Corners run counter-clockwise when the face is seen from outside, as in lod_terrain.vsh.
-            boolean alongA = corner == 1 || corner == 2;
-            boolean alongB = corner >= 2;
-            if (face == BlockFaces.UP || face == BlockFaces.NORTH || face == BlockFaces.EAST) {
-                boolean swap = alongA;
-                alongA = alongB;
-                alongB = swap;
-            }
-            float px;
-            float py;
-            float pz;
-            if (face <= BlockFaces.DOWN) {
-                px = left + (alongA ? scale : 0);
-                py = face == BlockFaces.UP ? high - inset : low + inset;
-                pz = back + (alongB ? scale : 0);
-            } else if (face <= BlockFaces.NORTH) {
-                px = left + (alongA ? scale : 0);
-                py = alongB ? high : low;
-                pz = face == BlockFaces.SOUTH ? back + scale - inset : back + inset;
-            } else {
-                px = face == BlockFaces.EAST ? left + scale - inset : left + inset;
-                py = alongB ? high : low;
-                pz = back + (alongA ? scale : 0);
-            }
-            out[at++] = Float.floatToRawIntBits(px);
-            out[at++] = Float.floatToRawIntBits(py);
-            out[at++] = Float.floatToRawIntBits(pz);
-            out[at++] = darken(color, corners >> (alongA ? 2 : 0) + (alongB ? 4 : 0) & 3);
-            out[at++] = TileAtlas.packPlace(tile, alongA ? 1f : 0f, alongB ? 1f : 0f);
-            out[at++] = kind;
-            out[at++] = middle;
-        }
+        out[at] = left + ANCHOR_SPAN / 2 | back + ANCHOR_SPAN / 2 << 13 | flags;
+        out[at + 1] = low + ANCHOR_SPAN / 2 | sizeA - 1 << 13 | sizeB - 1 << 18 | inset;
+        out[at + 2] = color & 0xFFFFFF | corners << 24;
+        out[at + 3] = id & 0xFFFF | tile << 16;
+        out[at + 4] = more | darkness;
     }
 }

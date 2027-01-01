@@ -16,11 +16,13 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.FrustumIntersection;
@@ -58,17 +60,33 @@ final class LodRenderer implements AutoCloseable {
     private static final int DRAW_DATA_BYTES = 16;
     private static final int FRAME_BYTES = 64 + 16 * 5;
     private static final int FIRST_BYTES = 8 << 20;
-    /** Far more than the default settings need. */
-    private static final long MOST_BYTES = 768L << 20;
-    /** Meshes for shader packs are fourteen times as large per quad and cannot join quads. */
-    private static final long MOST_PACK_BYTES = 2048L << 20;
+    /** Full detail at 1440p needs about half of it. When it is full, the detail is lowered evenly. */
+    private static final long MOST_BYTES = Long.getLong("ashfall.lod.videoMemory", 1536) << 20;
+    /** Meshes for shader packs are two and a half times as large per quad, and nearby ones cannot join quads. */
+    private static final long MOST_PACK_BYTES = Long.getLong("ashfall.lod.videoMemory", 2048) << 20;
     private static final int UPLOAD_BYTES_PER_FRAME = 16 << 20;
-    private static final int PACK_UPLOAD_BYTES_PER_FRAME = 48 << 20;
-    private static final long SELECT_INTERVAL_MS = 30;
+    private static final long SELECT_INTERVAL_MS = 40;
+    /** While the camera stands still and only meshes come in. */
+    private static final long STILL_SELECT_INTERVAL_MS = 120;
     private static final long REBUILD_DELAY_MS = 250;
     /** Meshes that were not needed for this many selections are dropped. */
     private static final int KEEP_SELECTIONS = 1000;
     private static final int TINT_REFRESH_FRAMES = 200;
+    /** Voxels narrower than this many pixels get simpler faces, see {@link MeshBuilder#FAR}. */
+    private static final double PLAIN_PIXELS = 2;
+    /** Meshes with cells, which the mask needs, are built this many blocks before they are needed. */
+    private static final double MASK_MARGIN = 96;
+    private static final short[] NO_GROUND = new short[0];
+    /** Times its own width. */
+    private static final int FAR_GROUND = 5;
+    /** A camera that sees more than this much larger than usual is a zoom, and not the change of view while sprinting. */
+    private static final double LEAST_ZOOM = 1.25;
+    /** Blocks up to which caves are shown while the player is in one. */
+    private static final double CAVE_REACH = 384;
+    /** Blocks of ground that one may look through from inside. */
+    private static final double TUNNEL_REACH = 192;
+    private static final long CAVE_ENTER_MS = 500;
+    private static final long CAVE_LEAVE_MS = 5000;
 
     private static final int LIST_OPAQUE_MASKED = 0;
     private static final int LIST_OPAQUE = 1;
@@ -83,9 +101,15 @@ final class LodRenderer implements AutoCloseable {
         final int x;
         final int z;
         ColumnMesh.Section[] sections = new ColumnMesh.Section[0];
+        short[] ground = NO_GROUND;
         int start;
         int count;
         boolean ready;
+        /** How the mesh was built, see {@link MeshBuilder}, and how it is wanted now. */
+        int variant;
+        int wantedVariant;
+        /** Everything below this height is behind other terrain. */
+        double hiddenBelow = Double.NEGATIVE_INFINITY;
         boolean building;
         /** Time of the first change that the mesh does not show yet, 0 if it is up to date. */
         long changedAt;
@@ -93,7 +117,10 @@ final class LodRenderer implements AutoCloseable {
         double distance;
         /** Selection in which it was last chosen to be drawn. */
         int lastDrawn;
-        /** Bit per horizontal direction, from {@link BlockFaces#SOUTH} on: the neighbour there is drawn in finer detail. */
+        /**
+         * Bit per horizontal direction, from {@link BlockFaces#SOUTH} on: the neighbour there is drawn in finer detail. From bit 4
+         * on: it shows caves that this one leaves out.
+         */
         int skirts;
 
         Column(int level, int x, int z) {
@@ -103,7 +130,7 @@ final class LodRenderer implements AutoCloseable {
         }
     }
 
-    private record Finished(Column column, ColumnMesh mesh) {}
+    private record Finished(Column column, ColumnMesh mesh, int variant) {}
 
     private record Wish(Column column, double priority) {}
 
@@ -149,6 +176,23 @@ final class LodRenderer implements AutoCloseable {
     private long lastSelection;
     private boolean selectAgain = true;
     private Vec3 selectedFrom = Vec3.ZERO;
+    private final Matrix4f selectedView = new Matrix4f();
+    private FrustumIntersection frustum = new FrustumIntersection();
+    /** Pixels that one block covers at a distance of one block, without and with the current zoom. */
+    private double pixels;
+    private double zoomedPixels;
+    private double maskRange;
+    /** More than 1 while the meshes of the wanted detail do not fit into the memory: all levels start this much closer. */
+    private double coarser = 1;
+    private long lastCoarser;
+    private final Horizon horizon = new Horizon();
+    private Vec3 horizonFrom = Vec3.ZERO;
+    private int horizonSelection = -1;
+    private boolean horizonAgain;
+    private boolean inCave;
+    /** Since when the light at the camera says the opposite of {@link #inCave}, 0 if it does not. */
+    private long caveChange;
+    private final Timing timing = new Timing();
     private int frame;
     private int[] lastTints = new int[0];
 
@@ -175,8 +219,7 @@ final class LodRenderer implements AutoCloseable {
                 fillLeaves);
         this.blocks = new BlockTable(world.palette(), baker, look != null);
         int seaLevel = minecraft.level.getSeaLevel();
-        // Caves are most of the geometry of the finest level, too much for the large meshes of shader packs.
-        ColumnMesher compact = new ColumnMesher(world, blocks, seaLevel, look == null);
+        ColumnMesher compact = new ColumnMesher(world, blocks, seaLevel);
         if (look != null) {
             CardinalLighting light = look.shaded() ? minecraft.level.cardinalLighting() : new CardinalLighting(1f, 1f, 1f, 1f, 1f, 1f);
             this.mesher = new PackMesher(compact, blocks, world.palette(), tints, look,
@@ -230,12 +273,24 @@ final class LodRenderer implements AutoCloseable {
     void prepare(LevelRenderer levelRenderer, CameraRenderState camera, OptionsRenderState options, ClientLevel level, VanillaMask.Range range) {
         frame++;
         prepared = false;
+        timing.start();
         collectChanges();
         uploadFinished();
         uploadLooks();
-        select(camera.pos);
+        timing.step(Timing.UPLOAD);
+        // A little wider than the view, because view bobbing and damage tilt are not part of this matrix.
+        frustum = new FrustumIntersection(new Matrix4f().scaling(0.93f, 0.93f, 1f)
+                .mul(camera.projectionMatrix).mul(camera.viewRotationMatrix), false);
+        maskRange = (VanillaMask.radius(options.renderDistance) + 1) * 16.0 * Math.sqrt(2) + 8;
+        lookForCave(level, camera.pos);
+        select(camera);
+        timing.step(Timing.SELECT);
         updateMask(levelRenderer, camera.pos, options.renderDistance, level);
+        timing.step(Timing.MASK);
+        findHidden(camera.pos);
+        timing.step(Timing.HORIZON);
         buildDraws(camera, options.renderDistance, range);
+        timing.step(Timing.DRAWS);
         if (drawnSections == 0) {
             return;
         }
@@ -245,6 +300,7 @@ final class LodRenderer implements AutoCloseable {
             uploadDraws();
             uploadFrame(camera, options.renderDistance, level, range);
         }
+        timing.step(Timing.UPLOAD);
         prepared = true;
     }
 
@@ -263,7 +319,7 @@ final class LodRenderer implements AutoCloseable {
     private void uploadFinished() {
         int bytes = 0;
         Finished next;
-        while (bytes < (look != null ? PACK_UPLOAD_BYTES_PER_FRAME : UPLOAD_BYTES_PER_FRAME) && (next = finished.poll()) != null) {
+        while (bytes < UPLOAD_BYTES_PER_FRAME && (next = finished.poll()) != null) {
             Column column = next.column;
             ColumnMesh mesh = next.mesh;
             column.building = false;
@@ -272,7 +328,8 @@ final class LodRenderer implements AutoCloseable {
                 start = allocate(mesh.count());
                 if (start < 0) {
                     // No room even after dropping unused meshes: keep the old one and try again later.
-                    column.changedAt = System.currentTimeMillis() + 5000;
+                    column.changedAt = System.currentTimeMillis() + 1000;
+                    saveMemory();
                     continue;
                 }
                 int size = mesh.count() * bytesPerQuad;
@@ -294,6 +351,9 @@ final class LodRenderer implements AutoCloseable {
             }
             release(column);
             column.sections = mesh.sections();
+            column.ground = mesh.ground();
+            column.variant = next.variant;
+            horizonAgain = true;
             column.start = start;
             column.count = mesh.count();
             column.ready = true;
@@ -311,6 +371,25 @@ final class LodRenderer implements AutoCloseable {
             start = arena.allocate(count);
         }
         return start;
+    }
+
+    /** Lets all detail levels start a little closer, so that the detail that fits goes where the player is. */
+    private void saveMemory() {
+        long now = System.currentTimeMillis();
+        if (now - lastCoarser > 1000) {
+            lastCoarser = now;
+            coarser = Math.min(coarser * 1.15, 16);
+            selectAgain = true;
+        }
+    }
+
+    /** Takes that back when there is room again, for instance after the player went somewhere else. */
+    private void useMemory(long now) {
+        if (coarser > 1 && now - lastCoarser > 5000 && arena.used() < mostQuads * 0.7) {
+            lastCoarser = now;
+            coarser = Math.max(1, coarser / 1.05);
+            selectAgain = true;
+        }
     }
 
     private void grow(int capacity) {
@@ -345,6 +424,7 @@ final class LodRenderer implements AutoCloseable {
             column.count = 0;
         }
         column.sections = new ColumnMesh.Section[0];
+        column.ground = NO_GROUND;
         column.ready = false;
     }
 
@@ -440,35 +520,52 @@ final class LodRenderer implements AutoCloseable {
         return column;
     }
 
-    private void select(Vec3 camera) {
+    private void select(CameraRenderState view) {
+        Vec3 camera = view.pos;
+        Minecraft minecraft = Minecraft.getInstance();
+        int height = minecraft.getWindow().getHeight();
+        pixels = height / (2 * Math.tan(Math.toRadians(minecraft.options.fov().get()) / 2));
+        // The projection knows about every zoom, no matter where it comes from. Steps keep a smooth one from asking for
+        // another detail in every frame.
+        double zoom = Math.abs(view.projectionMatrix.m11()) * height / 2 / pixels;
+        zoom = zoom < LEAST_ZOOM ? 1 : Math.pow(2, Math.ceil(Math.log(zoom) / Math.log(2) * 2) / 2);
+        boolean zoomChanged = pixels * zoom != zoomedPixels;
+        zoomedPixels = pixels * zoom;
+
         long now = System.currentTimeMillis();
-        boolean moved = camera.distanceToSqr(selectedFrom) > 4;
-        if (now - lastSelection < SELECT_INTERVAL_MS || !moved && !selectAgain && now - lastSelection < 500) {
+        useMemory(now);
+        boolean moved = zoomChanged || camera.distanceToSqr(selectedFrom) > 9 || zoom > 1 && !view.viewRotationMatrix.equals(selectedView, 0.01f);
+        if (now - lastSelection < (moved ? SELECT_INTERVAL_MS : selectAgain ? STILL_SELECT_INTERVAL_MS : 500)) {
             return;
         }
         lastSelection = now;
         selectAgain = false;
         selectedFrom = camera;
+        selectedView.set(view.viewRotationMatrix);
         selection++;
         selected = new ArrayList<>(selected.size() + 64);
         wishes.clear();
-        Minecraft minecraft = Minecraft.getInstance();
-        // Distance at which one block covers as many pixels as a voxel may cover.
-        double pixelsPerBlock = minecraft.getWindow().getHeight() / (2 * Math.tan(Math.toRadians(minecraft.options.fov().get()) / 2));
-        double detail = pixelsPerBlock * SectionKey.SECTION_SIZE / config.getLodSectionPixels();
+        // Distance at which one block covers as many pixels as a voxel may cover, divided by the pixels at distance 1.
+        double detail = SectionKey.SECTION_SIZE / config.getLodSectionPixels() / coarser;
         double range = config.getLodRenderDistanceChunks() * 16.0;
         int top = LEVELS - 1;
         int span = SectionKey.SECTION_SIZE << top;
-        int minX = Math.floorDiv((int) Math.floor(camera.x - range), span);
-        int maxX = Math.floorDiv((int) Math.floor(camera.x + range), span);
-        int minZ = Math.floorDiv((int) Math.floor(camera.z - range), span);
-        int maxZ = Math.floorDiv((int) Math.floor(camera.z + range), span);
-        for (int z = minZ; z <= maxZ; z++) {
-            for (int x = minX; x <= maxX; x++) {
-                visit(top, x, z, camera, detail, range, now);
+        int cameraX = Math.floorDiv((int) Math.floor(camera.x), span);
+        int cameraZ = Math.floorDiv((int) Math.floor(camera.z), span);
+        int reach = (int) Math.ceil(range / span);
+        // From near to far: no line of sight ever crosses a later area before an earlier one.
+        for (int ring = 0; ring <= reach * 2; ring++) {
+            for (int dx = -Math.min(ring, reach); dx <= Math.min(ring, reach); dx++) {
+                int dz = ring - Math.abs(dx);
+                if (dz > reach) {
+                    continue;
+                }
+                visit(top, cameraX + dx, cameraZ + dz, camera, detail, range, now);
+                if (dz > 0) {
+                    visit(top, cameraX + dx, cameraZ - dz, camera, detail, range, now);
+                }
             }
         }
-        selected.sort(Comparator.comparingDouble(column -> column.distance));
         findSkirts();
         startBuilds(now);
         if (selection % 64 == 0) {
@@ -481,21 +578,21 @@ final class LodRenderer implements AutoCloseable {
             column.lastDrawn = selection;
         }
         for (Column column : selected) {
-            column.skirts = (isFiner(column.level, column.x, column.z + 1) ? 1 : 0)
-                    | (isFiner(column.level, column.x, column.z - 1) ? 2 : 0)
-                    | (isFiner(column.level, column.x + 1, column.z) ? 4 : 0)
-                    | (isFiner(column.level, column.x - 1, column.z) ? 8 : 0);
+            column.skirts = skirt(column, 0, 1) | skirt(column, 0, -1) << 1 | skirt(column, 1, 0) << 2 | skirt(column, -1, 0) << 3;
         }
     }
 
-    private boolean isFiner(int level, int x, int z) {
-        for (int up = level; up < LEVELS; up++, x >>= 1, z >>= 1) {
-            Column column = columns[up].get(columnKey(x, z));
-            if (column != null && column.lastDrawn == selection) {
-                return false;
+    /** @return bit 0: finer detail in this direction, bit 4: caves in this direction */
+    private int skirt(Column column, int dx, int dz) {
+        int x = column.x + dx;
+        int z = column.z + dz;
+        for (int up = column.level; up < LEVELS; up++, x >>= 1, z >>= 1) {
+            Column next = columns[up].get(columnKey(x, z));
+            if (next != null && next.lastDrawn == selection) {
+                return (next.variant & MeshBuilder.CAVES) != 0 && (column.variant & MeshBuilder.CAVES) == 0 ? 1 << 4 : 0;
             }
         }
-        return level > 0;
+        return column.level > 0 ? 1 | 1 << 4 : 0;
     }
 
     private static double distance(int level, int x, int z, Vec3 camera) {
@@ -505,7 +602,13 @@ final class LodRenderer implements AutoCloseable {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
-    /** Adds the best available meshes for an area. Returns whether the whole area is covered. */
+    /** @return the number of the quarter of an area that is closest to the camera. The one on the other side is 3 - that. */
+    private static int nearestChild(int level, int x, int z, Vec3 camera) {
+        double half = SectionKey.SECTION_SIZE << level - 1;
+        return (camera.x >= (x * 2 + 1) * half ? 1 : 0) | (camera.z >= (z * 2 + 1) * half ? 2 : 0);
+    }
+
+    /** Adds the best available meshes for an area, from near to far. Returns whether the whole area is covered. */
     private boolean visit(int level, int x, int z, Vec3 camera, double detail, double range, long now) {
         long present = world.columnBlocks(level, x, z);
         if (present == 0) {
@@ -515,11 +618,17 @@ final class LodRenderer implements AutoCloseable {
         if (distance > range) {
             return true;
         }
-        double top = (double) (world.baseSectionY(level) + 64 - Long.numberOfLeadingZeros(present)) * (SectionKey.SECTION_SIZE << level);
+        int span = SectionKey.SECTION_SIZE << level;
+        double bottom = (double) world.baseSectionY(level) * span;
+        double top = bottom + (double) (64 - Long.numberOfLeadingZeros(present)) * span;
         double seen = Math.hypot(distance, Math.max(0, camera.y - top));
-        if (level == 0 || seen >= detail * (1 << level)) {
+        boolean inView = frustum.testAab((float) (x * (double) span - camera.x), (float) (bottom - camera.y), (float) (z * (double) span - camera.z),
+                (float) ((x + 1) * (double) span - camera.x), (float) (top - camera.y), (float) ((z + 1) * (double) span - camera.z));
+        // What a zoom does not show keeps the usual detail.
+        double scale = inView ? zoomedPixels : pixels;
+        if (level == 0 || seen >= detail * scale * (1 << level)) {
             Column column = column(level, x, z);
-            want(column, distance, seen, now);
+            want(column, distance, seen, inView, scale, now);
             if (column.ready) {
                 add(column);
                 return true;
@@ -528,32 +637,33 @@ final class LodRenderer implements AutoCloseable {
         }
         int mark = selected.size();
         boolean complete = true;
+        int near = nearestChild(level, x, z, camera);
         for (int i = 0; i < 4; i++) {
-            complete &= visit(level - 1, x * 2 + (i & 1), z * 2 + (i >> 1), camera, detail, range, now);
+            int child = near ^ i;
+            complete &= visit(level - 1, x * 2 + (child & 1), z * 2 + (child >> 1), camera, detail, range, now);
         }
         if (complete) {
             return true;
         }
         // Until all finer meshes are there, the coarse one stands in for the whole area.
         Column column = column(level, x, z);
-        if (column.ready) {
-            while (selected.size() > mark) {
-                selected.removeLast();
-            }
-            column.distance = distance;
-            column.lastNeeded = selection;
-            add(column);
-            return true;
+        want(column, distance, seen / 4, inView, scale, now);
+        if (!column.ready) {
+            return false;
         }
-        want(column, distance, seen / 4, now);
-        return false;
+        while (selected.size() > mark) {
+            selected.removeLast();
+        }
+        add(column);
+        return true;
     }
 
     private boolean addChildren(int level, int x, int z, Vec3 camera) {
         int mark = selected.size();
+        int near = nearestChild(level, x, z, camera);
         for (int i = 0; i < 4; i++) {
-            int childX = x * 2 + (i & 1);
-            int childZ = z * 2 + (i >> 1);
+            int childX = x * 2 + ((near ^ i) & 1);
+            int childZ = z * 2 + ((near ^ i) >> 1);
             if (world.columnBlocks(level - 1, childX, childZ) == 0) {
                 continue;
             }
@@ -575,16 +685,49 @@ final class LodRenderer implements AutoCloseable {
         selected.add(column);
     }
 
-    private void want(Column column, double distance, double priority, long now) {
+    private void want(Column column, double distance, double seen, boolean inView, double scale, long now) {
         column.distance = distance;
         column.lastNeeded = selection;
+        column.wantedVariant = variant(column, distance, scale);
         if (column.building) {
             return;
         }
+        double priority = inView ? seen : seen * 2 + 64;
         if (!column.ready) {
             wishes.add(new Wish(column, priority));
-        } else if (column.changedAt != 0 && now - column.changedAt > REBUILD_DELAY_MS) {
+        } else if (column.variant != column.wantedVariant) {
+            wishes.add(new Wish(column, priority + 64));
+        } else if (column.changedAt != 0 && now - column.changedAt > REBUILD_DELAY_MS << column.level) {
+            // Large areas change all the time while chunks come in, and it can hardly be seen there.
             wishes.add(new Wish(column, priority + 256));
+        }
+    }
+
+    private int variant(Column column, double distance, double scale) {
+        int caves = inCave && column.level == 0 && distance < CAVE_REACH ? MeshBuilder.CAVES : 0;
+        if (look == null) {
+            return caves;
+        }
+        double near = Math.max(scale * (1 << column.level) / PLAIN_PIXELS, maskRange + MASK_MARGIN);
+        if (column.ready && (column.variant & MeshBuilder.FAR) == 0) {
+            // Going back and forth at the border does not build it again every time.
+            near = near * 1.1 + 32;
+        }
+        return distance >= near ? caves | MeshBuilder.FAR : caves;
+    }
+
+    /** Caves without daylight are only worth their many faces when the player is in one. */
+    private void lookForCave(ClientLevel level, Vec3 camera) {
+        boolean dark = level.dimensionType().hasSkyLight() && level.getBrightness(LightLayer.SKY, BlockPos.containing(camera)) == 0;
+        long now = System.currentTimeMillis();
+        if (dark == inCave) {
+            caveChange = 0;
+        } else if (caveChange == 0) {
+            caveChange = now;
+        } else if (now - caveChange > (dark ? CAVE_ENTER_MS : CAVE_LEAVE_MS)) {
+            inCave = dark;
+            caveChange = 0;
+            selectAgain = true;
         }
     }
 
@@ -601,13 +744,14 @@ final class LodRenderer implements AutoCloseable {
             if (column.changedAt > now) {
                 continue;
             }
+            int variant = column.wantedVariant;
             column.building = true;
             column.changedAt = 0;
             building.incrementAndGet();
             workers.submitMesh(wishes.get(i).priority, () -> {
                 try {
                     if (!closed) {
-                        finished.add(new Finished(column, mesher.build(column.level, column.x, column.z)));
+                        finished.add(new Finished(column, mesher.build(column.level, column.x, column.z, variant), variant));
                     }
                 } finally {
                     building.decrementAndGet();
@@ -630,34 +774,88 @@ final class LodRenderer implements AutoCloseable {
         }
     }
 
+    /** Finds out what is behind hills or under the ground. Only needed again when the camera or the terrain changed. */
+    private void findHidden(Vec3 camera) {
+        if (horizonSelection == selection && !horizonAgain && camera.equals(horizonFrom)) {
+            return;
+        }
+        horizonSelection = selection;
+        horizonAgain = false;
+        horizonFrom = camera;
+        if (!findHidden(camera, false)) {
+            findHidden(camera, true);
+        }
+    }
+
+    /**
+     * @param inside the camera is in a cave or a tunnel. One may look out through a hole in the ground, so only ground that is
+     *               further away than such a hole hides anything, and nothing close is hidden.
+     * @return whether that was right
+     */
+    private boolean findHidden(Vec3 camera, boolean inside) {
+        horizon.reset(camera.x, camera.y, camera.z);
+        for (Column column : selected) {
+            double span = SectionKey.SECTION_SIZE << column.level;
+            column.hiddenBelow = inside && column.distance < CAVE_REACH ? Double.NEGATIVE_INFINITY
+                    : horizon.hiddenBelow(column.x * span, column.z * span, span);
+            if (column.ground.length == 0 || inside && column.distance < TUNNEL_REACH) {
+                continue;
+            }
+            // From far away the lowest ground of a larger part is exact enough, and that is most of the work.
+            int join = column.distance > span * FAR_GROUND * 2 ? ColumnMesh.GROUND_CELLS : column.distance > span * FAR_GROUND ? ColumnMesh.GROUND_CELLS / 2 : 1;
+            double cell = span / ColumnMesh.GROUND_CELLS;
+            for (int z = 0; z < ColumnMesh.GROUND_CELLS; z += join) {
+                for (int x = 0; x < ColumnMesh.GROUND_CELLS; x += join) {
+                    short height = lowest(column.ground, x, z, join);
+                    if (height != Horizon.NO_GROUND && horizon.add(column.x * span + x * cell, column.z * span + z * cell, cell * join, height) && !inside) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private static short lowest(short[] ground, int x, int z, int edge) {
+        short lowest = Short.MAX_VALUE;
+        for (int dz = 0; dz < edge; dz++) {
+            for (int dx = 0; dx < edge; dx++) {
+                lowest = (short) Math.min(lowest, ground[(z + dz) * ColumnMesh.GROUND_CELLS + x + dx]);
+            }
+        }
+        return lowest;
+    }
+
     private void buildDraws(CameraRenderState camera, int renderDistance, VanillaMask.Range range) {
         for (IntArrayList list : lists) {
             list.clear();
         }
         drawnSections = 0;
         drawnQuads = 0;
-        // A little wider than the view, because view bobbing and damage tilt are not part of this matrix.
-        FrustumIntersection frustum = new FrustumIntersection(new Matrix4f().scaling(0.93f, 0.93f, 1f)
-                .mul(camera.projectionMatrix).mul(camera.viewRotationMatrix), false);
         ByteBuffer data = drawData.staging(countSections() * DRAW_DATA_BYTES);
         VanillaMask.View drawnByGame = mask.new View(camera.pos, renderDistance, range);
         if (packDraws != null) {
             packDraws.clear();
         }
-        double maskRange = (VanillaMask.radius(renderDistance) + 1) * 16.0 * Math.sqrt(2);
         for (Column column : selected) {
-            if (!column.ready) {
+            if (!column.ready || column.sections.length == 0) {
                 continue;
             }
             int span = SectionKey.SECTION_SIZE << column.level;
-            boolean masked = column.distance < maskRange + 8;
+            boolean masked = column.distance < maskRange;
             double minX = (double) column.x * span - camera.pos.x;
             double minZ = (double) column.z * span - camera.pos.z;
+            double top = column.sections[column.sections.length - 1].top();
+            if (top <= column.hiddenBelow || !frustum.testAab((float) minX, (float) (Math.max(column.sections[0].bottom(), column.hiddenBelow) - camera.pos.y), (float) minZ,
+                    (float) (minX + span), (float) (top - camera.pos.y), (float) (minZ + span))) {
+                continue;
+            }
             for (ColumnMesh.Section section : column.sections) {
-                double minY = (double) section.y() * span - camera.pos.y;
-                if (!frustum.testAab((float) minX, (float) minY, (float) minZ, (float) (minX + span), (float) (minY + span), (float) (minZ + span))) {
+                if (section.top() <= column.hiddenBelow || !frustum.testAab((float) minX, (float) (section.bottom() - camera.pos.y), (float) minZ,
+                        (float) (minX + span), (float) (section.top() - camera.pos.y), (float) (minZ + span))) {
                     continue;
                 }
+                double minY = (double) section.y() * span - camera.pos.y;
                 int visible = masked ? 0x3F : visibleFaces(minX, minY, minZ, span);
                 int first = column.start + section.first();
                 if (packDraws != null) {
@@ -693,7 +891,7 @@ final class LodRenderer implements AutoCloseable {
                 }
                 for (int side = 0; side < 4; side++) {
                     int count = counts[ColumnMesh.DARK_SKIRTS + side];
-                    if (count > 0 && (column.skirts >> side & 1) != 0) {
+                    if (count > 0 && (column.skirts >> side + 4 & 1) != 0) {
                         addRun(lists[masked ? LIST_OPAQUE_MASKED : LIST_OPAQUE], first, count);
                         any = true;
                     }
@@ -872,9 +1070,11 @@ final class LodRenderer implements AutoCloseable {
         for (Long2ObjectOpenHashMap<Column> level : columns) {
             meshes += level.size();
         }
-        return String.format(java.util.Locale.ROOT, "%d areas, %d sections, %.2fM quads drawn | %d meshes, %d building, %d/%d MB | %d data steps waiting",
+        return String.format(java.util.Locale.ROOT, "%d areas, %d sections, %.2fM quads drawn | %d meshes, %d building, %d/%d MB | %d data steps waiting%s%s | %s",
                 selected.size(), drawnSections, drawnQuads / 1.0E6, meshes, building.get(),
-                (long) arena.used() * bytesPerQuad >> 20, (long) arena.capacity() * bytesPerQuad >> 20, world.pendingWork());
+                (long) arena.used() * bytesPerQuad >> 20, (long) arena.capacity() * bytesPerQuad >> 20, world.pendingWork(),
+                zoomedPixels > pixels ? String.format(java.util.Locale.ROOT, " | zoom %.1f", zoomedPixels / pixels) : "",
+                coarser > 1 ? String.format(java.util.Locale.ROOT, " | detail reduced to %.0f%%, video memory is full", 100 / coarser) : "", timing);
     }
 
     /** @return the number of selected areas per detail level */

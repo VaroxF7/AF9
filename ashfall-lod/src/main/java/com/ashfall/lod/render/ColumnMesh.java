@@ -7,8 +7,12 @@ package com.ashfall.lod.render;
  * @param corners  darkness of the corners of each quad, see {@link ColumnMesher}. Empty for shader packs, whose vertices contain it
  * @param count    number of quads
  * @param sections the sections in {@code quads}, in order
+ * @param ground   for {@link #GROUND_CELLS} x {@link #GROUND_CELLS} parts of the column, z slowest: the height in blocks up to
+ *                 which nobody can see through, see {@link Horizon}
  */
-record ColumnMesh(int[] quads, byte[] corners, int count, Section[] sections) {
+record ColumnMesh(int[] quads, byte[] corners, int count, Section[] sections, short[] ground) {
+
+    static final int GROUND_CELLS = 4;
 
     /**
      * Opaque and cutout quads are grouped by direction, translucent ones are one group. Then come two times four groups
@@ -24,8 +28,10 @@ record ColumnMesh(int[] quads, byte[] corners, int count, Section[] sections) {
     /**
      * @param y      section coordinate in its level
      * @param first  first quad
+     * @param bottom lowest block height of all quads
+     * @param top    highest block height of all quads
      * @param counts quads per group, in order
-     * @param cells  only for shader packs: for each group in turn, pairs of a {@link PackMesher#cell} and the number of its quads
+     * @param cells  only for shader packs, and not in {@link MeshBuilder#FAR} meshes: for each group in turn, pairs of a {@link PackMesher#cell} and the number of its quads
      */
-    record Section(int y, int first, int[] counts, int[] cells) {}
+    record Section(int y, int first, int bottom, int top, int[] counts, int[] cells) {}
 }

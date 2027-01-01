@@ -39,4 +39,25 @@ class BrightnessTest {
     void holesDoNotDarkenPlants() {
         assertEquals(0x80408020, TileAtlas.half(new int[] {0xFF408020, 0, 0, 0xFF408020}, 2, true)[0]);
     }
+
+    @Test
+    void facesWithATintedPartKeepTheirAverage() {
+        // One half is plain, the other takes the biome colour.
+        TileAtlas.Mix mix = TileAtlas.Mix.of(new int[] {0x00808080, 0xFFFFFFFF});
+        assertEquals(0xFF5C5CCD, mix.color(0xFF0000FF), "red tint");
+    }
+
+    @Test
+    void farFacesKeepTheirAverageDarkness() {
+        // One, two, three and no blocks at (low a, low b), (high a, low b), (low a, high b), (high a, high b).
+        long corners = 1 | 2 << 2 | 3 << 4;
+        long[] upright = {corners << 40 | 77, 0};
+        ColumnMesher.levelCorners(upright, false);
+        assertEquals(6, upright[0] >> 40 & 15, "one and a half blocks at the bottom");
+        assertEquals(6, upright[0] >> 44, "and at the top");
+        assertEquals(77, upright[0] & 0xFFFF);
+        long[] flat = {(corners | 3 << 6) << 40};
+        ColumnMesher.levelCorners(flat, true);
+        assertEquals(9 | 9 << 4, flat[0] >> 40, "two and a quarter blocks everywhere");
+    }
 }

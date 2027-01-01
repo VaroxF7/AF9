@@ -45,18 +45,6 @@ final class TileAtlas implements AutoCloseable {
         create(forPacks ? PACK_ROWS : FIRST_ROWS);
     }
 
-    /**
-     * @param a place in the picture, 0..1
-     * @param b place in the picture, 0..1
-     * @return the place in the atlas for shader packs, two unsigned shorts
-     */
-    static int packPlace(int tile, float a, float b) {
-        // A sixteenth of a texel away from the border, so that rounding never reaches the next picture.
-        float u = (tile % PER_ROW * T + 0.0625f + a * (T - 0.125f)) / (PER_ROW * T);
-        float v = (tile / PER_ROW * T + 0.0625f + b * (T - 0.125f)) / (PACK_ROWS * T);
-        return Math.round(u * 65535f) | Math.round(v * 65535f) << 16;
-    }
-
     /** @return alpha as shader packs expect it, where opaque pictures are just that */
     private static int packAlpha(int alpha, int layer, int level) {
         return switch (layer) {
@@ -65,6 +53,47 @@ final class TileAtlas implements AutoCloseable {
             case BlockFaces.LAYER_CUTOUT -> Math.min(255, alpha * (4 + level) / 4);
             default -> alpha;
         };
+    }
+
+    /** @return the smallest version of a picture, one texel, as shader packs get it */
+    static int average(int[] pixels, int layer) {
+        for (int edge = T; edge > 1; edge /= 2) {
+            pixels = half(pixels, edge, layer != BlockFaces.LAYER_OPAQUE);
+        }
+        return pixels[0] & 0xFFFFFF | packAlpha(pixels[0] >>> 24, layer, LEVELS - 1) << 24;
+    }
+
+    /**
+     * Average light of a picture of which only a part takes the biome colour.
+     *
+     * @param plain  red, green and blue of the part without it
+     * @param tinted red, green and blue of the other part
+     */
+    record Mix(float[] plain, float[] tinted) {
+
+        /** @param pixels an opaque picture, whose alpha says how much of the biome colour a texel takes */
+        static Mix of(int[] pixels) {
+            float[] plain = new float[3];
+            float[] tinted = new float[3];
+            for (int pixel : pixels) {
+                float share = (pixel >>> 24) / 255f;
+                for (int c = 0; c < 3; c++) {
+                    float light = LINEAR[pixel >> 16 - c * 8 & 255] / pixels.length;
+                    plain[c] += light * (1 - share);
+                    tinted[c] += light * share;
+                }
+            }
+            return new Mix(plain, tinted);
+        }
+
+        /** @return the average colour, ABGR like {@code tint} */
+        int color(int tint) {
+            int out = 0xFF000000;
+            for (int c = 0; c < 3; c++) {
+                out |= shown(plain[c] + tinted[c] * LINEAR[tint >> c * 8 & 255]) << c * 8;
+            }
+            return out;
+        }
     }
 
     private void create(int newRows) {

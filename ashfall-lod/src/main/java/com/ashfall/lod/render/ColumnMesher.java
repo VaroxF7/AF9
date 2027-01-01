@@ -17,7 +17,8 @@ import java.util.List;
  * second: model 16 | block light 4 | sky light 4 | biome bits 0..7, 8
  * </pre>
  * and one byte: how many of the blocks around each corner darken it, 0..3, two bits per corner in the order (low a, low b),
- * (high a, low b), (low a, high b), (high a, high b).
+ * (high a, low b), (low a, high b), (high a, high b). In {@link #FAR} meshes it is the average along a, in quarters of a block:
+ * 0..12 at low b in the lower four bits, and at high b in the upper four.
  */
 final class ColumnMesher implements MeshBuilder {
 
@@ -29,6 +30,7 @@ final class ColumnMesher implements MeshBuilder {
     private static final int STEP_Y = P * P;
     private static final int[] TOWARDS = {STEP_Y, -STEP_Y, STEP_Z, -STEP_Z, STEP_X, -STEP_X};
     /** Stands for the ground below the world, whose faces nobody can see. */
+    private static final int GROUND = ColumnMesh.GROUND_CELLS;
     private static final long BELOW_WORLD = -1L;
     private static final long MERGE_PRESENT = 1L << 63;
     private static final int CORNERS_SHIFT = 40;
@@ -49,6 +51,11 @@ final class ColumnMesher implements MeshBuilder {
         int[] all = new int[8192];
         byte[] allCorners = new byte[4096];
         int allCount;
+        /** Of the quads of the current section, in voxels. */
+        int bottom;
+        int top;
+        final short[] ground = new short[GROUND * GROUND];
+        final boolean[] groundKnown = new boolean[GROUND * GROUND];
     }
 
     private static final ThreadLocal<Workspace> WORKSPACE = ThreadLocal.withInitial(Workspace::new);
@@ -56,20 +63,20 @@ final class ColumnMesher implements MeshBuilder {
     private final LodWorld world;
     private final BlockTable blocks;
     private final int seaLevel;
-    private final boolean nearCaves;
 
-    /** @param nearCaves whether the finest level shows caves without daylight */
-    ColumnMesher(LodWorld world, BlockTable blocks, int seaLevel, boolean nearCaves) {
-        this.nearCaves = nearCaves;
+    ColumnMesher(LodWorld world, BlockTable blocks, int seaLevel) {
         this.seaLevel = seaLevel;
         this.world = world;
         this.blocks = blocks;
     }
 
     @Override
-    public ColumnMesh build(int level, int x, int z) {
+    public ColumnMesh build(int level, int x, int z, int variant) {
         Workspace work = WORKSPACE.get();
         work.allCount = 0;
+        Arrays.fill(work.ground, Horizon.NO_GROUND);
+        Arrays.fill(work.groundKnown, false);
+        int grounded = 0;
         List<ColumnMesh.Section> sections = new ArrayList<>();
         long present = world.columnBlocks(level, x, z);
         int base = world.baseSectionY(level);
@@ -77,12 +84,19 @@ final class ColumnMesher implements MeshBuilder {
             int bit = Long.numberOfTrailingZeros(present);
             present &= present - 1;
             int first = work.allCount;
-            buildSection(level, x, base + bit, z, bit == 0, work);
+            buildSection(level, x, base + bit, z, bit == 0, variant, work);
+            int bottom = (base + bit) * S << level;
+            if (bit == grounded) {
+                // Only as long as no section in between is missing. That would be open air.
+                raiseGround(work, bottom, level);
+                grounded++;
+            }
             if (work.allCount > first) {
-                sections.add(new ColumnMesh.Section(base + bit, first, work.counts.clone(), null));
+                sections.add(new ColumnMesh.Section(base + bit, first, bottom + (work.bottom << level), bottom + (work.top << level), work.counts.clone(), null));
             }
         }
-        return new ColumnMesh(Arrays.copyOf(work.all, work.allCount * 2), Arrays.copyOf(work.allCorners, work.allCount), work.allCount, sections.toArray(ColumnMesh.Section[]::new));
+        return new ColumnMesh(Arrays.copyOf(work.all, work.allCount * 2), Arrays.copyOf(work.allCorners, work.allCount), work.allCount,
+                sections.toArray(ColumnMesh.Section[]::new), work.ground.clone());
     }
 
     private static int at(int x, int y, int z) {
@@ -118,17 +132,54 @@ final class ColumnMesher implements MeshBuilder {
         }
     }
 
-    private void buildSection(int level, int x, int y, int z, boolean lowest, Workspace work) {
+    /**
+     * Finds how far up the ground of each part goes: to the lowest place that daylight reaches. What lies below is solid or a
+     * dark cave, so nobody looks through it. Under an arch or a floating island there is daylight, so these hide nothing.
+     */
+    private void raiseGround(Workspace work, int bottom, int level) {
+        int edge = S / GROUND;
+        for (int cell = 0; cell < GROUND * GROUND; cell++) {
+            if (work.groundKnown[cell]) {
+                continue;
+            }
+            int left = cell % GROUND * edge;
+            int back = cell / GROUND * edge;
+            int y = 0;
+            search:
+            for (; y < S; y++) {
+                for (int z = back; z < back + edge; z++) {
+                    int row = at(left, y, z);
+                    for (int i = row; i < row + edge; i++) {
+                        long voxel = work.voxels[i];
+                        int model = LodVoxel.model(voxel);
+                        if (LodVoxel.skyLight(voxel) > 0 && (model == 0 || !blocks.get(model).occludes())) {
+                            work.groundKnown[cell] = true;
+                            break search;
+                        }
+                    }
+                }
+            }
+            work.ground[cell] = (short) (bottom + (y << level));
+        }
+    }
+
+    private void buildSection(int level, int x, int y, int z, boolean lowest, int variant, Workspace work) {
         long[] voxels = work.voxels;
         load(level, x, y, z, lowest, voxels);
         Arrays.fill(work.counts, 0);
-        // Caves are only kept close by. Further away nobody can look into them, and they would be most of the geometry.
-        boolean skipUnlit = (level > 0 || !nearCaves) && world.hasSkyLight();
+        work.bottom = S;
+        work.top = 0;
+        // From outside nobody can look into caves, and they would be most of the geometry.
+        boolean skipUnlit = (level > 0 || (variant & CAVES) == 0) && world.hasSkyLight();
+        boolean far = (variant & FAR) != 0;
         int seaRow = Math.floorDiv(seaLevel - 1, 1 << level) - y * S;
         for (int face = 0; face < BlockFaces.COUNT; face++) {
             for (int depth = 0; depth < S; depth++) {
                 if (fillSlice(voxels, face, depth, seaRow, skipUnlit, work.slice)) {
-                    mergeSlice(work, face, depth);
+                    if (far) {
+                        levelCorners(work.slice, face <= BlockFaces.DOWN);
+                    }
+                    mergeSlice(work, face, depth, far);
                 }
             }
         }
@@ -289,7 +340,20 @@ final class ColumnMesher implements MeshBuilder {
         return -1;
     }
 
-    private static void mergeSlice(Workspace work, int face, int depth) {
+    /** Levels out the darkness along the first axis, or along both, so that faces with the same average can be joined. */
+    static void levelCorners(long[] slice, boolean both) {
+        for (int i = 0; i < slice.length; i++) {
+            long corners = slice[i] >>> CORNERS_SHIFT & 0xFF;
+            if (corners != 0) {
+                long low = (corners & 3) + (corners >> 2 & 3);
+                long high = (corners >> 4 & 3) + (corners >> 6);
+                long level = both ? (low + high) * 0x11 : low * 2 | high * 2 << 4;
+                slice[i] = slice[i] & ~(0xFFL << CORNERS_SHIFT) | level << CORNERS_SHIFT;
+            }
+        }
+    }
+
+    private static void mergeSlice(Workspace work, int face, int depth, boolean far) {
         long[] slice = work.slice;
         for (int b = 0; b < S; b++) {
             for (int a = 0; a < S; a++) {
@@ -299,8 +363,8 @@ final class ColumnMesher implements MeshBuilder {
                 }
                 // Faces with a darker side can only be joined along that side.
                 int corners = (int) (key >>> CORNERS_SHIFT) & 0xFF;
-                boolean sameAlongA = (corners & 0x33) == (corners >> 2 & 0x33);
-                boolean sameAlongB = (corners & 0x0F) == corners >> 4;
+                boolean sameAlongA = far || (corners & 0x33) == (corners >> 2 & 0x33);
+                boolean sameAlongB = !(far && face > BlockFaces.DOWN) && (corners & 0x0F) == corners >> 4;
                 int width = 1;
                 while (sameAlongA && a + width < S && slice[b * S + a + width] == key) {
                     width++;
@@ -347,6 +411,8 @@ final class ColumnMesher implements MeshBuilder {
                 z = a;
             }
         }
+        work.bottom = Math.min(work.bottom, y);
+        work.top = Math.max(work.top, face <= BlockFaces.DOWN ? y + 1 : y + height);
         int layer = (int) (key >>> 36) & 7;
         int light = (int) (key >>> 28) & 255;
         int biome = (int) (key >>> 16) & 0xFFF;

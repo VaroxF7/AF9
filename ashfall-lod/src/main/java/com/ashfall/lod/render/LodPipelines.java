@@ -31,19 +31,10 @@ final class LodPipelines {
     static final GpuFormat BIOME_FORMAT = GpuFormat.RGBA8_UNORM;
     static final GpuFormat MASK_FORMAT = GpuFormat.R32_UINT;
 
-    /** Attributes by the names Iris gives them, see {@link PackMesher}. */
-    static final VertexFormat PACK_VERTEX = VertexFormat.builder(0)
-            .addAttribute("Position", GpuFormat.RGB32_FLOAT)
-            .addAttribute("Color", GpuFormat.RGBA8_UNORM)
-            .addAttribute("UV0", GpuFormat.RG16_UNORM)
-            .addAttribute("UV2", GpuFormat.RG8_UINT)
-            .addAttribute("mc_Entity", GpuFormat.R16_SINT)
-            .addAttribute("mc_midTexCoord", GpuFormat.RG16_UNORM)
-            .build();
-    /** One entry per {@link BlockFaces} number. */
-    static final VertexFormat PACK_FACE = VertexFormat.builder(1)
-            .addAttribute("Normal", GpuFormat.RGBA8_SNORM)
-            .addAttribute("at_tangent", GpuFormat.RGBA8_SNORM)
+    /** One entry per face, see {@link PackMesher}. {@link PackShaders} teaches the shaders of packs to read it. */
+    static final VertexFormat PACK_QUAD = VertexFormat.builder(1)
+            .addAttribute("LodQuad", GpuFormat.RGBA32_UINT)
+            .addAttribute("LodQuadMore", GpuFormat.R32_UINT)
             .build();
 
     private static final BindGroupLayout TERRAIN = BindGroupLayout.builder()
@@ -115,8 +106,7 @@ final class LodPipelines {
                 .withVertexShader(Identifier.fromNamespaceAndPath(AshfallLodMod.MOD_ID, "core/lod_pack_terrain"))
                 .withFragmentShader(Identifier.fromNamespaceAndPath(AshfallLodMod.MOD_ID, "core/lod_pack_terrain"))
                 .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER2)
-                .withVertexBinding(0, PACK_VERTEX)
-                .withVertexBinding(1, PACK_FACE)
+                .withVertexBinding(0, PACK_QUAD)
                 .withPrimitiveTopology(PrimitiveTopology.QUADS)
                 .withDepthStencilState(DepthStencilState.DEFAULT)
                 .withColorTargetState(kind == Kind.TRANSLUCENT ? new ColorTargetState(BlendFunction.TRANSLUCENT) : ColorTargetState.DEFAULT)

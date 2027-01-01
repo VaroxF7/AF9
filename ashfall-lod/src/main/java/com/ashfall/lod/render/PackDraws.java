@@ -24,14 +24,13 @@ import java.util.List;
 final class PackDraws implements AutoCloseable {
 
     private static final int COMMAND_BYTES = 20;
-    private static final int FACE_BYTES = LodPipelines.PACK_FACE.getVertexSize();
     private static final LodPipelines.Kind[] KINDS = LodPipelines.Kind.values();
 
     /** Draws of the areas with the same origin. */
     private static final class Batch {
         final int x;
         final int z;
-        /** By kind * 2 + (masked ? 1 : 0): triples of first quad, quad count and face. */
+        /** By kind * 2 + (masked ? 1 : 0): pairs of first quad and quad count. */
         final IntArrayList[] lists = new IntArrayList[KINDS.length * 2];
         final int[] starts = new int[lists.length];
         GpuBufferSlice transform;
@@ -46,32 +45,10 @@ final class PackDraws implements AutoCloseable {
     }
 
     private final GrowingBuffer commands = new GrowingBuffer("Ashfall LOD pack draws", GpuBuffer.USAGE_INDIRECT_PARAMETERS, 1 << 16);
-    private final GrowingBuffer faces = new GrowingBuffer("Ashfall LOD pack faces", GpuBuffer.USAGE_VERTEX, BlockFaces.COUNT * FACE_BYTES);
     /** In the order in which they were first needed, which is from near to far. */
     private final List<Batch> batches = new ArrayList<>();
     private boolean[] hidden = new boolean[64];
     private int quads;
-
-    PackDraws() {
-        ByteBuffer out = faces.staging(BlockFaces.COUNT * FACE_BYTES);
-        for (int face = 0; face < BlockFaces.COUNT; face++) {
-            Vector3f normal = axis(BlockFaces.axisNormal(face)).mul(BlockFaces.positive(face) ? 1 : -1);
-            Vector3f tangent = axis(BlockFaces.axisA(face));
-            Vector3f across = axis(BlockFaces.axisB(face));
-            float hand = new Vector3f(tangent).cross(normal).dot(across) > 0 ? 1 : -1;
-            put(out, normal, 0);
-            put(out, tangent, hand);
-        }
-        faces.upload();
-    }
-
-    private static Vector3f axis(int axis) {
-        return new Vector3f(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0);
-    }
-
-    private static void put(ByteBuffer out, Vector3f direction, float w) {
-        out.put((byte) (direction.x * 127)).put((byte) (direction.y * 127)).put((byte) (direction.z * 127)).put((byte) (w * 127));
-    }
 
     void clear() {
         batches.clear();
@@ -98,7 +75,7 @@ final class PackDraws implements AutoCloseable {
     /**
      * @param first   place of the section in the quad buffer
      * @param visible bit per face that can be seen from here
-     * @param skirts  bit per side towards finer detail
+     * @param skirts  bit per side towards finer detail, and from bit 4 on, towards caves
      * @param mask    what the game draws itself, {@code null} where that is nothing
      * @return whether anything is drawn
      */
@@ -109,9 +86,12 @@ final class PackDraws implements AutoCloseable {
         int[] counts = section.counts();
         int[] cells = section.cells();
         int perAxis = 2 << level;
-        if (mask != null && level <= 1) {
+        if (mask != null && (level <= 1 || cells == null)) {
             boolean any = false;
             boolean all = true;
+            if (hidden.length < perAxis * perAxis * perAxis) {
+                hidden = new boolean[perAxis * perAxis * perAxis];
+            }
             for (int cy = 0; cy < perAxis; cy++) {
                 for (int cz = 0; cz < perAxis; cz++) {
                     for (int cx = 0; cx < perAxis; cx++) {
@@ -122,7 +102,9 @@ final class PackDraws implements AutoCloseable {
                     }
                 }
             }
-            if (all) {
+            if (all || any && cells == null) {
+                // A far mesh cannot be cut. That only happens until the mesh for a nearer place is built, and coarse terrain
+                // would bury what the game draws.
                 return false;
             }
             if (!any) {
@@ -148,12 +130,12 @@ final class PackDraws implements AutoCloseable {
                 int side = group - PackMesher.FLUID_SKIRTS & 3;
                 kind = group < PackMesher.DARK_SKIRTS ? LodPipelines.Kind.TRANSLUCENT : LodPipelines.Kind.OPAQUE;
                 face = BlockFaces.SOUTH + side;
-                wanted = (skirts >> side & 1) != 0;
+                wanted = (skirts >> (group < PackMesher.DARK_SKIRTS ? side : side + 4) & 1) != 0;
             }
             IntArrayList list = batch.lists[kind.ordinal() * 2 + (masked ? 1 : 0)];
             if (!masked) {
                 if (wanted) {
-                    run(list, first, count, face);
+                    run(list, first, count);
                 }
                 first += count;
                 continue;
@@ -170,23 +152,27 @@ final class PackDraws implements AutoCloseable {
                 if (show) {
                     run += size;
                 } else if (run > 0) {
-                    run(list, first - run, run, face);
+                    run(list, first - run, run);
                     run = 0;
                 }
                 first += size;
                 left -= size;
             }
             if (run > 0) {
-                run(list, first - run, run, face);
+                run(list, first - run, run);
             }
         }
         return quads > before;
     }
 
-    private void run(IntArrayList list, int first, int count, int face) {
-        list.add(first);
-        list.add(count);
-        list.add(face);
+    private void run(IntArrayList list, int first, int count) {
+        int last = list.size() - 1;
+        if (last > 0 && list.getInt(last - 1) + list.getInt(last) == first) {
+            list.set(last, list.getInt(last) + count);
+        } else {
+            list.add(first);
+            list.add(count);
+        }
         quads += count;
     }
 
@@ -194,34 +180,32 @@ final class PackDraws implements AutoCloseable {
         int total = 0;
         for (Batch batch : batches) {
             for (IntArrayList list : batch.lists) {
-                total += list.size() / 3;
+                total += list.size() / 2;
             }
         }
         ByteBuffer out = commands.staging(total * COMMAND_BYTES);
-        int most = 0;
         int start = 0;
         for (Batch batch : batches) {
             batch.transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(view), new Vector4f(1f),
                     new Vector3f((float) (batch.x - camera.x), (float) -camera.y, (float) (batch.z - camera.z)), new Matrix4f());
             for (int i = 0; i < batch.lists.length; i++) {
                 IntArrayList list = batch.lists[i];
-                int count = list.size() / 3;
+                int count = list.size() / 2;
                 batch.starts[i] = start;
                 start += count;
                 for (int d = 0; d < count; d++) {
                     int at = place(i, d, count);
-                    most = Math.max(most, list.getInt(at + 1));
-                    out.putInt(list.getInt(at + 1) * 6).putInt(1).putInt(0).putInt(list.getInt(at) * 4).putInt(list.getInt(at + 2));
+                    out.putInt(6).putInt(list.getInt(at + 1)).putInt(0).putInt(0).putInt(list.getInt(at));
                 }
             }
         }
         commands.upload();
-        RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).requestIndexCount(most * 6);
+        RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).requestIndexCount(6);
     }
 
     /** Opaque from near to far, translucent from far to near. */
     private static int place(int list, int draw, int count) {
-        return (list / 2 == LodPipelines.Kind.TRANSLUCENT.ordinal() ? count - 1 - draw : draw) * 3;
+        return (list / 2 == LodPipelines.Kind.TRANSLUCENT.ordinal() ? count - 1 - draw : draw) * 2;
     }
 
     void drawOpaque(RenderPass pass, GpuBuffer quads, GpuTextureView atlas) {
@@ -244,7 +228,6 @@ final class PackDraws implements AutoCloseable {
         pass.setUniform("Sampler0", atlas, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST, true));
         pass.setUniform("Sampler2", Minecraft.getInstance().gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
         pass.setVertexBuffer(0, quads.slice());
-        pass.setVertexBuffer(1, faces.gpu().slice());
         pass.setIndexBuffer(indices.getBuffer(), indices.type());
     }
 
@@ -254,7 +237,7 @@ final class PackDraws implements AutoCloseable {
         for (int b = 0; b < batches.size(); b++) {
             Batch batch = batches.get(kind == LodPipelines.Kind.TRANSLUCENT ? batches.size() - 1 - b : b);
             IntArrayList list = batch.lists[which];
-            int count = list.size() / 3;
+            int count = list.size() / 2;
             if (count == 0) {
                 continue;
             }
@@ -273,16 +256,13 @@ final class PackDraws implements AutoCloseable {
             }
             for (int d = 0; d < count; d++) {
                 int at = place(which, d, count);
-                pass.setVertexBuffer(1, faces.gpu().slice((long) list.getInt(at + 2) * FACE_BYTES, FACE_BYTES));
-                pass.drawIndexed(list.getInt(at + 1) * 6, 1, 0, list.getInt(at) * 4, 0);
+                pass.drawIndexed(6, list.getInt(at + 1), 0, 0, list.getInt(at));
             }
-            pass.setVertexBuffer(1, faces.gpu().slice());
         }
     }
 
     @Override
     public void close() {
         commands.close();
-        faces.close();
     }
 }

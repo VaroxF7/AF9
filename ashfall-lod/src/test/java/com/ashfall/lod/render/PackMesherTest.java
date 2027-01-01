@@ -7,23 +7,42 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PackMesherTest {
 
-    /** Pixels of the atlas for shader packs. */
-    private static final int WIDTH = TileAtlas.PER_ROW * BakedBlock.TILE;
-    private static final int HEIGHT = TileAtlas.PACK_TILES / TileAtlas.PER_ROW * BakedBlock.TILE;
+    /** The shader has the size of the atlas as numbers. */
+    @Test
+    void shaderKnowsTheAtlas() throws Exception {
+        assertEquals(128, TileAtlas.PER_ROW);
+        assertEquals(16, BakedBlock.TILE);
+        int height = TileAtlas.PACK_TILES / TileAtlas.PER_ROW * BakedBlock.TILE;
+        assertTrue(PackShaders.readUnpack().contains("/ vec2(" + TileAtlas.PER_ROW * BakedBlock.TILE + ".0, " + height + ".0)"));
+    }
 
     @Test
-    void picturesNeverReachTheirNeighbours() {
-        for (int tile : new int[] {0, 1, 127, 128, 9999, TileAtlas.PACK_TILES - 1}) {
-            for (int corner = 0; corner < 4; corner++) {
-                int place = TileAtlas.packPlace(tile, corner & 1, corner >> 1);
-                double u = (place & 0xFFFF) / 65535.0 * WIDTH;
-                double v = (place >>> 16) / 65535.0 * HEIGHT;
-                assertEquals(tile % TileAtlas.PER_ROW, (int) (u / BakedBlock.TILE), "column of tile " + tile);
-                assertEquals(tile / TileAtlas.PER_ROW, (int) (v / BakedBlock.TILE), "row of tile " + tile);
-                assertEquals((corner & 1) * 15, (int) u % BakedBlock.TILE);
-                assertEquals((corner >> 1) * 15, (int) v % BakedBlock.TILE);
-            }
-        }
+    void packShadersReadQuads() {
+        String patched = PackShaders.patch("""
+                #version 460
+                layout(location = 3) in ivec2 iris_UV2;
+                in vec3 iris_Position;
+                    in vec2 mc_midTexCoord, other;
+                out vec4 color;
+                float half_of(in float a) { return a / 2.0; }
+                void main() {}
+                """, "// unpack\n");
+        assertEquals("""
+                #version 460
+                in uvec4 LodQuad;
+                in uint LodQuadMore;
+                // unpack
+                ivec2 iris_UV2 = ivec2(vec4(lod_light(), 0.0, 1.0).xy);
+
+                vec3 iris_Position = vec3(vec4(lod_position(), 1.0).xyz);
+
+                vec2 mc_midTexCoord = vec2(vec4(lod_middle(), 0.0, 1.0).xy);
+                vec2 other = vec2(0);
+
+                out vec4 color;
+                float half_of(in float a) { return a / 2.0; }
+                void main() {}
+                """, patched);
     }
 
     @Test

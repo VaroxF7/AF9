@@ -51,8 +51,10 @@ final class BlockTable {
      *
      * @param tile    the picture itself
      * @param overlay the part of it that takes the biome colour, -1 if that is all or nothing
+     * @param plain   a picture that only has the average colour, for {@link MeshBuilder#FAR} meshes. White with an overlay
+     * @param mixed   the average colour of a face with an overlay, else {@code null}
      */
-    record PackFace(int tile, int overlay) {}
+    record PackFace(int tile, int overlay, int plain, TileAtlas.Mix mixed) {}
 
     record FaceEntry(int index, int data) {}
 
@@ -108,8 +110,11 @@ final class BlockTable {
             for (int face = 0; face < BlockFaces.COUNT; face++) {
                 BakedBlock.Face look = block.faces()[face];
                 if (look != null) {
+                    boolean mixed = isPartlyTinted(look);
+                    int[] plain = new int[BakedBlock.TILE * BakedBlock.TILE];
+                    Arrays.fill(plain, mixed ? -1 : TileAtlas.average(look.pixels(), look.layer()));
                     faces[model * BlockFaces.COUNT + face] = new PackFace(tile(look.pixels(), look.layer()),
-                            isPartlyTinted(look) ? tile(look.pixels(), LAYER_OVERLAY) : -1);
+                            mixed ? tile(look.pixels(), LAYER_OVERLAY) : -1, tile(plain, look.layer()), mixed ? TileAtlas.Mix.of(look.pixels()) : null);
                 }
             }
             packFaces = faces;

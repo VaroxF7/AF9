@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
 import java.lang.reflect.Method;
 
 /**
@@ -67,8 +68,11 @@ final class ShaderPacks {
                         assign.invoke(api, LodPipelines.forPacks(kind, masked), program.getField(name).get(null));
                     }
                 }
-                ready = true;
-            } catch (ReflectiveOperationException | RuntimeException e) {
+                ready = PackShaders.prepare();
+                if (!ready) {
+                    LOGGER.warn("This version of Iris cannot draw the LOD with shader packs, it is hidden while one is active");
+                }
+            } catch (ReflectiveOperationException | IOException | RuntimeException e) {
                 LOGGER.warn("This version of Iris cannot draw the LOD with shader packs, it is hidden while one is active", e);
             }
             try {
