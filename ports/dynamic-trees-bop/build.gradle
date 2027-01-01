@@ -38,6 +38,13 @@ neoForge {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
+        data {
+            clientData()
+            // ./gradlew runData rewrites src/generated/resources (blockstates, models, loot, tags)
+            programArguments.addAll '--all', '--mod', project.mod_id,
+                    '--existing', file('src/main/resources').absolutePath,
+                    '--output', file('src/generated/resources').absolutePath
+        }
         server {
             server()
             programArgument '--nogui'
@@ -53,17 +60,23 @@ neoForge {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
-def cfMods = file('C:/Users/mihae/curseforge/minecraft/Instances/Ashfall 26.4.1/mods')
+// on the class path of the runs here, never in the published dependencies
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
 
 dependencies {
-    implementation "com.dtteam.dynamictrees:dynamictrees-neoforge-${project.minecraft_version}:${project.dynamicTreesVersion}"
-    compileOnly "com.dtteam.dynamictreesplus:dynamictreesplus-neoforge-${project.minecraft_version}:${project.dynamicTreesPlusVersion}"
+    implementation("com.dtteam.dynamictrees:dynamictrees-neoforge-${project.minecraft_version}:${project.dynamicTreesVersion}") { transitive = false }
+    // optional in game: run publishToMavenLocal in ports/dynamic-trees-plus. The data run needs it, for the glowshrooms and toadstools
+    localRuntime("com.dtteam.dynamictreesplus:dynamictreesplus-neoforge-${project.minecraft_version}:${project.dynamicTreesPlusVersion}") { transitive = false }
+    compileOnly("com.dtteam.dynamictreesplus:dynamictreesplus-neoforge-${project.minecraft_version}:${project.dynamicTreesPlusVersion}") { transitive = false }
 
-    compileOnly files(
-            new File(cfMods, 'BiomesOPlenty-neoforge-26.4-26.3.0.0.31.jar'),
-            new File(cfMods, 'TerraBlender-neoforge-26.4-26.3.0.0.10.jar'),
-            new File(cfMods, 'GlitchCore-neoforge-26.4-26.3.0.0.6.jar')
-    )
+    // Biomes O' Plenty 26.3.0.0.34, TerraBlender 26.3.0.0.11 and GlitchCore 26.3.0.0.7 for 26.4.1
+    ['biomes-o-plenty:Bofr8s8H', 'terrablender:VuGzhysb', 'glitchcore:ImBkxukA'].each {
+        compileOnly("maven.modrinth:$it") { transitive = false }
+        localRuntime("maven.modrinth:$it") { transitive = false }
+    }
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -77,4 +90,13 @@ tasks.named('processResources', ProcessResources).configure {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = 25
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = 'dynamic-trees-bop'
+            from components.java
+        }
+    }
 }

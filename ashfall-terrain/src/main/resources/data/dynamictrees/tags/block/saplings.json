@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "ashfall_terrain:ribbenwood_sapling",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:emberwood_sapling",
+      "required": false
+    }
+  ]
+}

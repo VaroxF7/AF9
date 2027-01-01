@@ -1,0 +1,6 @@
+{
+  "parent": "ashfall_terrain:block/loose_template/sedimentary_3",
+  "textures": {
+    "texture": "ashfall_terrain:block/claystone"
+  }
+}

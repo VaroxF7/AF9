@@ -1,12 +1,13 @@
 {
   "dimensions": {
     "minecraft:overworld": {
-      "type": "minecraft:overworld",
+      "type": "ashfall_terrain:overworld",
       "generator": {
-        "type": "ashfall_terrain:ashfall",
+        "type": "ashfall_terrain:ashfall_terrain",
         "settings": "minecraft:overworld",
+        "deeper": true,
         "biome_source": {
-          "type": "ashfall_terrain:ashfall",
+          "type": "ashfall_terrain:ashfall_terrain",
           "continental": true
         }
       }

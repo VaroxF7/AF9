@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameMath;
 import net.minecraft.util.Mth;
 
 /**
@@ -71,8 +72,8 @@ public final class LilyPatches {
                 float wz = z + vnoise(x / 3.6f + 17.0f, z / 3.6f - 9.0f, salt ^ 0x77B3L) * 2.2f + vnoise(x / 1.7f - 5.0f, z / 1.7f + 3.0f, salt ^ 0x1F2DL) * 0.7f;
                 float ox = wx - px;
                 float oz = wz - pz;
-                float u = (ox * Mth.cos(ang) + oz * Mth.sin(ang)) / rx;
-                float v = (-ox * Mth.sin(ang) + oz * Mth.cos(ang)) / rz;
+                float u = (ox * GameMath.cos(ang) + oz * GameMath.sin(ang)) / rx;
+                float v = (-ox * GameMath.sin(ang) + oz * GameMath.cos(ang)) / rz;
                 float d = u * u + v * v;
                 if (d >= 1.0f) continue;
                 float dens = 1.0f - d; // 1 at the heart, 0 at the rim: a soft fringe, never a cut-off edge

@@ -1,0 +1,7 @@
+{
+  "break_sound": "minecraft:block.vine.step",
+  "fall_sound": "minecraft:block.vine.step",
+  "hit_sound": "minecraft:block.grass.hit",
+  "place_sound": "minecraft:block.vine.step",
+  "step_sound": "minecraft:block.vine.step"
+}

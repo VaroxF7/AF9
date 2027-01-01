@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashfall_terrain:dead_frogspawn_coral_fan"
+        }
+      ],
+      "condition": "minecraft:tool/can_silk_touch"
+    }
+  ]
+}

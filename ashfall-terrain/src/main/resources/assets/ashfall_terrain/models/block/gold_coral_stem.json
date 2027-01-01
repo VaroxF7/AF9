@@ -1,0 +1,7 @@
+{
+  "parent": "ashfall_terrain:block/coral_stem_template",
+  "textures": {
+    "stem": "ashfall_terrain:block/sea/gold_coral_stem",
+    "end": "ashfall_terrain:block/sea/gold_coral_stem_end"
+  }
+}

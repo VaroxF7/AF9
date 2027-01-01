@@ -69,7 +69,7 @@ public class NormalSeasonManager implements SeasonManager {
         if (level instanceof Level){ //Worldgen worlds are not Level, which would crash with getBiome
             return level.getBiome(pos).value();
         }
-        return level.getUncachedBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2).value();
+        return level.getUncachedBiome(pos.getX(), pos.getY(), pos.getZ()).value();
     }
 
     public void setTropicalPredicate(BiPredicate<LevelAccessor, BlockPos> predicate) {

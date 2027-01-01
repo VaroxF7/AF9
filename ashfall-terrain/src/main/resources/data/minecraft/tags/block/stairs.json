@@ -1,6 +1,11 @@
 {
-  "replace": false,
   "values": [
+    "ashfall_terrain:red_rock_stairs",
+    "ashfall_terrain:speckled_red_rock_stairs",
+    "ashfall_terrain:layered_red_rock_stairs",
+    "ashfall_terrain:dark_red_rock_stairs",
+    "ashfall_terrain:dusky_rock_stairs",
+    "ashfall_terrain:pale_rock_stairs",
     "ashfall_terrain:granite_cobble_stairs",
     "ashfall_terrain:granite_smooth_stairs",
     "ashfall_terrain:granite_bricks_stairs",
@@ -60,6 +65,12 @@
     "ashfall_terrain:gneiss_bricks_stairs",
     "ashfall_terrain:marble_cobble_stairs",
     "ashfall_terrain:marble_smooth_stairs",
-    "ashfall_terrain:marble_bricks_stairs"
+    "ashfall_terrain:marble_bricks_stairs",
+    "ashfall_terrain:sulfur_stairs",
+    "ashfall_terrain:polished_sulfur_stairs",
+    "ashfall_terrain:sulfur_brick_stairs",
+    "ashfall_terrain:cinnabar_stairs",
+    "ashfall_terrain:polished_cinnabar_stairs",
+    "ashfall_terrain:cinnabar_brick_stairs"
   ]
 }

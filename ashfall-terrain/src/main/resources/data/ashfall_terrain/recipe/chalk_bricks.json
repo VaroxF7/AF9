@@ -8,7 +8,7 @@
     "#": "ashfall_terrain:chalk_smooth"
   },
   "result": {
-    "id": "ashfall_terrain:chalk_bricks",
-    "count": 4
+    "count": 4,
+    "id": "ashfall_terrain:chalk_bricks"
   }
 }

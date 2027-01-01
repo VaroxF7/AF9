@@ -116,6 +116,9 @@ public class ClientModEventHandler {
             helper.register(POTTED_DYNAMIC_SAPLING, PottedSaplingBlockStateModel.Unbaked.CODEC);
             helper.register(AERIAL_ROOTS_SOIL, AerialRootsSoilBlockStateModel.Unbaked.CODEC);
             helper.register(ROOTS_MOSS, UnbakedRootsMossModel.CODEC);
+            helper.register(LARGE_PALM_FRONDS, UnbakedPalmFrondsModel.Size.LARGE.codec());
+            helper.register(MEDIUM_PALM_FRONDS, UnbakedPalmFrondsModel.Size.MEDIUM.codec());
+            helper.register(SMALL_PALM_FRONDS, UnbakedPalmFrondsModel.Size.SMALL.codec());
         });
         event.register(ClientRegistries.SPRITE_SOURCE_TYPE, helper ->
                 helper.register(ThickBranchRingsSource.ID, ThickBranchRingsSource.CODEC));

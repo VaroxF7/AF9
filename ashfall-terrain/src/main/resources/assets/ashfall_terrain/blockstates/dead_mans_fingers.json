@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/dead_mans_fingers_0"
+      },
+      {
+        "model": "ashfall_terrain:block/dead_mans_fingers_1"
+      }
+    ]
+  }
+}

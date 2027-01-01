@@ -455,7 +455,7 @@ public class JoCode {
         }
 
         for (BlockPos.MutableBlockPos top : leafMap.getTops()) {
-            if (level.getUncachedBiome(rootPos.getX() >> 2, rootPos.getY() >> 2, rootPos.getZ() >> 2).value().shouldSnow(level, rootPos)) {
+            if (level.getUncachedBiome(rootPos.getX(), rootPos.getY(), rootPos.getZ()).value().shouldSnow(level, rootPos)) {
                 final BlockPos.MutableBlockPos iPos = new BlockPos.MutableBlockPos(top.getX(), top.getY(), top.getZ());
                 int yOffset = 0;
 

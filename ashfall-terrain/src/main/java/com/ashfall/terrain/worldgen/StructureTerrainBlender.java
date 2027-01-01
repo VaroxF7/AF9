@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.neoforged.neoforge.common.world.PieceBeardifierModifier;
 
 /**
- * Integrates structure piece foundations smoothly with Novigen heightfield terrain.
+ * Integrates structure piece foundations smoothly with Terra heightfield terrain.
  *
  * <p>Instead of testing {@code beardifier.compute(...) > 0.0} directly (which snaps the entire
  * axis-aligned {@code ±11}-block kernel box to a sheer flat stone monolith), each nearby rigid
@@ -70,7 +71,10 @@ public final class StructureTerrainBlender {
     }
 
     /** Blended column height together with the peak structure blend factor in {@code [0, 1]}. */
-    public record BlendResult(int surfaceY, double blendWeight) {
+    public record BlendResult(int surfaceY, double blendWeight, double surfaceF) {
+        public BlendResult(int surfaceY, double blendWeight) {
+            this(surfaceY, blendWeight, surfaceY);
+        }
     }
 
     public static double smoothstep(double t) {
@@ -93,8 +97,34 @@ public final class StructureTerrainBlender {
             int minY,
             int maxY,
             List<FootprintRegion> regions) {
+        return blendColumn(wx, wz, baseSurfaceY, baseSurfaceY, minY, maxY, regions);
+    }
+
+    /**
+     * As above for a natural ground height that still has its fraction ({@code baseSurfaceF}, rounding to the whole block heights the
+     * blend works on). {@link BlendResult#surfaceF()} is then the blended height with its fraction: the smooth sand and snow layers follow it
+     * over the village skirt instead of leaving it a staircase of whole blocks.
+     */
+    public static BlendResult blendColumn(
+            int wx,
+            int wz,
+            double baseSurfaceF,
+            int minY,
+            int maxY,
+            List<FootprintRegion> regions) {
+        return blendColumn(wx, wz, (int) Math.round(baseSurfaceF), baseSurfaceF, minY, maxY, regions);
+    }
+
+    private static BlendResult blendColumn(
+            int wx,
+            int wz,
+            int baseSurfaceY,
+            double baseSurfaceF,
+            int minY,
+            int maxY,
+            List<FootprintRegion> regions) {
         if (regions == null || regions.isEmpty()) {
-            return new BlendResult(baseSurfaceY, 0.0);
+            return new BlendResult(baseSurfaceY, 0.0, baseSurfaceF);
         }
 
         double lockedSum = 0.0;
@@ -142,6 +172,10 @@ public final class StructureTerrainBlender {
             } else if (r.mode == AdjustmentMode.BURY) {
                 pad = 0.0;
                 maxR = Math.min(BURY_MAX_RADIUS, 4.0 + Math.abs(diff) * 0.35);
+            } else if (r.mode == AdjustmentMode.PLATEAU) {
+                // a village is levelled by up to ~20 blocks: its skirt is wide enough to ramp that back like a hillside, not a cliff wall
+                pad = FOOTPRINT_PAD;
+                maxR = Math.min(VILLAGE_SKIRT_MAX, Math.max(6.0, 4.0 + Math.abs(diff) * VILLAGE_RADIUS_PER_BLOCK_DIFF));
             } else {
                 pad = FOOTPRINT_PAD;
                 maxR = Math.min(MAX_INFLUENCE_RADIUS, Math.max(5.5, BASE_SKIRT_RADIUS + Math.abs(diff) * RADIUS_PER_BLOCK_DIFF));
@@ -182,18 +216,20 @@ public final class StructureTerrainBlender {
         }
 
         if (maxWeight <= 0.0) {
-            return new BlendResult(baseSurfaceY, 0.0);
+            return new BlendResult(baseSurfaceY, 0.0, baseSurfaceF);
         }
 
         if (lockedCount > 0) {
             int pinnedY = Math.max(clampMinY, Math.min(clampMaxY, (int) Math.round(lockedSum / lockedCount)));
-            return new BlendResult(pinnedY, 1.0);
+            return new BlendResult(pinnedY, 1.0, pinnedY);
         }
 
         double blendedTarget = weightedTargetSum / weightSum;
-        double smoothY = baseSurfaceY * (1.0 - maxWeight) + blendedTarget * maxWeight;
+        double smoothY = baseSurfaceF * (1.0 - maxWeight) + blendedTarget * maxWeight;
         int finalY = Math.max(clampMinY, Math.min(clampMaxY, (int) Math.round(smoothY)));
-        return new BlendResult(finalY, maxWeight);
+        // the fraction is only meaningful while the whole block height was not clamped
+        double smoothF = Math.max(clampMinY, Math.min(clampMaxY, smoothY));
+        return new BlendResult(finalY, maxWeight, smoothF);
     }
 
     /**
@@ -204,8 +240,23 @@ public final class StructureTerrainBlender {
         if (structureManager == null) {
             return Collections.emptyList();
         }
-        List<StructureStart> starts = structureManager.startsForStructure(
-                chunkPos.x(), chunkPos.z(), s -> s.terrainAdaptation() != TerrainAdjustment.NONE);
+        List<StructureStart> starts = GameStructures.starts(structureManager, 
+                chunkPos, s -> s.terrainAdaptation() != TerrainAdjustment.NONE);
+        if (starts.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return collectRegions(starts, structureManager.registryAccess().lookupOrThrow(Registries.STRUCTURE), chunkPos);
+    }
+
+    /**
+     * The same footprints from the structure starts the chunk references (every start whose box reaches the chunk, with any terrain adjustment or none: the ones with none
+     * are skipped here), for callers that hold the starts themselves instead of a {@link StructureManager}: SeedGen builds them without a level.
+     */
+    public static List<FootprintRegion> collectRegions(List<StructureStart> allStarts, Registry<Structure> structureRegistry, ChunkPos chunkPos) {
+        List<StructureStart> starts = new ArrayList<>();
+        for (StructureStart start : allStarts) {
+            if (start.getStructure().terrainAdaptation() != TerrainAdjustment.NONE) starts.add(start);
+        }
         if (starts.isEmpty()) {
             return Collections.emptyList();
         }
@@ -215,7 +266,6 @@ public final class StructureTerrainBlender {
         int maxBlockX = minBlockX + 15;
         int maxBlockZ = minBlockZ + 15;
         List<FootprintRegion> regions = new ArrayList<>();
-        Registry<Structure> structureRegistry = structureManager.registryAccess().lookupOrThrow(Registries.STRUCTURE);
 
         for (int si = 0, sn = starts.size(); si < sn; si++) {
             StructureStart start = starts.get(si);
@@ -226,7 +276,7 @@ public final class StructureTerrainBlender {
                 int ground = villageGroundLevel(pieces);
                 for (int pi = 0, pn = pieces.size(); pi < pn; pi++) {
                     StructurePiece piece = pieces.get(pi);
-                    if (!piece.isCloseToChunk(chunkPos, CHUNK_MARGIN + VILLAGE_PAD)) {
+                    if (!piece.isCloseToChunk(chunkPos, VILLAGE_REACH)) {
                         continue;
                     }
                     BoundingBox box = piece.getBoundingBox();
@@ -288,7 +338,7 @@ public final class StructureTerrainBlender {
             StructureStart start,
             IntBinaryOperator heightSampler,
             int seaLevel) {
-        if (start == null || start.getPieces().isEmpty()) {
+        if (start == null) {
             return false;
         }
         List<StructurePiece> pieces = start.getPieces();
@@ -414,8 +464,56 @@ public final class StructureTerrainBlender {
         return maxH - minH <= maxRelief;
     }
 
-    /** Padding (blocks) added around every village piece when its ground is levelled. Kept small so padding plus skirt stays inside the 12 block chunk margin. */
+    /** Padding (blocks) added around every village piece when its ground is levelled. */
     static final int VILLAGE_PAD = 3;
+    /** Widest skirt (blocks) of the village plateau, reached at a height step of about 15 blocks. */
+    static final double VILLAGE_SKIRT_MAX = 24.0;
+    /** How fast the village skirt widens with the height step (about 1.3 blocks out per block up or down, an even hillside). */
+    static final double VILLAGE_RADIUS_PER_BLOCK_DIFF = 1.3;
+    /** How far (blocks) from a village piece's own box the levelled ground and its skirt can reach: padding plus the widest skirt. */
+    public static final int VILLAGE_REACH = VILLAGE_PAD + (int) Math.ceil(VILLAGE_SKIRT_MAX);
+    /**
+     * Extra margin (blocks) by which the generator adds village references to chunks, beyond the 12 blocks the game already adds around every
+     * structure with a terrain adjustment. A chunk only sees the structures it holds a reference to, so without it the village skirt
+     * ({@link #VILLAGE_REACH} blocks) stopped dead at the first chunk border outside that 12 block margin: a straight step in the ground.
+     */
+    public static final int VILLAGE_REFERENCE_MARGIN = VILLAGE_REACH - 12 + 1;
+
+    /** Rock (blocks) kept solid under the ground of a village piece or a rigid structure piece, as vanilla's beard keeps caves away from them. */
+    static final int STRUCTURE_CAVE_ROOF = 12;
+    /** Over how many blocks beside a piece's footprint that solid rock thins out to nothing. */
+    static final double STRUCTURE_CAVE_ROOF_TAPER = 8.0;
+
+    /**
+     * How many blocks under {@code surfaceY} (the column's ground after the structure blend) must stay solid rock: {@link #STRUCTURE_CAVE_ROOF}
+     * under and right beside a village piece or a rigid surface structure piece, thinning out over {@link #STRUCTURE_CAVE_ROOF_TAPER} blocks.
+     * The vanilla noise router adds the structure beard to its density, so its caves never open under a village; Terra carves its caves and
+     * runs vanilla's carvers after the terrain is filled, so this rock is put back after them. Buried structures and structures deep under the
+     * ground (Ancient Cities) do not count. 0 when no piece is near.
+     */
+    public static int caveRoofDepth(int wx, int wz, int surfaceY, List<FootprintRegion> regions) {
+        if (regions == null || regions.isEmpty()) {
+            return 0;
+        }
+        double best = 0.0;
+        for (int i = 0, n = regions.size(); i < n; i++) {
+            FootprintRegion r = regions.get(i);
+            if (r.isJunction || r.mode == AdjustmentMode.NONE || r.mode == AdjustmentMode.BURY) {
+                continue;
+            }
+            if (r.maxY < surfaceY - STRUCTURE_CAVE_ROOF || r.groundY - 1 > surfaceY + STRUCTURE_CAVE_ROOF * 2) {
+                continue; // a structure deep under this ground, or one floating far above it
+            }
+            int dx = Math.max(0, Math.max(r.minX - wx, wx - r.maxX));
+            int dz = Math.max(0, Math.max(r.minZ - wz, wz - r.maxZ));
+            double dist = Math.hypot(dx, dz);
+            double w = dist <= FOOTPRINT_PAD ? 1.0 : 1.0 - smoothstep((dist - FOOTPRINT_PAD) / STRUCTURE_CAVE_ROOF_TAPER);
+            if (w > best) {
+                best = w;
+            }
+        }
+        return (int) Math.round(STRUCTURE_CAVE_ROOF * best);
+    }
 
     /** True for vanilla and modded villages (the village tag, or a "village" structure id). */
     public static boolean isVillage(Registry<Structure> registry, Structure structure) {
@@ -450,11 +548,10 @@ public final class StructureTerrainBlender {
             return AdjustmentMode.NONE;
         }
         return switch (adj) {
-            case NONE -> AdjustmentMode.NONE;
+            case NONE, ENCAPSULATE -> AdjustmentMode.NONE; // ENCAPSULATE (trial chambers) came after 1.20.1
             case BEARD_THIN -> AdjustmentMode.BEARD_THIN;
             case BEARD_BOX -> AdjustmentMode.BEARD_BOX;
             case BURY -> AdjustmentMode.BURY;
-            default -> AdjustmentMode.NONE;
         };
     }
 }

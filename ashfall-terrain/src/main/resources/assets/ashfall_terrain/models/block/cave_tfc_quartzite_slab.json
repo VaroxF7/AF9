@@ -1,1 +1,8 @@
-{"parent": "minecraft:block/slab", "textures": {"bottom": "ashfall_terrain:block/quartzite", "top": "ashfall_terrain:block/quartzite", "side": "ashfall_terrain:block/quartzite"}}
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "ashfall_terrain:block/quartzite",
+    "top": "ashfall_terrain:block/quartzite",
+    "side": "ashfall_terrain:block/quartzite"
+  }
+}

@@ -17,12 +17,14 @@ import com.dtteam.dynamictrees.registry.NeoForgeRegistryLoader;
 import com.dtteam.dynamictrees.tree.family.Family;
 import com.dtteam.dynamictrees.tree.species.Species;
 import com.dtteam.dynamictrees.treepack.Resources;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 @Mod(DynamicTrees.MOD_ID)
@@ -46,7 +48,10 @@ public class DynamicTreesNeoForge {
 
         OptionalHandlers.registerHandlers();
 
-        DataGenerators.register();
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            // only the data run uses them, and they name model classes that a dedicated server does not have
+            DataGenerators.register();
+        }
     }
 
     private void clientSetup(final FMLClientSetupEvent event) {

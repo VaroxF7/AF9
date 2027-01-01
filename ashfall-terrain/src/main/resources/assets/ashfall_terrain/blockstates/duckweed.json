@@ -1,21 +1,21 @@
 {
- "variants": {
-  "": [
-   {
-    "model": "ashfall_terrain:block/duckweed"
-   },
-   {
-    "model": "ashfall_terrain:block/duckweed",
-    "y": 90
-   },
-   {
-    "model": "ashfall_terrain:block/duckweed",
-    "y": 180
-   },
-   {
-    "model": "ashfall_terrain:block/duckweed",
-    "y": 270
-   }
-  ]
- }
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/duckweed"
+      },
+      {
+        "model": "ashfall_terrain:block/duckweed",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/duckweed",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/duckweed",
+        "y": 270
+      }
+    ]
+  }
 }

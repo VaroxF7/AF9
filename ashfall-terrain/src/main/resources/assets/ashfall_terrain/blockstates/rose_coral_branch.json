@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": {
+      "type": "dynamictrees:branch",
+      "family": "ashfall_terrain:rose_coral",
+      "textures": {
+        "bark": "ashfall_terrain:block/sea/rose_coral_stem",
+        "rings": "ashfall_terrain:block/sea/rose_coral_stem_end"
+      }
+    }
+  }
+}

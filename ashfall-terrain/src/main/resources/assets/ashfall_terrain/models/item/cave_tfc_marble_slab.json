@@ -1,1 +1,3 @@
-{"parent": "ashfall_terrain:block/cave_tfc_marble_slab"}
+{
+  "parent": "ashfall_terrain:block/cave_tfc_marble_slab"
+}

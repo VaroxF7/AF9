@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "ashfall_terrain:block/rose_coral_stem"
+    },
+    "axis=z": {
+      "model": "ashfall_terrain:block/rose_coral_stem",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "ashfall_terrain:block/rose_coral_stem",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

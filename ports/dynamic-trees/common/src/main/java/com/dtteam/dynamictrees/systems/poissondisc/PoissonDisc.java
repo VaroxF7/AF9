@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.systems.poissondisc;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import net.minecraft.core.BlockPos;
 
 public class PoissonDisc extends Vec2i {
@@ -115,7 +116,7 @@ public class PoissonDisc extends Vec2i {
     }
 
     public PoissonDisc setRadius(int radius) {
-        this.radius = Math.clamp(radius, 2, 8);
+        this.radius = MathUtils.clamp(radius, 2, 8);
         return this;
     }
 

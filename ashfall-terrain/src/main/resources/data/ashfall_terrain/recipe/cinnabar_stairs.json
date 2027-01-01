@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "key": {
+    "#": "ashfall_terrain:cinnabar"
+  },
+  "result": {
+    "count": 4,
+    "id": "ashfall_terrain:cinnabar_stairs"
+  }
+}

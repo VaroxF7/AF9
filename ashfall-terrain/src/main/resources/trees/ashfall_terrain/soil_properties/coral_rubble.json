@@ -1,0 +1,6 @@
+{
+  "primitive_soil": "ashfall_terrain:coral_rubble",
+  "acceptable_soils": [
+    "ashfall_terrain_reef_like"
+  ]
+}

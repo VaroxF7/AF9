@@ -8,7 +8,7 @@
     "#": "ashfall_terrain:conglomerate_smooth"
   },
   "result": {
-    "id": "ashfall_terrain:conglomerate_bricks",
-    "count": 4
+    "count": 4,
+    "id": "ashfall_terrain:conglomerate_bricks"
   }
 }

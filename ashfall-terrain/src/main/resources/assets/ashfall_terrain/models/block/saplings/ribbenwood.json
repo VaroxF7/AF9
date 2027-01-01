@@ -1,0 +1,7 @@
+{
+  "parent": "dynamictrees:block/smartmodel/sapling",
+  "textures": {
+    "leaves": "ashfall_terrain:block/ribben/ribben_leaves",
+    "log": "ashfall_terrain:block/ribben/ribbenwood_log"
+  }
+}

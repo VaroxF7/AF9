@@ -1,0 +1,5 @@
+{
+  "type": "neoforge:remove_features",
+  "biomes": "minecraft:lush_caves",
+  "features": "minecraft:rooted_azalea_tree"
+}

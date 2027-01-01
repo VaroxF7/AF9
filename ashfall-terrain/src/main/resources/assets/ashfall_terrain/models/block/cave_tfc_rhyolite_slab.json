@@ -1,1 +1,8 @@
-{"parent": "minecraft:block/slab", "textures": {"bottom": "ashfall_terrain:block/rhyolite", "top": "ashfall_terrain:block/rhyolite", "side": "ashfall_terrain:block/rhyolite"}}
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "ashfall_terrain:block/rhyolite",
+    "top": "ashfall_terrain:block/rhyolite",
+    "side": "ashfall_terrain:block/rhyolite"
+  }
+}

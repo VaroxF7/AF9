@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "ashfall_terrain:block/basalt_column_top",
+    "side": "ashfall_terrain:block/basalt_column"
+  }
+}

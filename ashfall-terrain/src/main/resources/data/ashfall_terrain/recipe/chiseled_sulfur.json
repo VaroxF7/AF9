@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#",
+    "#"
+  ],
+  "key": {
+    "#": "ashfall_terrain:sulfur_slab"
+  },
+  "result": {
+    "id": "ashfall_terrain:chiseled_sulfur"
+  }
+}

@@ -9,7 +9,7 @@
     "#": "ashfall_terrain:claystone_bricks"
   },
   "result": {
-    "id": "ashfall_terrain:claystone_bricks_stairs",
-    "count": 4
+    "count": 4,
+    "id": "ashfall_terrain:claystone_bricks_stairs"
   }
 }

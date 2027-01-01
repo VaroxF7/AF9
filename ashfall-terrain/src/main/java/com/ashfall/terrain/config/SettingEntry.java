@@ -4,7 +4,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Strongly-typed metadata descriptor for a single Novigen configuration option.
+ * Strongly-typed metadata descriptor for a single Terra configuration option.
  * Used by both the standalone config screen and embeddable Noviux settings pages.
  */
 public final class SettingEntry<T> {
@@ -18,7 +18,7 @@ public final class SettingEntry<T> {
     private final String key;
     private final String name;
     private final String comment;
-    private final AshfallCategory category;
+    private final TerraCategory category;
     private final ValueType valueType;
     private final T defaultValue;
     private final double minValue;
@@ -31,7 +31,7 @@ public final class SettingEntry<T> {
             String key,
             String name,
             String comment,
-            AshfallCategory category,
+            TerraCategory category,
             ValueType valueType,
             T defaultValue,
             double minValue,
@@ -64,7 +64,7 @@ public final class SettingEntry<T> {
         return comment;
     }
 
-    public AshfallCategory getCategory() {
+    public TerraCategory getCategory() {
         return category;
     }
 

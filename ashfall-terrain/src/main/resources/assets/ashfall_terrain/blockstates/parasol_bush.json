@@ -1,0 +1,19 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "east": "false",
+        "south": "false",
+        "half": "lower"
+      },
+      "apply": [
+        {
+          "model": "ashfall_terrain:block/parasol_bush_0"
+        },
+        {
+          "model": "ashfall_terrain:block/parasol_bush_1"
+        }
+      ]
+    }
+  ]
+}

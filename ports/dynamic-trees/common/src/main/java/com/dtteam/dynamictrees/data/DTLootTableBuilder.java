@@ -101,7 +101,7 @@ public class DTLootTableBuilder {
                 LootPool.lootPool().setRolls(ContextIntProviders.exactly(1))
                         .add(LootItem.lootTableItem(primitiveWartBlock))
                         .when(ExplosionCondition.survivesExplosion())
-        );
+        ).setParamSet(DTLootParameterSets.LEAVES_BLOCK);
     }
 
     public static LootTable.Builder createLeavesDrops(float[] seedChances, ContextKeySet parameterSet, HolderLookup.Provider registries) {
@@ -148,7 +148,7 @@ public class DTLootTableBuilder {
                         .when(BonusLevelTableCondition.bonusLevelFlatChance(
                                 ItemUtils.getEnchantment(Enchantments.FORTUNE, registries), 0.1F, 0.1333333F, 0.1666666F, 0.2F
                         ))
-        );
+        ).setParamSet(DTLootParameterSets.LEAVES);
     }
 
     public static LootTable.Builder createVoluntaryDrops(Item seedItem, HolderLookup.Provider registries) {

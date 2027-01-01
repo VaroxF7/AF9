@@ -18,12 +18,13 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -93,7 +94,8 @@ class RemoveOptionalFeaturesBiomeModifierTest {
                 .hasPrecipitation(true)
                 .temperature(0.5f)
                 .downfall(0.5f)
-                .specialEffects(new BiomeSpecialEffects.Builder().waterColor(0).build())
+                .specialEffects(new BiomeSpecialEffects.Builder()
+                        .waterColor(0).build())
                 .mobSpawnSettings(MobSpawnSettings.EMPTY)
                 .generationSettings(new BiomeGenerationSettings.PlainBuilder()
                         .addFeature(Decoration.TOP_LAYER_MODIFICATION, targetHolder)

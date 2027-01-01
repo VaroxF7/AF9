@@ -8,18 +8,18 @@ version = mod_version
 group = mod_group_id
 
 base {
-    archivesName = 'ashfall-terrain'
+    archivesName = archives_base_name
 }
 
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
     }
-    withSourcesJar()
 }
 
 neoForge {
     version = project.neo_version
+    accessTransformers.from('src/main/resources/META-INF/accesstransformer.cfg')
 
     runs {
         client {
@@ -34,8 +34,7 @@ neoForge {
         }
 
         configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
+            logLevel = org.slf4j.event.Level.INFO
         }
     }
 
@@ -52,11 +51,38 @@ neoForge {
 }
 
 repositories {
+    // the ported Dynamic Trees (ports/dynamic-trees): run its publishToMavenLocal once before this build
+    exclusiveContent {
+        forRepository { mavenLocal() }
+        filter { includeGroupAndSubgroups 'com.dtteam'; includeGroup 'therealeststu.dtbop' }
+    }
+    // Biomes O' Plenty and its two libraries, only to run the game and the tests here (nothing of them is built in)
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
     mavenCentral()
     maven { url = 'https://maven.neoforged.net/releases' }
 }
 
 dependencies {
+    // Dynamic Trees (MIT): optional in game. The corals (com.ashfall.terrain.compat.dt) are trees of it and TerraTreeSpacing places its trees; both only load when it is installed.
+    compileOnly "com.dtteam.dynamictrees:dynamictrees-neoforge-${minecraft_version}:${dynamictrees_version}"
+    testCompileOnly "com.dtteam.dynamictrees:dynamictrees-neoforge-${minecraft_version}:${dynamictrees_version}"
+    // the biomes the mod asks for; the game does not start without them
+    ['biomes-o-plenty:Bofr8s8H', 'terrablender:VuGzhysb', 'glitchcore:ImBkxukA'].each { // 26.3.0.0.34, 26.3.0.0.11 and 26.3.0.0.7 for 26.4.1
+        runtimeOnly("maven.modrinth:$it") { transitive = false }
+    }
+    // runServer / runClient -Pwith_dynamic_trees: the ported Dynamic Trees, Dynamic Trees Plus and the Biomes O' Plenty add-on (published to mavenLocal from ports/), as the pack has them
+    if (project.hasProperty('with_dynamic_trees')) {
+        runtimeOnly("com.dtteam.dynamictrees:dynamictrees-neoforge-${minecraft_version}:${dynamictrees_version}") { transitive = false }
+        runtimeOnly("com.dtteam.dynamictreesplus:dynamictreesplus-neoforge-${minecraft_version}:1.4.0") { transitive = false }
+        runtimeOnly('therealeststu.dtbop:dynamic-trees-bop:3.5.0') { transitive = false }
+    }
+    // OpenCL binding for the GPU kernels (com.ashfall.terrain.gpu). Pure Java, it dlopens the platform driver through the LWJGL core that Minecraft already loads,
+    // so it is compile-only here and the GPU parity test brings its own copy. Minecraft ships its own build of the same LWJGL version.
+    compileOnly("org.lwjgl:lwjgl-opencl:${lwjgl_version}") { transitive = false } // the game has its own build of the LWJGL core
+    testImplementation("org.lwjgl:lwjgl-opencl:${lwjgl_version}") { transitive = false }
     testImplementation platform('org.junit:junit-bom:5.14.5')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -64,11 +90,11 @@ dependencies {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
-    maxHeapSize = '2G'
-    testLogging {
-        showStandardStreams = true
-        events 'passed', 'failed', 'skipped'
-    }
+    systemProperty 'terra.test.resources', file('src/main/resources').absolutePath
+    systemProperty 'terra.gpu.required', System.getProperty('terra.gpu.required', 'false')
+    systemProperty 'terra.gpu.bench', System.getProperty('terra.gpu.bench', 'false')
+    maxHeapSize = '3G'
+    testLogging { showStandardStreams = true; events 'passed', 'failed', 'skipped'; exceptionFormat = 'full' }
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -93,6 +119,7 @@ tasks.named('processResources', ProcessResources).configure {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xmaxerrs', '5000']
 }
 
 tasks.named('jar', Jar).configure {

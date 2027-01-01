@@ -1,5 +1,6 @@
 package com.dtteam.dynamictreesplus.block.mushroom;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.registry.RegistryEntry;
 import com.dtteam.dynamictrees.api.registry.RegistryHandler;
@@ -15,6 +16,7 @@ import com.dtteam.dynamictrees.tree.species.Species;
 import com.dtteam.dynamictrees.treepack.Resettable;
 import com.dtteam.dynamictrees.utility.IdentifierUtils;
 import com.dtteam.dynamictrees.utility.Optionals;
+import com.dtteam.dynamictreesplus.DynamicTreesPlus;
 import com.dtteam.dynamictreesplus.data.DTPLootTableHandler;
 import com.dtteam.dynamictreesplus.systems.mushroomlogic.MushroomCapDisc;
 import com.dtteam.dynamictreesplus.tree.HugeMushroomSpecies;
@@ -25,7 +27,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.ReloadableServerRegistries;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -36,7 +40,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
@@ -208,7 +212,7 @@ public class CapProperties extends RegistryEntry<CapProperties> implements Reset
     public BlockBehaviour.Properties getDefaultBlockProperties() {
         return BlockBehaviour.Properties.of()
                 .mapColor(MapColor.WOOD)
-                .sound(SoundType.WOOD)
+                .sound(BlockSoundSets.WOOD)
                 .strength(0.2F);
     }
 
@@ -299,8 +303,8 @@ public class CapProperties extends RegistryEntry<CapProperties> implements Reset
 
 
     public void generateDynamicCapBlocks(final BlockBehaviour.Properties properties) {
-        RegistryHandler.addBlock(this.blockRegistryName, () -> this.createDynamicCap(properties));
-        RegistryHandler.addBlock(this.centerBlockRegistryName, () -> this.createDynamicCapCenter(properties));
+        RegistryHandler.addBlock(this.blockRegistryName, () -> this.createDynamicCap(properties.setId(ResourceKey.create(Registries.BLOCK, this.blockRegistryName))));
+        RegistryHandler.addBlock(this.centerBlockRegistryName, () -> this.createDynamicCapCenter(properties.setId(ResourceKey.create(Registries.BLOCK, this.centerBlockRegistryName))));
     }
 
     public CapProperties setDynamicCapState(BlockState state, boolean center) {
@@ -326,7 +330,7 @@ public class CapProperties extends RegistryEntry<CapProperties> implements Reset
     }
 
     public BlockState getDynamicCapState(int distance) {
-        return Optional.ofNullable(dynamicMushroomBlockDistanceStates[Mth.clamp(distance, 0, MushroomCapDisc.MAX_RADIUS)])
+        return Optional.ofNullable(dynamicMushroomBlockDistanceStates[MathUtils.clamp(distance, 0, MushroomCapDisc.MAX_RADIUS)])
                 .orElse(Blocks.AIR.defaultBlockState());
     }
 
@@ -430,6 +434,14 @@ public class CapProperties extends RegistryEntry<CapProperties> implements Reset
     ///////////////////////////////////////////
     // DATA GENERATION
     ///////////////////////////////////////////
+
+    public static final Identifier CAP_GENERATOR = DynamicTreesPlus.location("cap");
+    public static final Identifier CAP_CENTER_GENERATOR = DynamicTreesPlus.location("cap_center");
+
+    @Override
+    public List<Identifier> getBlockModelGenerators() {
+        return List.of(CAP_GENERATOR, CAP_CENTER_GENERATOR);
+    }
 
     public String getCapCenterAgeZeroModelName() {
         return "block/mushroom/" + centerBlockRegistryName.getPath() + "_age0";

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "ashfall_terrain:block/sulfur_cave/cinnabar_bricks",
+    "top": "ashfall_terrain:block/sulfur_cave/cinnabar_bricks",
+    "side": "ashfall_terrain:block/sulfur_cave/cinnabar_bricks"
+  }
+}

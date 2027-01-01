@@ -1,5 +1,6 @@
 package com.dtteam.dynamictreesplus.systems.mushroomlogic;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.systems.poissondisc.PoissonDisc;
 import com.dtteam.dynamictrees.systems.poissondisc.SimpleBitmap;
 import com.dtteam.dynamictrees.systems.poissondisc.Vec2i;
@@ -70,7 +71,7 @@ public class MushroomCapDisc extends PoissonDisc {
     }
 
     public PoissonDisc setRadius(int radius) {
-        this.radius = net.minecraft.util.Mth.clamp(radius, MIN_RADIUS, 8);
+        this.radius = MathUtils.clamp(radius, MIN_RADIUS, 8);
         return this;
     }
 

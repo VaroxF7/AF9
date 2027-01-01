@@ -1,0 +1,13 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#ashfall_terrain:boosted_spawns/goat_bop",
+  "spawners": {
+    "type": "minecraft:goat",
+    "count": {
+      "type": "minecraft:uniform",
+      "min_inclusive": 4,
+      "max_inclusive": 6
+    },
+    "weight": 5
+  }
+}

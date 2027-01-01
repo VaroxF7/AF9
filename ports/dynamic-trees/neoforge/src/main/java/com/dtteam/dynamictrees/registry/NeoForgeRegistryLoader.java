@@ -1,6 +1,7 @@
 package com.dtteam.dynamictrees.registry;
 
 import com.dtteam.dynamictrees.DynamicTrees;
+import com.dtteam.dynamictrees.loot.DTLootParameterSets;
 import com.dtteam.dynamictrees.api.registry.RegistryHandler;
 import com.dtteam.dynamictrees.worldgen.biomemodifier.AddDynamicTreesBiomeModifier;
 import com.dtteam.dynamictrees.worldgen.biomemodifier.RunFeatureCancellersBiomeModifier;
@@ -34,10 +35,12 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
+import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.world.BiomeModifier;
+import net.neoforged.neoforge.event.RegisterLootContextParamsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import net.neoforged.neoforge.registries.holdersets.HolderSetType;
@@ -61,6 +64,7 @@ public class NeoForgeRegistryLoader extends RegistryLoader {
     public static final DeferredRegister<MapCodec<? extends LootItemCondition>> LOOT_CONDITION_TYPES = DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, DynamicTrees.MOD_ID);
     public static final DeferredRegister<MapCodec<? extends LootPoolEntryContainer>> LOOT_POOL_ENTRY_TYPES = DeferredRegister.create(Registries.LOOT_POOL_ENTRY_TYPE, DynamicTrees.MOD_ID);
     public static final DeferredRegister<MapCodec<? extends LootItemFunction>> LOOT_FUNCTION_TYPES = DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, DynamicTrees.MOD_ID);
+    public static final DeferredRegister<ContextKeySet> LOOT_PARAMETER_SETS = DeferredRegister.create(Registries.CONTEXT_KEY_SET, DynamicTrees.MOD_ID);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZER = DeferredRegister.create(Registries.RECIPE_SERIALIZER, DynamicTrees.MOD_ID);
     public static final DeferredRegister<EntityDataSerializer<?>> ENTITY_DATA_SERIALIZER = DeferredRegister.create(NeoForgeRegistries.ENTITY_DATA_SERIALIZERS, DynamicTrees.MOD_ID);
 
@@ -79,6 +83,13 @@ public class NeoForgeRegistryLoader extends RegistryLoader {
         LOOT_POOL_ENTRY_TYPES.register(modBus);
         LOOT_CONDITION_TYPES.register(modBus);
         LOOT_FUNCTION_TYPES.register(modBus);
+        // the "type" of our loot tables: a table that uses a parameter its type does not have stops the world from loading
+        DTLootParameterSets.getRegisteredSets().forEach((id, set) -> LOOT_PARAMETER_SETS.register(id.getPath(), () -> set));
+        LOOT_PARAMETER_SETS.register(modBus);
+        modBus.addListener((RegisterLootContextParamsEvent event) -> DTLootParameterSets.getRegisteredSets().values().stream()
+                .flatMap(set -> set.allowed().stream()).distinct()
+                .filter(key -> key.name().getNamespace().equals(DynamicTrees.MOD_ID))
+                .forEach(event::register));
         RECIPE_SERIALIZER.register(modBus);
 
         //NeoForge

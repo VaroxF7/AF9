@@ -23,6 +23,20 @@ public class OpenSimplexNoise implements NoiseGenerator {
     private int[] perm2D;
     private int[] perm3D;
 
+    private volatile Object memo;
+
+    /** Something kept for as long as this noise is, made on first use: values worked out from it. There is one of these at most. */
+    public <T> T memo(Class<T> type, java.util.function.Supplier<T> maker) {
+        Object known = this.memo;
+        if (known == null) {
+            synchronized (this) {
+                known = this.memo;
+                if (known == null) this.memo = known = maker.get();
+            }
+        }
+        return type.cast(known);
+    }
+
     public OpenSimplexNoise() {
         this(DEFAULT_SEED);
     }
@@ -46,6 +60,21 @@ public class OpenSimplexNoise implements NoiseGenerator {
             perm3D[i] = ((perm[i] % 24) * 3);
             source[r] = source[i];
         }
+    }
+
+    /** Copy of the permutation table the 2D noise indexes (for the GPU kernel, which must read the very same table). */
+    public int[] gpuPerm() {
+        return perm.clone();
+    }
+
+    /** Copy of the gradient index table the 2D noise indexes. */
+    public int[] gpuPerm2D() {
+        return perm2D.clone();
+    }
+
+    /** Copy of the 2D gradient table (dodecagon, two doubles per entry). */
+    public static double[] gpuGradients2D() {
+        return gradients2D.clone();
     }
 
     // Alias for 1D

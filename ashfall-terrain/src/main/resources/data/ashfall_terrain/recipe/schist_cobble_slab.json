@@ -7,7 +7,7 @@
     "#": "ashfall_terrain:schist_cobble"
   },
   "result": {
-    "id": "ashfall_terrain:schist_cobble_slab",
-    "count": 6
+    "count": 6,
+    "id": "ashfall_terrain:schist_cobble_slab"
   }
 }

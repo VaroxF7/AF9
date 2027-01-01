@@ -8,7 +8,7 @@
     "#": "ashfall_terrain:andesite_bricks"
   },
   "result": {
-    "id": "ashfall_terrain:andesite_bricks_wall",
-    "count": 6
+    "count": 6,
+    "id": "ashfall_terrain:andesite_bricks_wall"
   }
 }

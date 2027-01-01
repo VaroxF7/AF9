@@ -1,0 +1,45 @@
+{
+  "type": "ashfall_terrain:add_optional_spawns",
+  "biomes": [
+    "minecraft:ocean",
+    "minecraft:deep_ocean"
+  ],
+  "spawns": [
+    {
+      "type": "ashfall_terrain:sardine",
+      "weight": 20,
+      "min": 10,
+      "max": 16
+    },
+    {
+      "type": "ashfall_terrain:humpback_whale",
+      "weight": 3,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "type": "ashfall_terrain:blue_shark",
+      "weight": 6,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "ashfall_terrain:ocean_sunfish",
+      "weight": 5,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "ashfall_terrain:moon_jellyfish",
+      "weight": 9,
+      "min": 2,
+      "max": 5
+    },
+    {
+      "type": "ashfall_terrain:spider_crab",
+      "weight": 4,
+      "min": 1,
+      "max": 2
+    }
+  ]
+}

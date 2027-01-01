@@ -1,5 +1,4 @@
 {
-  "replace": false,
   "values": [
     {
       "id": "biomesoplenty:lush_desert",
@@ -15,6 +14,10 @@
     },
     {
       "id": "biomesoplenty:wasteland",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:highland_savanna",
       "required": false
     }
   ]

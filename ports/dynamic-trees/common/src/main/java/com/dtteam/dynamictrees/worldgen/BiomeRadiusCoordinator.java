@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.worldgen;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.worldgen.RadiusCoordinator;
 import com.dtteam.dynamictrees.deserialization.math.MathContext;
 import net.minecraft.core.Holder;
@@ -36,7 +37,7 @@ public class BiomeRadiusCoordinator implements RadiusCoordinator {
     }
     
     private double calcDensity(int x, int z) {
-        final Holder<Biome> biome = this.level.getUncachedBiome((x + 8) >> 2, level.getMaxY() >> 2, (z + 8) >> 2); // Placement is offset by +8,+8
+        final Holder<Biome> biome = this.level.getUncachedBiome(x + 8, level.getMaxY(), z + 8); // Placement is offset by +8,+8
         final Vec3i pos = new Vec3i(x, 0, z);
         final RandomSource randomSource = this.level.getRandom();
         final MathContext mathContext = new MathContext(pos, randomSource);
@@ -55,7 +56,7 @@ public class BiomeRadiusCoordinator implements RadiusCoordinator {
         int shakelow = (kindaRandom & 0x3) % 3; // Produces 0,0,1 or 2
         int shakehigh = (kindaRandom & 0xc) % 3; // Produces 0,0,1 or 2
         
-        return Math.clamp((int) size, 2 + shakelow, 8 - shakehigh); // Clamp to tree volume radius range
+        return MathUtils.clamp((int) size, 2 + shakelow, 8 - shakehigh); // Clamp to tree volume radius range
     }
     
     @Override
@@ -63,7 +64,7 @@ public class BiomeRadiusCoordinator implements RadiusCoordinator {
         this.pass = pass;
 
         if (pass == 0) {
-            final Holder<Biome> biome = this.level.getUncachedBiome(((chunkX << 4) + 8) >> 2, level.getMaxY() >> 2, ((chunkZ << 4) + 8) >> 2); // Aim at center of chunk
+            final Holder<Biome> biome = this.level.getUncachedBiome((chunkX << 4) + 8, level.getMaxY(), (chunkZ << 4) + 8); // Aim at center of chunk
             this.chunkMultipass = BiomeDatabases.getDimensionalOrDefault(this.dimensionName).getMultipass(biome);
         }
 
