@@ -61,7 +61,7 @@ class TerraTerrainRiverTest {
                         if (river.bank() < -1.0f) {
                             channel++;
                             assertTrue(col.get(seaLevel).is(net.minecraft.world.level.block.Blocks.WATER), "No water in the channel " + where);
-                            for (int y = seaLevel + 1; y <= seaLevel + 5; y++) assertTrue(col.get(y).isAir(), "Rock over the channel at y=" + y + " " + where);
+                            for (int y = seaLevel + 1; y <= seaLevel + TerraColumns.CAVE_HEADROOM; y++) assertTrue(col.get(y).isAir(), "Rock over the channel at y=" + y + " " + where);
                             boolean floor = false;
                             for (int y = seaLevel - 1; y >= seaLevel - 14; y--) floor |= col.get(y).is(net.minecraft.world.level.block.Blocks.STONE);
                             assertTrue(floor, "No bed under the channel " + where);

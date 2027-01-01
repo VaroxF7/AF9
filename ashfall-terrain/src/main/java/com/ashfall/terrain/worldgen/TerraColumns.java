@@ -349,12 +349,16 @@ public final class TerraColumns {
     }
 
     /** How far the widest cave of a mountain river reaches from the bank of its channel, in blocks. */
-    static final float MOUNTAIN_RIVER_REACH = 34.0f;
+    static final float MOUNTAIN_RIVER_REACH = 9.0f;
+
+    /** Free air over the water of a mountain river at least, from bank to bank: enough for a boat. */
+    static final int CAVE_HEADROOM = 4;
 
     /**
      * Rivers that run into a mountain go on through it in a cave of their own, the whole way to the other side: the bed of the river is the same as outside, rock
-     * ledges rise from the water to the walls, the roof is an arch and widens into halls with natural pillars under thick rock. Only ever takes rock away (and closes
-     * hollows right under the bed). Where the roof would be too thin the river lies open in a gorge.
+     * ledges rise from the water to the walls, the roof is an arch and widens a little under thick rock, with a natural pillar here and there. Only ever takes rock away (and closes
+     * hollows right under the bed). Where the roof would be too thin the river lies open in a gorge. The cave is a tunnel, not a cavern (Janne): the river comes in
+     * narrow ({@code TerraRivers.caveWidth}), the ledges are a few blocks wide and the roof is 6 to 12 blocks over the water.
      */
     public static void carveMountainRiver(Column col, NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int surfaceY, int seaLevel) {
         if (surfaceY < seaLevel) return;
@@ -364,17 +368,18 @@ public final class TerraColumns {
         float chamber = TerraTerrain.caveChamber(noise, wx, wz);
         float hall = TerraTerrain.smooth(4.0f, 18.0f, surfaceY - (seaLevel + 16));
         // the cave opens out of the channel's own width at the mouth
-        float ledge = TerraTerrain.smooth(0.03f, 0.6f, river.tunnel()) * (Math.max(2.5f, half * 0.35f) + hall * (4.0f + chamber * 17.0f));
+        float ledge = TerraTerrain.smooth(0.03f, 0.6f, river.tunnel()) * Math.min(MOUNTAIN_RIVER_REACH, Math.max(1.5f, half * 0.3f) + hall * (0.5f + chamber * 3.0f));
         float wide = half + ledge;
         float d = Math.max(0.0f, half + river.bank()) / wide;
         if (d >= 1.0f) return;
 
         float s = (float) Math.sqrt(1.0f - d * d);
-        float vaultH = 11.0f + Math.min(7.0f, half * 0.6f) + hall * (3.0f + chamber * 9.0f);
-        float ceilRough = noise.noise2(wx / 22.0f + 131.0f, wz / 22.0f - 73.0f) * 2.4f
-                + noise.noise2(wx / 8.5f - 17.0f, wz / 8.5f + 41.0f) * 1.1f;
+        float vaultH = 6.0f + Math.min(2.0f, half * 0.3f) + hall * (0.5f + chamber * 2.5f);
+        float ceilRough = noise.noise2(wx / 22.0f + 131.0f, wz / 22.0f - 73.0f) * 1.2f
+                + noise.noise2(wx / 8.5f - 17.0f, wz / 8.5f + 41.0f) * 0.7f;
         int archTop = seaLevel + Math.max(1, Math.round((float) Math.pow(s, 0.85) * vaultH + ceilRough * s));
         boolean channel = river.bank() < 0.0f;
+        if (channel) archTop = Math.max(archTop, seaLevel + CAVE_HEADROOM);
         // the highest rock that stays: the river bed, or the ledge beside it
         int ground;
         if (channel) {
@@ -399,7 +404,7 @@ public final class TerraColumns {
         }
         int top = hasRoof ? archTop : surfaceY;
         for (int y = ground + 1; y <= top; y++) {
-            if (hasRoof && isTunnelPillar(noise, continents, wx, y, wz, ground, archTop, seaLevel)) continue;
+            if (hasRoof && !channel && isTunnelPillar(noise, continents, wx, y, wz, ground, archTop, seaLevel)) continue;
             col.set(y, y <= seaLevel ? WATER : AIR);
         }
         // an open river mouth cut through a Rocky Ridges ramp: the slab lip on the old ground would float, so it goes too
@@ -433,7 +438,7 @@ public final class TerraColumns {
                 if (ddx * ddx + ddz * ddz > 49.0f) continue;
 
                 if (TerraRivers.at(noise, continents, Math.round(px), Math.round(pz)).bank() < 3.5f) continue;
-                float baseR = 1.35f + Math.max(0.0f, chance) * 1.15f;
+                float baseR = 0.9f + Math.max(0.0f, chance) * 0.6f;
                 float swayAmp = 1.1f * (1.0f - 0.5f * topT);
                 float sx = px + noise.noise2(y * 0.13f + px * 0.05f, pz * 0.05f) * swayAmp;
                 float sz = pz + noise.noise2(px * 0.05f, y * 0.13f + pz * 0.05f + 41.0f) * swayAmp;

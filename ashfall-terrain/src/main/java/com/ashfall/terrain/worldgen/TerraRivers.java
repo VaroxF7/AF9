@@ -343,6 +343,12 @@ public final class TerraRivers {
         return Math.min(14.0f, 3.0f + 1.9f * (float) Math.sqrt(flow));
     }
 
+    /** Half the width of a river where it runs into a mountain: it narrows before the rock closes over it, to 4 to 11 blocks from bank to bank, so its cave is a tunnel. */
+    private static float caveWidth(float half, float rock) {
+        float narrow = Math.min(half, Math.min(5.5f, 2.0f + 0.25f * half));
+        return TerraTerrain.lerp(half, narrow, TerraTerrain.smooth(0.10f, 0.24f, rock));
+    }
+
     // ------------------------------------------------------------------------------------------------------------ courses
 
     /** The river that leaves the node of a cell, {@link #DRY} when there is none. */
@@ -429,8 +435,8 @@ public final class TerraRivers {
             // a spring: first only a hollow in the ground that deepens until it reaches the water
             if (head) w = TerraTerrain.lerp(-110.0f, w, (float) Math.sqrt(TerraTerrain.smooth(0.0f, 200.0f, (float) run)));
             if (ends) w += 14.0f * TerraTerrain.smooth(0.82f, 1.0f, t); // no way out: a lake
-            half[k] = w;
             float rock = mountain(bx, bz, coast);
+            half[k] = caveWidth(w, rock);
             tunnel[k] = TerraTerrain.smooth(0.18f, 0.32f, rock);
         }
         if (used < 2) return DRY;
