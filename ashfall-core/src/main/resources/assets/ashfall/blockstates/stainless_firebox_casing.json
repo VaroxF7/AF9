@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ashfall:block/stainless_firebox_casing"
+    },
+    "active=true": {
+      "model": "ashfall:block/stainless_firebox_casing_active"
+    }
+  }
+}

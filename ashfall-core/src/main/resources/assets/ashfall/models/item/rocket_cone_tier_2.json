@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ashfall:item/rocket_cone_tier_2"
+  }
+}

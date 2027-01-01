@@ -1,0 +1,7 @@
+{
+  "parent": "gtceu:block/overlay/2_layer/front_emissive",
+  "textures": {
+    "overlay": "ashfall:block/overlay/machine/overlay_cwu_server",
+    "overlay_emissive": "ashfall:block/overlay/machine/overlay_cwu_server_idle_emissive"
+  }
+}

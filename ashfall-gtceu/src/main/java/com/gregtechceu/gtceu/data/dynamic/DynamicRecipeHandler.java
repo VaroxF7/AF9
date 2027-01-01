@@ -5,6 +5,7 @@ import com.gregtechceu.gtceu.data.recipe.misc.PotionRecipes;
 import com.gregtechceu.gtceu.GTCEu;
 import com.gregtechceu.gtceu.api.data.chemical.material.ItemMaterialData;
 import com.gregtechceu.gtceu.api.machine.trait.customlogic.SteamBoilerLogic;
+import com.gregtechceu.gtceu.api.addon.AddonFinder;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.api.recipe.lookup.MapIngredientPool;
@@ -95,6 +96,7 @@ public final class DynamicRecipeHandler {
         PotionRecipes.init(List.copyOf(recipes.values()), output);
         RecyclingRecipes.init(output);
         ItemMaterialData.resolveItemMaterialInfos(output);
+        AddonFinder.getAddonList().forEach(addon -> addon.editRecipes(recipes, registries));
 
         RecipeManagerAccessor accessor = (RecipeManagerAccessor) recipeManager;
         accessor.gtceu$setRecipes(RecipeMap.createClient(List.copyOf(recipes.values())));

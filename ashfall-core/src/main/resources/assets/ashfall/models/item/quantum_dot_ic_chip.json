@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ashfall:item/chips/quantum_dot_ic_chip"
+  }
+}

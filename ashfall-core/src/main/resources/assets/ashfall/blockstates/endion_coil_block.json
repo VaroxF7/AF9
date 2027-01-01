@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ashfall:block/endion_coil_block"
+    },
+    "active=true": {
+      "model": "ashfall:block/endion_coil_block_active"
+    }
+  }
+}

@@ -75,7 +75,7 @@ public class MultiblockMachineDefinition extends MachineDefinition {
                 .entrySet()) {
             structurePatterns.put(entry.getKey(), GTMemoizer.memoize(() -> entry.getValue().apply(this)));
         }
-        this.structurePatterns = Collections.unmodifiableMap(structurePatterns);
+        this.structurePatterns = structurePatterns;
         this.allowFlip = properties.allowFlip();
         this.renderXEIPreview = properties.renderMultiblockXEIPreview;
         this.renderWorldPreview = properties.renderMultiblockWorldPreview;
@@ -84,6 +84,18 @@ public class MultiblockMachineDefinition extends MachineDefinition {
         this.partSorter = properties.partSorter();
         this.partAppearanceProvider = properties.partAppearanceProvider();
         this.additionalDisplay = properties.additionalDisplay();
+    }
+
+    public Map<String, Supplier<StructurePattern>> getStructurePatterns() {
+        return Collections.unmodifiableMap(structurePatterns);
+    }
+
+    /**
+     * Ashfall: another structure for a machine an addon did not register itself. Before the first of these machines is
+     * loaded, and before the recipe viewers ask.
+     */
+    public void replaceStructurePattern(String name, Function<MultiblockMachineDefinition, StructurePattern> pattern) {
+        structurePatterns.put(name, GTMemoizer.memoize(() -> pattern.apply(this)));
     }
 
     @Accessors(fluent = true)

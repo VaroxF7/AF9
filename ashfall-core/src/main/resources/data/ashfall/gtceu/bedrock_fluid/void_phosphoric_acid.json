@@ -1,0 +1,14 @@
+{
+  "depleted_yield": 25,
+  "depletion_amount": 1,
+  "depletion_chance": 100,
+  "dimension_filter": [
+    "ashfall:asteroid_field"
+  ],
+  "fluid": "gtceu:phosphoric_acid",
+  "weight": 10,
+  "yield": {
+    "max": 250,
+    "min": 100
+  }
+}

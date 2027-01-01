@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "ashfall:item/blueprint_fluid"
+  }
+}

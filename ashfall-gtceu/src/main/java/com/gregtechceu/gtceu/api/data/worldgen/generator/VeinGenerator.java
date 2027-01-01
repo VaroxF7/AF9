@@ -99,8 +99,11 @@ public abstract class VeinGenerator {
         }
 
         public @Nullable Material mapToMaterial() {
-            return vein.map(state -> ChemicalHelper.getMaterialStack(state.getBlock()).isEmpty() ? null :
-                    ChemicalHelper.getMaterialStack(state.getBlock()).material(), Function.identity());
+            // not through the material stack: an ore block has no material amount, which counts as an empty stack
+            return vein.map(state -> {
+                var entry = ChemicalHelper.getMaterialEntry(state.getBlock());
+                return entry == null ? null : entry.material();
+            }, Function.identity());
         }
     }
 

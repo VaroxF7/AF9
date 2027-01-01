@@ -1,0 +1,58 @@
+{
+  "parent": "minecraft:block/block",
+  "dynamic_renders": [
+    {
+      "type": "ashfall:laser_engraver",
+      "back": 1.0,
+      "bottom": 1.0,
+      "top": 4.0
+    }
+  ],
+  "loader": "gtceu:machine",
+  "machine": "gtceu:hyper_intensity_laser_engraver",
+  "texture_overrides": {
+    "all": "ashfall:block/laser_containment_casing"
+  },
+  "variants": {
+    "recipe_logic_status=idle": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/laser_containment_casing",
+          "overlay_front": "gtceu:block/multiblock/hile/overlay_front",
+          "overlay_front_emissive": "gtceu:block/multiblock/hile/overlay_front_emissive"
+        }
+      }
+    },
+    "recipe_logic_status=suspend": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/laser_containment_casing",
+          "overlay_front": "gtceu:block/multiblock/hile/overlay_front_paused",
+          "overlay_front_emissive": "gtceu:block/multiblock/hile/overlay_front_paused_emissive"
+        }
+      }
+    },
+    "recipe_logic_status=waiting": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/laser_containment_casing",
+          "overlay_front": "gtceu:block/multiblock/hile/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/hile/overlay_front_active_emissive"
+        }
+      }
+    },
+    "recipe_logic_status=working": {
+      "model": {
+        "parent": "gtceu:block/machine/template/cube_all/sided",
+        "textures": {
+          "all": "ashfall:block/laser_containment_casing",
+          "overlay_front": "gtceu:block/multiblock/hile/overlay_front_active",
+          "overlay_front_emissive": "gtceu:block/multiblock/hile/overlay_front_active_emissive"
+        }
+      }
+    }
+  }
+}

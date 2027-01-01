@@ -1,0 +1,12 @@
+{
+  "dimension": "ashfall:helios",
+  "tier": 4,
+  "gravity": 10,
+  "oxygen": false,
+  "travel_fuel": 8000,
+  "orbit": {
+    "radius": 30,
+    "period": 120,
+    "size": 24
+  }
+}

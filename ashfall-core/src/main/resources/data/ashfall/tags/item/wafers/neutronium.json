@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "gtceu:neutronium_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:coated_neutronium_wafer",
+      "required": false
+    },
+    {
+      "id": "gtceu:highly_advanced_soc_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:tmd_logic_wafer",
+      "required": false
+    }
+  ]
+}

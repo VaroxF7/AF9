@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "ashfall:transmuted_neutronium_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:coated_transmuted_neutronium_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:tpu_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:memristor_wafer",
+      "required": false
+    }
+  ]
+}

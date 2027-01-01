@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.ashfall.core.mixin",
+  "plugin": "com.ashfall.core.mixin.AshfallMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "client.NetworkStatusScreenMixin",
+    "client.RenderSectionRegionMixin",
+    "client.SodiumLevelSliceMixin"
+  ],
+  "mixins": [
+    "ae2.ChannelModeMixin$Config",
+    "ae2.ChannelModeMixin$Pathing",
+    "ae2.ControllerPowerMixin",
+    "ae2.CraftingCpuClusterMixin",
+    "ae2.CraftingServiceMixin",
+    "ae2.EnergyServiceMixin",
+    "ae2.FalloutCopyMixin",
+    "ae2.FalloutMixin",
+    "ae2.MeteoriteStructureMixin",
+    "gtceu.FusionReactorMixin",
+    "gtceu.MultiblockPartControllersMixin",
+    "gtceu.ParallelHatchPartMixin",
+    "gtceu.PipeBlockMixin",
+    "gtceu.RotorHolderCosmeticMixin",
+    "world.SnowUnderTreesTickMixin",
+    "world.SugarCaneWaterloggedMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

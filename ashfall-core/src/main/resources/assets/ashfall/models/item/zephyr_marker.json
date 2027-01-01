@@ -1,0 +1,13 @@
+{
+  "parent": "minecraft:block/cube",
+  "gui_light": "front",
+  "textures": {
+    "down": "ashfall:block/dim_markers/zephyr/down",
+    "east": "ashfall:block/dim_markers/zephyr/east",
+    "north": "ashfall:block/dim_markers/zephyr/north",
+    "south": "ashfall:block/dim_markers/zephyr/south",
+    "up": "ashfall:block/dim_markers/zephyr/up",
+    "west": "ashfall:block/dim_markers/zephyr/west",
+    "particle": "#north"
+  }
+}

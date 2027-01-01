@@ -1,0 +1,12 @@
+{
+  "dimension": "ashfall:asteroid_field",
+  "tier": 2,
+  "gravity": 0.01,
+  "oxygen": false,
+  "travel_fuel": 2500,
+  "orbit": {
+    "radius": 100,
+    "period": 620,
+    "size": 10
+  }
+}

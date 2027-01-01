@@ -1,0 +1,430 @@
+package com.ashfall.core.distillation;
+
+import com.gregtechceu.gtceu.api.capability.recipe.EURecipeCapability;
+import com.gregtechceu.gtceu.api.capability.recipe.FluidRecipeCapability;
+import com.gregtechceu.gtceu.api.capability.recipe.IO;
+import com.gregtechceu.gtceu.api.capability.recipe.ItemRecipeCapability;
+import com.gregtechceu.gtceu.api.blockentity.BlockEntityCreationInfo;
+import com.gregtechceu.gtceu.api.machine.MetaMachine;
+import com.ashfall.core.machine.AshfallMultiblock;
+import com.gregtechceu.gtceu.api.machine.trait.recipe.RecipeHandlerList;
+import com.gregtechceu.gtceu.api.machine.trait.recipe.RecipeLogic;
+import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.content.Content;
+import com.gregtechceu.gtceu.api.recipe.content.ContentModifier;
+import com.gregtechceu.gtceu.api.recipe.modifier.ModifierFunction;
+import com.gregtechceu.gtceu.api.recipe.modifier.ParallelLogic;
+import com.gregtechceu.gtceu.api.recipe.modifier.RecipeModifier;
+import com.gregtechceu.gtceu.common.machine.multiblock.part.ParallelHatchPartMachine;
+import com.gregtechceu.gtceu.common.machine.trait.CleanroomProviderTrait;
+import com.gregtechceu.gtceu.utils.GTUtil;
+
+import com.ashfall.core.ui.ClickData;
+import com.ashfall.core.ui.ComponentPanelWidget;
+import com.gregtechceu.gtceu.api.sync_system.annotations.SyncToClient;
+import com.gregtechceu.gtceu.api.sync_system.annotations.SaveField;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * A Distillation Tower Module: one of the three towers of the {@link DistillationFacilityMachine}, a small multiblock of its own
+ * (a 3 x 3 column with a kanthal coil at its foot, a hollow shaft and a muffler hatch on top, the Distillation Tower's shape).
+ * <p>
+ * The module is where the recipe is set and where it runs from: its own mode tab (Distillation Tower, Distillation, Cryogenic
+ * Rectification) and its own recipe lock ({@link #stepRecipe}), at most one Parallel Hatch in its casings and its muffler hatch. What
+ * it runs on is the facility's: the facility's energy hatches (it overclocks to their voltage, perfectly), its fluid and item
+ * hatches for the inputs and the outputs, its rotor in the tower's row ({@link DistillationFacilityMachine#rotorOf}) for speed and
+ * energy, and its built-in cleanroom for the clean-room recipes. A module without a formed facility runs nothing.
+ * <p>
+ * With nothing locked a module takes whatever recipe the facility's inputs match (so three towers fed one fluid are three
+ * parallels of the same recipe); a locked module only ever runs that recipe, so the three towers can run three different ones.
+ * <p>
+ * Made in KubeJS ({@code ashfall-core/src/main/java/com/ashfall/core/startup/machines/DistillationFacility.java}, {@code gtceu:distillation_module}).
+ */
+public class DistillationModuleMachine extends AshfallMultiblock {
+
+    /** The pack allows 64 parallels at most on a machine: the three towers of a facility share them. */
+    public static final int TOWER_MAX_PARALLEL = 64 / 3;
+    /** With the rotors lubed (lubricant in the facility) each tower may run twice as many, never above 64 a run. */
+    public static final int LUBED_MAX_PARALLEL = Math.min(64, 2 * TOWER_MAX_PARALLEL);
+
+    /** The most parallels a tower may run, with or without lubricant. */
+    public static int parallelCap(boolean lubed) {
+        return lubed ? LUBED_MAX_PARALLEL : TOWER_MAX_PARALLEL;
+    }
+
+    /**
+     * The tower's parallel hatch, capped at {@link #TOWER_MAX_PARALLEL} so the facility's three towers together stay within
+     * the pack's 64 parallels. Replaces GT's Parallel Hatch modifier.
+     */
+    public static final RecipeModifier TOWER_PARALLEL = (machine, recipe) -> {
+        if (!(machine instanceof DistillationModuleMachine module)) {
+            return RecipeModifier.nullWrongType(DistillationModuleMachine.class, machine);
+        }
+        int hatch = 1;
+        for (var part : module.getParts()) {
+            if (part instanceof ParallelHatchPartMachine parallel) hatch = Math.max(hatch, parallel.getCurrentParallel());
+        }
+        // lubed rotors double the hatch's parallels (up to the tower's higher cap)
+        DistillationFacilityMachine facility = module.parent();
+        boolean lubed = facility != null && facility.isLubricated();
+        int limit = Math.min(lubed ? 2 * hatch : hatch, parallelCap(lubed));
+        if (limit <= 1) return ModifierFunction.IDENTITY;
+        int parallels = ParallelLogic.getParallelAmount(module, recipe, limit);
+        if (parallels == 0) return ModifierFunction.NULL;
+        if (parallels == 1) return ModifierFunction.IDENTITY;
+        return ModifierFunction.builder().modifyAllContents(ContentModifier.multiplier(parallels))
+                .eutMultiplier(parallels).parallels(parallels).build();
+    };
+
+    /**
+     * The facility's part in every run: only while the facility is formed and switched on, with a rotor spinning in the tower's
+     * row; the rotor makes the run faster and cheaper ({@link DistillationFacilityMachine.RotorState}).
+     */
+    public static final RecipeModifier FACILITY = (machine, recipe) -> {
+        if (!(machine instanceof DistillationModuleMachine module)) {
+            return RecipeModifier.nullWrongType(DistillationModuleMachine.class, machine);
+        }
+        return module.facilityModifier(recipe);
+    };
+
+    /** The facility's block position as a long, {@link Long#MIN_VALUE} for none. */
+    @SaveField
+    private long facility = Long.MIN_VALUE;
+    @SaveField
+    @SyncToClient
+    private boolean connected;
+    /** The id of the recipe this tower is locked to, empty for none. */
+    @SaveField
+    @SyncToClient
+    private String pinned = "";
+    /** Whether the facility's hatches are in this module's handler lists. */
+    private boolean linked;
+
+    public DistillationModuleMachine(BlockEntityCreationInfo holder) {
+        super(holder, new ModuleLogic());
+    }
+
+    //////////////////////////////////////
+    // ******** The facility ********//
+    //////////////////////////////////////
+
+    /** The facility this module stands in, null while it is not connected (or not formed). */
+    public DistillationFacilityMachine parent() {
+        if (!connected || facility == Long.MIN_VALUE || getLevel() == null) return null;
+        return MetaMachine.getMachine(getLevel(), BlockPos.of(facility)) instanceof DistillationFacilityMachine machine &&
+                machine.isFormed() ? machine : null;
+    }
+
+    /** The facility found this module in its structure; true if that is news. */
+    public boolean connect(long facilityPos) {
+        if (connected && facility == facilityPos) return false;
+        connected = true;
+        facility = facilityPos;
+        setChanged();
+        return true;
+    }
+
+    /** The facility broke or does not have this module in its structure any more. */
+    public void disconnect() {
+        if (!connected) return;
+        connected = false;
+        facility = Long.MIN_VALUE;
+        setChanged();
+        cleanroomReceiver.removeCleanroom();
+    }
+
+    /** Takes the facility's clean room. */
+    void setCleanroom(CleanroomProviderTrait cleanroom) {
+        cleanroomReceiver.setCleanroomProvider(cleanroom);
+    }
+
+    /** Collects the hatches again, after the facility's changed. */
+    void relink() {
+        if (isFormed()) collectRecipeHandlers();
+    }
+
+    public boolean isConnected() {
+        return connected;
+    }
+
+    /** Whether the facility's hatches are in this module's handler lists (the facility relinks the ones that are not). */
+    public boolean isLinked() {
+        return linked;
+    }
+
+    /**
+     * The module's hatches are the facility's: the energy hatches (so the module overclocks to their voltage), the fluid and
+     * item hatches of the inputs and of the outputs. What the module has of its own (the parallel hatch, the muffler) stays.
+     */
+    @Override
+    protected void collectRecipeHandlers() {
+        super.collectRecipeHandlers();
+        linked = false;
+        DistillationFacilityMachine parent = parent();
+        if (parent != null) {
+            // the tower's own energy hatch (in its casing) powers the tower alone; a tower without one runs on the spine's hatches,
+            // never on the other towers' hatches; what the tower has of its own is not added twice
+            Set<RecipeHandlerList> own = Collections.newSetFromMap(new IdentityHashMap<>());
+            boolean ownEnergy = false;
+            for (var lists : getCapabilitiesProxy().values()) {
+                for (var list : lists) {
+                    own.add(list);
+                    if (list.hasCapability(EURecipeCapability.CAP)) ownEnergy = true;
+                }
+            }
+            Set<RecipeHandlerList> otherTowers = parent.towerEnergyLists(this);
+            for (IO io : new IO[] { IO.IN, IO.OUT, IO.BOTH }) {
+                var lists = parent.getCapabilitiesProxy().get(io);
+                if (lists == null) continue;
+                for (var list : new ArrayList<>(lists)) {
+                    if (own.contains(list)) continue;
+                    if (list.hasCapability(EURecipeCapability.CAP) && (ownEnergy || otherTowers.contains(list))) continue;
+                    addHandlerList(list);
+                    // a change in the facility's hatch wakes this module's recipe search, as one of its own parts would
+                    traitSubscriptions.add(list.subscribe(recipeLogic::updateTickSubscription));
+                }
+            }
+            linked = true;
+        }
+        if (isFormed()) {
+            // the energy container is made once when the structure forms, before the facility's hatches are in: make it again
+            energyContainer = getEnergyContainer();
+            tier = GTUtil.getFloorTierByVoltage(getMaxVoltage());
+        }
+    }
+
+    @Override
+    protected void onStructureInvalid() {
+        super.onStructureInvalid();
+        linked = false;
+    }
+
+    //////////////////////////////////////
+    // ******** The recipe *********//
+    //////////////////////////////////////
+
+    /** The recipe this tower is locked to, empty for none. */
+    public String pinnedRecipe() {
+        return pinned;
+    }
+
+    /** The locked recipe's ID (its main output and its number, see {@link TowerRecipes}), null for none. */
+    public @Nullable Component lockedName() {
+        if (pinned.isEmpty()) return null;
+        GTRecipe recipe = lockedRecipe();
+        return recipe == null ? Component.literal(pinned) : TowerRecipes.idOf(recipe);
+    }
+
+    private @Nullable GTRecipe lockedRecipe() {
+        for (GTRecipe recipe : TowerRecipes.all(getRecipeTypes())) {
+            if (recipe.id.toString().equals(pinned)) return recipe;
+        }
+        return null;
+    }
+
+    /**
+     * The arrow buttons: sets the tower to the next (or previous) recipe of all the ones it can run, a mode after the other; from
+     * no lock the first (or the last). The mode follows the recipe.
+     */
+    public void stepRecipe(int step) {
+        if (isRemote()) return;
+        List<GTRecipe> all = TowerRecipes.all(getRecipeTypes());
+        if (all.isEmpty()) return;
+        int at = -1;
+        for (int n = 0; n < all.size(); n++) {
+            if (all.get(n).id.toString().equals(pinned)) {
+                at = n;
+                break;
+            }
+        }
+        int next = at < 0 ? (step > 0 ? 0 : all.size() - 1) : Math.floorMod(at + step, all.size());
+        pinTo(all.get(next));
+    }
+
+    /** Sets the tower to this recipe: its mode becomes the recipe's type and its recipe lock the recipe; false if it does not run that type. */
+    public boolean pinTo(GTRecipe recipe) {
+        if (recipe.id == null) return false;
+        int mode = Arrays.asList(getRecipeTypes()).indexOf(recipe.recipeType);
+        if (mode < 0) return false;
+        if (mode != getActiveRecipeType()) setActiveRecipeType(mode);
+        pinned = recipe.id.toString();
+        setChanged();
+        getRecipeLogic().resetRecipeLogic();
+        getRecipeLogic().updateTickSubscription();
+        return true;
+    }
+
+    public void unlockRecipe() {
+        if (pinned.isEmpty()) return;
+        pinned = "";
+        setChanged();
+        getRecipeLogic().updateTickSubscription();
+    }
+
+    private ModifierFunction facilityModifier(GTRecipe recipe) {
+        DistillationFacilityMachine parent = parent();
+        if (parent == null) return ModifierFunction.cancel(Component.translatable("ashfall.distillation.module.no_facility"));
+        if (!parent.isWorkingEnabled()) {
+            return ModifierFunction.cancel(Component.translatable("ashfall.distillation.module.facility_off"));
+        }
+        if (parent.needsMaintenance()) {
+            return ModifierFunction.cancel(Component.translatable("ashfall.distillation.module.maintenance"));
+        }
+        // Filtered Distillation: the fab chemistry's columns run only in a filtered facility (the plain distillation does not)
+        if (recipe.recipeType.id.getPath().startsWith("fab_") && !parent.isFiltered()) {
+            return ModifierFunction.cancel(Component.translatable("ashfall.distillation.module.not_filtered"));
+        }
+        DistillationFacilityMachine.RotorState rotor = parent.rotorOf(this);
+        if (!rotor.ok()) return ModifierFunction.cancel(rotor.problem());
+        return ModifierFunction.builder()
+                .durationMultiplier(1.0 / rotor.speed())
+                .eutMultiplier(rotor.energy())
+                .build()
+                .andThen(parent::maintain);
+    }
+
+    /** The rotor of the tower's row spins while the tower works (and wears, as in a turbine). */
+    @Override
+    public boolean onWorking() {
+        boolean result = super.onWorking();
+        DistillationFacilityMachine parent = parent();
+        if (parent != null) parent.spinRotor(this);
+        return result;
+    }
+
+    /** Runs the recipe the module is locked to, if it is locked to one; any recipe the hatches match otherwise. */
+    private static class ModuleLogic extends RecipeLogic {
+
+        @Override
+        public Iterator<GTRecipe> searchRecipe() {
+            String pin = getMachine() instanceof DistillationModuleMachine module ? module.pinnedRecipe() : "";
+            if (pin.isEmpty()) return super.searchRecipe();
+            return getRLMachine().getRecipeType().searchRecipe(getRLMachine(), recipe -> recipe.id != null &&
+                    recipe.id.toString().equals(pin));
+        }
+    }
+
+    //////////////////////////////////////
+    // *********** Screen ***********//
+    //////////////////////////////////////
+
+    @Override
+    public void addDisplayText(List<Component> textList) {
+        if (!isFormed()) return;
+        DistillationFacilityMachine parent = parent();
+        if (parent == null) {
+            textList.add(Component.translatable("ashfall.distillation.module.no_facility").withStyle(ChatFormatting.RED));
+            return;
+        }
+        DistillationFacilityMachine.RotorState rotor = parent.rotorOf(this);
+        if (rotor.ok()) {
+            addWrapped(textList, Component.translatable("ashfall.distillation.module.rotor", rotor.material(),
+                    percent(rotor.spin())), null);
+            addWrapped(textList, Component.translatable("ashfall.distillation.module.bonus", percent(rotor.speed() - 1),
+                    percent(1 - rotor.energy())), null);
+        } else {
+            addWrapped(textList, rotor.problem(), ChatFormatting.RED);
+        }
+        textList.add(selector());
+        if (!pinned.isEmpty()) {
+            addLockedRecipe(textList);
+            textList.add(ComponentPanelWidget.withButton(Component.translatable("ashfall.distillation.module.unlock"),
+                    "unlock"));
+        }
+    }
+
+    /** "[<]  Awaiting Recipe Lock  [>]": the arrows go through the tower's recipes, as the Space Mining Module's mission selector. */
+    private Component selector() {
+        Component label = pinned.isEmpty() ?
+                Component.translatable("ashfall.distillation.module.awaiting").withStyle(ChatFormatting.YELLOW) :
+                Component.translatable("ashfall.distillation.module.selected", selectedNumber(), selectableCount())
+                        .withStyle(ChatFormatting.GREEN);
+        return Component.empty()
+                .append(ComponentPanelWidget.withButton(Component.literal("[<]"), "prev"))
+                .append(Component.literal("  ")).append(label).append(Component.literal("  "))
+                .append(ComponentPanelWidget.withButton(Component.literal("[>]"), "next"));
+    }
+
+    private int selectableCount() {
+        return isRemote() ? 0 : TowerRecipes.all(getRecipeTypes()).size();
+    }
+
+    /** The place of the locked recipe among all the tower's recipes (1 for the first), 0 if it is none of them. */
+    private int selectedNumber() {
+        if (isRemote()) return 0;
+        List<GTRecipe> all = TowerRecipes.all(getRecipeTypes());
+        for (int n = 0; n < all.size(); n++) if (all.get(n).id.toString().equals(pinned)) return n + 1;
+        return 0;
+    }
+
+    private static void addWrapped(List<Component> textList, Component text, @Nullable ChatFormatting color) {
+        textList.add(color == null ? text : text.copy().withStyle(color));
+    }
+
+    /** The locked recipe's ID (what the recipe viewer's page shows too) and what it makes. */
+    private void addLockedRecipe(List<Component> textList) {
+        GTRecipe recipe = lockedRecipe();
+        if (recipe == null) {
+            textList.add(Component.literal(pinned));
+            return;
+        }
+        textList.add(Component.translatable("ashfall.distillation.module.recipe_id", TowerRecipes.idOf(recipe))
+                .withStyle(ChatFormatting.GREEN));
+        textList.add(Component.translatable("ashfall.distillation.module.outputs"));
+        int shown = 0;
+        int more = 0;
+        for (Content content : recipe.getOutputContents(FluidRecipeCapability.CAP)) {
+            FluidStack stack = TowerRecipes.fluidOf(content);
+            if (stack.isEmpty()) continue;
+            if (shown++ >= MAX_SHOWN_OUTPUTS) more++;
+            else textList.add(output(String.format(Locale.ROOT, "%,d mB ", stack.getAmount()), stack.getHoverName(), content));
+        }
+        for (Content content : recipe.getOutputContents(ItemRecipeCapability.CAP)) {
+            ItemStack stack = TowerRecipes.itemOf(content);
+            if (stack.isEmpty()) continue;
+            if (shown++ >= MAX_SHOWN_OUTPUTS) more++;
+            else textList.add(output(stack.getCount() + "x ", stack.getHoverName(), content));
+        }
+        if (more > 0) textList.add(Component.translatable("ashfall.distillation.module.more", more));
+    }
+
+    /** The most output lines the screen shows (the rest is counted). */
+    private static final int MAX_SHOWN_OUTPUTS = 6;
+
+    private static Component output(String amount, Component name, Content content) {
+        MutableComponent line = Component.literal(" " + amount).append(name);
+        if (content.isChanced()) {
+            line.append(String.format(Locale.ROOT, " (%.0f%%)", 100.0 * content.chance() / content.maxChance()));
+        }
+        return line;
+    }
+
+    private static String percent(double fraction) {
+        return String.format(Locale.ROOT, "%.0f%%", fraction * 100);
+    }
+
+    @Override
+    public void handleDisplayClick(String componentData, ClickData clickData) {
+        if (clickData.isRemote) return;
+        if ("prev".equals(componentData)) stepRecipe(-1);
+        else if ("next".equals(componentData)) stepRecipe(1);
+        else if ("unlock".equals(componentData)) unlockRecipe();
+    }
+}

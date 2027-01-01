@@ -1,0 +1,28 @@
+{
+  "values": [
+    {
+      "id": "ashfall:trinium_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:coated_trinium_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:edram_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:mram_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:feram_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:photonic_ic_wafer",
+      "required": false
+    }
+  ]
+}

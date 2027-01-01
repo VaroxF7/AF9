@@ -1,0 +1,14 @@
+{
+  "depleted_yield": 25,
+  "depletion_amount": 1,
+  "depletion_chance": 100,
+  "dimension_filter": [
+    "ashfall:ceres"
+  ],
+  "fluid": "gtceu:methane",
+  "weight": 30,
+  "yield": {
+    "max": 500,
+    "min": 200
+  }
+}

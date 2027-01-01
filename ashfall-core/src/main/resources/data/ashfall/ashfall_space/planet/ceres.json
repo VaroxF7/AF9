@@ -1,0 +1,12 @@
+{
+  "dimension": "ashfall:ceres",
+  "tier": 2,
+  "gravity": 0.01,
+  "oxygen": false,
+  "travel_fuel": 3000,
+  "orbit": {
+    "radius": 118,
+    "period": 760,
+    "size": 10
+  }
+}

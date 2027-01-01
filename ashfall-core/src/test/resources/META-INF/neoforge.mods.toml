@@ -1,0 +1,14 @@
+license="All Rights Reserved"
+
+[[mods]]
+    modId="ashfall_check"
+    version="1"
+    displayName="Ashfall Core server check"
+    description="Only for gradlew runServerCheck"
+
+    [[dependencies.ashfall_check]]
+        modId="ashfall"
+        type="required"
+        versionRange="[0,)"
+        ordering="AFTER"
+        side="BOTH"

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ashfall:item/wafers/contaminated_transmuted_neutronium_wafer"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "values": [
+    "ashfall:asteroid_field",
+    "ashfall:ceres",
+    "ashfall:helios",
+    "ashfall:helios_orbit",
+    "ashfall:kronos",
+    "ashfall:kronos_orbit",
+    "ashfall:zephyr",
+    "ashfall:zephyr_orbit",
+    {
+      "id": "ashfall_space:moon",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "cluster_size": 24,
+  "density": 0.8,
+  "dimension_filter": [
+    "ashfall_space:moon"
+  ],
+  "discard_chance_on_air_exposure": 0.0,
+  "generator": {
+    "type": "gtceu:standard",
+    "targets": [
+      {
+        "state": "gtceu:lesolite_ore",
+        "target": {
+          "predicate_type": "minecraft:tag_match",
+          "tag": "ashfall:moon_rock"
+        }
+      }
+    ]
+  },
+  "height_range": {
+    "height": {
+      "type": "minecraft:uniform",
+      "max_inclusive": {
+        "absolute": 120
+      },
+      "min_inclusive": {
+        "absolute": 40
+      }
+    }
+  },
+  "indicators": [],
+  "layer": "ashfall:moon",
+  "weight": 30
+}

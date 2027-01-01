@@ -1,0 +1,136 @@
+{
+  "values": [
+    {
+      "id": "gtceu:ilc_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:ram_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:cpu_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:ulpic_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:lpic_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:simple_soc",
+      "required": false
+    },
+    {
+      "id": "gtceu:nand_memory_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:nor_memory_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:mpic_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:soc",
+      "required": false
+    },
+    {
+      "id": "gtceu:advanced_soc",
+      "required": false
+    },
+    {
+      "id": "gtceu:highly_advanced_soc",
+      "required": false
+    },
+    {
+      "id": "gtceu:nano_cpu_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:qbit_cpu_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:hpic_chip",
+      "required": false
+    },
+    {
+      "id": "gtceu:uhpic_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:rf_transceiver_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:apu_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:mcu_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:asic_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:edram_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:mram_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:feram_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:vpu_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:tpu_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:saw_filter_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:photonic_ic_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:spin_logic_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:tmd_logic_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:memristor_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:quantum_dot_ic_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:qram_chip",
+      "required": false
+    },
+    {
+      "id": "ashfall:qlos_chip",
+      "required": false
+    }
+  ]
+}

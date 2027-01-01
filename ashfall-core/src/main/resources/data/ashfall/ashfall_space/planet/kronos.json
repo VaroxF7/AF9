@@ -1,0 +1,12 @@
+{
+  "dimension": "ashfall:kronos",
+  "tier": 4,
+  "gravity": 1.1,
+  "oxygen": false,
+  "travel_fuel": 7000,
+  "orbit": {
+    "radius": 205,
+    "period": 1700,
+    "size": 32
+  }
+}

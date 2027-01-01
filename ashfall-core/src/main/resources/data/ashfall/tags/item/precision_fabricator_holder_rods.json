@@ -1,0 +1,52 @@
+{
+  "values": [
+    {
+      "id": "#c:rods/amethyst",
+      "required": false
+    },
+    {
+      "id": "#c:rods/opal",
+      "required": false
+    },
+    {
+      "id": "#c:rods/diamond",
+      "required": false
+    },
+    {
+      "id": "#c:rods/sapphire",
+      "required": false
+    },
+    {
+      "id": "#c:rods/green_sapphire",
+      "required": false
+    },
+    {
+      "id": "#c:rods/ruby",
+      "required": false
+    },
+    {
+      "id": "#c:rods/red_garnet",
+      "required": false
+    },
+    {
+      "id": "#c:rods/yellow_garnet",
+      "required": false
+    },
+    {
+      "id": "#c:rods/lapis",
+      "required": false
+    },
+    {
+      "id": "gtceu:steel_rod",
+      "required": false
+    },
+    {
+      "id": "gtceu:titanium_rod",
+      "required": false
+    },
+    {
+      "id": "gtceu:tungsten_steel_rod",
+      "required": false
+    }
+  ]
+}

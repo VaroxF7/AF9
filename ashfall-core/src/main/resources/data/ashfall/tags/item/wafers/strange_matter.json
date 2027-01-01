@@ -1,0 +1,24 @@
+{
+  "values": [
+    {
+      "id": "ashfall:strange_matter_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:coated_strange_matter_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:quantum_dot_ic_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:qram_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:qlos_wafer",
+      "required": false
+    }
+  ]
+}

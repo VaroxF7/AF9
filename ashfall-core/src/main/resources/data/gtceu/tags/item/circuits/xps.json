@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "ashfall:xps_processor",
+      "required": false
+    },
+    {
+      "id": "ashfall:xps_processor_mainframe",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:paper",
+    "#gtceu:circuits/lv",
+    "minecraft:blue_dye"
+  ],
+  "result": {
+    "id": "ashfall:blueprint_blank"
+  }
+}

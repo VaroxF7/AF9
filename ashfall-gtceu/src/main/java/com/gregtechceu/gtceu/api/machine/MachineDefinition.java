@@ -49,6 +49,7 @@ import lombok.experimental.Accessors;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.*;
 import java.util.function.*;
 
@@ -79,8 +80,10 @@ public class MachineDefinition implements ItemLike {
     private final int tier;
     @Getter
     private final IntSupplier defaultPaintingColor;
+    /** An addon may set this during common setup, usually to a list with the former modifier in it. */
     @Getter
-    private final RecipeModifier recipeModifier;
+    @Setter
+    private RecipeModifier recipeModifier;
     @Getter
     private final boolean alwaysTryModifyRecipe;
     @Getter
@@ -126,7 +129,7 @@ public class MachineDefinition implements ItemLike {
         this.rotationState = properties.rotationState();
         this.UI = properties.ui();
         this.themeId = properties.themeId();
-        this.unresolvedRecipeTypes = properties.recipeTypes();
+        this.unresolvedRecipeTypes = new ArrayList<>(properties.recipeTypes());
         this.blockHolder = properties.blockHolder();
         this.itemHolder = properties.itemHolder();
         this.tier = properties.tier();
@@ -177,6 +180,20 @@ public class MachineDefinition implements ItemLike {
         recipeTypes = unresolvedRecipeTypes.stream().map(DeferredHolder::get).toArray(GTRecipeType[]::new);
 
         return recipeTypes;
+    }
+
+    /**
+     * Gives the machine more modes. For addons, during common setup: before a machine is placed and before the recipe
+     * viewers ask.
+     */
+    @SafeVarargs
+    public final void addRecipeTypes(DeferredHolder<RecipeType<?>, GTRecipeType>... types) {
+        for (DeferredHolder<RecipeType<?>, GTRecipeType> type : types) {
+            if (unresolvedRecipeTypes.contains(type)) continue;
+            unresolvedRecipeTypes.add(type);
+            GTRecipeCategory.ICON_CACHE.putIfAbsent(type.unwrapKey().orElseThrow(), this::asStack);
+        }
+        recipeTypes = null;
     }
 
     public boolean isTiered() {

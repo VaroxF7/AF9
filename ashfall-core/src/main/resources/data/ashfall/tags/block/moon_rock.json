@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "ashfall_space:moon_rock",
+      "required": false
+    },
+    {
+      "id": "ashfall_space:deep_moon_rock",
+      "required": false
+    },
+    {
+      "id": "ashfall_space:moon_regolith",
+      "required": false
+    },
+    {
+      "id": "ashfall_space:mare_regolith",
+      "required": false
+    }
+  ]
+}

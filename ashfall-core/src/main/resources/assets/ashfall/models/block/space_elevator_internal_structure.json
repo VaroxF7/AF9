@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "ashfall:block/space_elevator_internal_structure_top",
+    "side": "ashfall:block/space_elevator_internal_structure"
+  }
+}

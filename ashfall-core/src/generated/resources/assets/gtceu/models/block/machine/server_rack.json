@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "dynamic_renders": [
+    {
+      "type": "ashfall:server_rack"
+    }
+  ],
+  "loader": "gtceu:machine",
+  "machine": "gtceu:server_rack",
+  "variants": {
+    "connect_e=false,connect_w=false,stack=lower": {
+      "model": "ashfall:block/server_rack_lower"
+    },
+    "connect_e=false,connect_w=false,stack=single": {
+      "model": "ashfall:block/server_rack"
+    },
+    "connect_e=false,connect_w=false,stack=upper": {
+      "model": "ashfall:block/server_rack_upper"
+    },
+    "connect_e=false,connect_w=true,stack=lower": {
+      "model": "ashfall:block/server_rack_lower_w"
+    },
+    "connect_e=false,connect_w=true,stack=single": {
+      "model": "ashfall:block/server_rack_w"
+    },
+    "connect_e=false,connect_w=true,stack=upper": {
+      "model": "ashfall:block/server_rack_upper_w"
+    },
+    "connect_e=true,connect_w=false,stack=lower": {
+      "model": "ashfall:block/server_rack_lower_e"
+    },
+    "connect_e=true,connect_w=false,stack=single": {
+      "model": "ashfall:block/server_rack_e"
+    },
+    "connect_e=true,connect_w=false,stack=upper": {
+      "model": "ashfall:block/server_rack_upper_e"
+    },
+    "connect_e=true,connect_w=true,stack=lower": {
+      "model": "ashfall:block/server_rack_lower_we"
+    },
+    "connect_e=true,connect_w=true,stack=single": {
+      "model": "ashfall:block/server_rack_we"
+    },
+    "connect_e=true,connect_w=true,stack=upper": {
+      "model": "ashfall:block/server_rack_upper_we"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ashfall:block/ae2_machine_casing"
+    },
+    "active=true": {
+      "model": "ashfall:block/ae2_machine_casing_active"
+    }
+  }
+}

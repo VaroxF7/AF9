@@ -20,9 +20,15 @@ public class OpticalComputationHatchMachine extends MultiblockPartMachine {
     protected NotifiableComputationContainer computationContainer;
 
     public OpticalComputationHatchMachine(BlockEntityCreationInfo info, boolean transmitter) {
+        this(info, transmitter, new NotifiableComputationContainer(IO.IN, transmitter));
+    }
+
+    /** Ashfall: a hatch whose computation comes from somewhere else than the optical net. */
+    protected OpticalComputationHatchMachine(BlockEntityCreationInfo info, boolean transmitter,
+                                             NotifiableComputationContainer container) {
         super(info);
         this.transmitter = transmitter;
-        this.computationContainer = attachTrait(new NotifiableComputationContainer(IO.IN, transmitter));
+        this.computationContainer = attachTrait(container);
     }
 
     @Override

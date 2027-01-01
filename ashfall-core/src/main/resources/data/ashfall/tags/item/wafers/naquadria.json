@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "ashfall:naquadria_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:coated_naquadria_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:vpu_wafer",
+      "required": false
+    },
+    {
+      "id": "ashfall:spin_logic_wafer",
+      "required": false
+    }
+  ]
+}

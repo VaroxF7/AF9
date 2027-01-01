@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "gtceu:block/machine/zpm_wireless_energy_transmitter",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "gtceu:block/machine/zpm_wireless_energy_transmitter",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "gtceu:block/machine/zpm_wireless_energy_transmitter"
+    },
+    "facing=south": {
+      "model": "gtceu:block/machine/zpm_wireless_energy_transmitter",
+      "y": 180
+    },
+    "facing=up": {
+      "model": "gtceu:block/machine/zpm_wireless_energy_transmitter",
+      "x": 270,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "gtceu:block/machine/zpm_wireless_energy_transmitter",
+      "y": 270
+    }
+  }
+}
