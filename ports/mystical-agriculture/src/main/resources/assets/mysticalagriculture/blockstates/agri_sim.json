@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "mysticalagriculture:block/machine/agri_sim",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "mysticalagriculture:block/machine/agri_sim"
+    },
+    "facing=south": {
+      "model": "mysticalagriculture:block/machine/agri_sim",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mysticalagriculture:block/machine/agri_sim",
+      "y": 270
+    }
+  }
+}

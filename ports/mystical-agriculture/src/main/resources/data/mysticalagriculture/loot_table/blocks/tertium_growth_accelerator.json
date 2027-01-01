@@ -2,7 +2,6 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "name": "mysticalagriculture:tertium_growth_accelerator",
       "rolls": 1,
       "entries": [
         {
@@ -10,11 +9,9 @@
           "name": "mysticalagriculture:tertium_growth_accelerator"
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ]
 }

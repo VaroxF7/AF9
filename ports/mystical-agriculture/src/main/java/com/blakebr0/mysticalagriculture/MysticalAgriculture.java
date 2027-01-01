@@ -13,6 +13,8 @@ import com.blakebr0.mysticalagriculture.client.handler.ClientRecipeHandler;
 import com.blakebr0.mysticalagriculture.client.handler.GuiOverlayHandler;
 import com.blakebr0.mysticalagriculture.client.handler.ItemModelPropertyHandler;
 import com.blakebr0.mysticalagriculture.client.handler.TintSourceHandler;
+import com.blakebr0.mysticalagriculture.compat.GregTechCropsPlugin;
+import com.blakebr0.mysticalagriculture.compat.gtceu.GregTechCompat;
 import com.blakebr0.mysticalagriculture.config.ModConfigs;
 import com.blakebr0.mysticalagriculture.crafting.DynamicRecipeManager;
 import com.blakebr0.mysticalagriculture.crafting.EssenceVesselColorManager;
@@ -97,6 +99,9 @@ public final class MysticalAgriculture {
 		initAPI();
 
 		PluginRegistry.getInstance().loadPlugins();
+
+		if (GregTechCropsPlugin.isGregTechLoaded())
+			GregTechCompat.init(bus);
 	}
 
 	@SubscribeEvent

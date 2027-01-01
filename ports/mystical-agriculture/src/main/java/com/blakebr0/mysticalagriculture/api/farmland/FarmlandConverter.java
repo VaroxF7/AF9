@@ -42,7 +42,7 @@ public final class FarmlandConverter {
                     var newState = converter.getConvertedFarmland().defaultBlockState().setValue(FarmlandBlock.MOISTURE, state.getValue(FarmlandBlock.MOISTURE));
 
                     level.setBlockAndUpdate(pos, newState);
-                    level.playSound(player, pos, SoundEvents.SAND_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
+                    SoundEvents.SAND.breakSound().ifPresent(sound -> level.playSound(player, pos, sound.value(), SoundSource.BLOCKS, 1.0F, 1.0F));
 
                     stack.shrink(1);
 

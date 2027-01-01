@@ -102,7 +102,7 @@ public final class AOEAugmentClientHandler {
 
             var direction = player.isCrouching() ? Direction.UP : hitResult.getDirection();
             var camPos = levelRenderState.cameraRenderState.pos;
-            var width = Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth;
+            var width = Minecraft.getInstance().gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth;
             int color = ARGB.colorFromFloat(alpha, red, green, blue);
 
             AOEAugment.getAOEBlocks(stack, range, hitResult.getBlockPos(), direction, player).forEach(aoePos -> {

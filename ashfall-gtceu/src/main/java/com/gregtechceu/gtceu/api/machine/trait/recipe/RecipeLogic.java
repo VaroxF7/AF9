@@ -14,6 +14,7 @@ import com.gregtechceu.gtceu.api.machine.trait.MachineTrait;
 import com.gregtechceu.gtceu.api.recipe.ActionResult;
 import com.gregtechceu.gtceu.api.recipe.ConsumedInputsData;
 import com.gregtechceu.gtceu.api.recipe.GTRecipe;
+import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
 import com.gregtechceu.gtceu.api.recipe.RecipeHelper;
 import com.gregtechceu.gtceu.api.registry.GTRegistries;
 import com.gregtechceu.gtceu.api.sound.AutoReleasedSound;
@@ -124,6 +125,8 @@ public class RecipeLogic extends MachineTrait implements IWorkable {
     @Getter(onMethod_ = @VisibleForTesting)
     protected boolean recipeDirty;
     protected int lastEmptySearchInputVersion = -1;
+    /** The mode the empty search was for: another mode can find something in the same inputs. */
+    private @Nullable GTRecipeType lastEmptySearchType;
     private int cacheableSearchTopologyVersion = -1;
     private boolean cacheableSearch;
     private boolean searchYieldedCandidates;
@@ -292,11 +295,13 @@ public class RecipeLogic extends MachineTrait implements IWorkable {
             } else if (!keepSubscribing || getMachine().getOffsetTimer() % 5 == 0) {
                 int inputVersion = getRLMachine().getRecipeVersions().inputVersion;
                 boolean searchWouldBeIdentical = lastFailedMatches == null &&
-                        lastEmptySearchInputVersion == inputVersion;
+                        lastEmptySearchInputVersion == inputVersion &&
+                        lastEmptySearchType == getRLMachine().getRecipeType();
                 if (!searchWouldBeIdentical || !canCacheRecipeSearch()) {
                     findAndHandleRecipe();
                     if (lastRecipe == null && lastFailedMatches == null && !searchYieldedCandidates) {
                         lastEmptySearchInputVersion = inputVersion;
+                        lastEmptySearchType = getRLMachine().getRecipeType();
                     }
                 }
                 if (lastFailedMatches != null) {

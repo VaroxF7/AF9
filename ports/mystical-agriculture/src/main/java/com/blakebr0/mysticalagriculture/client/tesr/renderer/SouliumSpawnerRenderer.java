@@ -61,7 +61,7 @@ public class SouliumSpawnerRenderer implements BlockEntityRenderer<SouliumSpawne
             }
 
             matrix.translate(0.0F, 0.4F, 0.0F);
-            matrix.mulPose(Axis.YP.rotationDegrees((float) Mth.lerp(state.partialTicks, state.oSpin, state.spin) * 10.0F));
+            matrix.rotateDegrees(Axis.YP, (float) Mth.lerp(state.partialTicks, state.oSpin, state.spin) * 10.0F);
             matrix.translate(0.0F, -0.2F, 0.0F);
             matrix.rotateDegrees(Axis.XP, -30.0F);
             matrix.scale(scale, scale, scale);

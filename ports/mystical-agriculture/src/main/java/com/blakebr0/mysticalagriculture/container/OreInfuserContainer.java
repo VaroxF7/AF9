@@ -54,7 +54,7 @@ public class OreInfuserContainer extends BaseContainerMenu {
         this.mover.after(5)
                 .add((slot, stack, player) -> stack.getItem() instanceof IMachineUpgrade, 0, 1) // machine upgrade
                 .add((slot, stack, player) -> isRecipeInput(stack), 1, 2) // inputs
-                .add((slot, stack, player) -> stack.getBurnTime(null, player.level().fuelValues()) > 0, 4, 1) // fuel
+                .add((slot, stack, player) -> FuelHelper.getBurnTime(player.level(), stack) > 0, 4, 1) // fuel
                 .add((slot, stack, player) -> slot < this.slots.size() - 9, this.slots.size() - 9, 9) // hotbar
                 .add((slot, stack, player) -> slot >= this.slots.size() - 9, this.slots.size() - 36, 27); // inventory
         this.mover.fallback(5, 36);
