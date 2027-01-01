@@ -21,6 +21,9 @@ public final class TeamQuestProgress {
     private final Map<String, Long> completedQuests = new LinkedHashMap<>();
     private final Map<UUID, Set<String>> playerClaimedRewards = new LinkedHashMap<>();
     private final Set<String> teamClaimedRewards = new LinkedHashSet<>();
+    private final Map<String, Long> cooldowns = new LinkedHashMap<>();
+    private final Map<UUID, Set<String>> pinnedQuests = new LinkedHashMap<>();
+    private boolean rewardsBlocked;
 
     public TeamQuestProgress(UUID teamId) {
         this.teamId = Objects.requireNonNull(teamId, "teamId");
@@ -97,18 +100,65 @@ public final class TeamQuestProgress {
             taskProgress.remove(tid);
         }
         for (String rid : rewardIds) {
-            teamClaimedRewards.remove(rid);
-            for (Set<String> claimed : playerClaimedRewards.values()) {
-                claimed.remove(rid);
-            }
+            unclaimReward(rid);
         }
     }
 
-    public Map<UUID, Set<String>> allPlayerClaimedRewards() {
-        Map<UUID, Set<String>> copy = new LinkedHashMap<>();
-        for (Map.Entry<UUID, Set<String>> e : playerClaimedRewards.entrySet()) {
-            copy.put(e.getKey(), Collections.unmodifiableSet(e.getValue()));
+    /** Takes back a claim, for everyone in the team. */
+    public void unclaimReward(String rewardId) {
+        teamClaimedRewards.remove(rewardId);
+        playerClaimedRewards.values().forEach(claimed -> claimed.remove(rewardId));
+    }
+
+    /** Until when (epoch milliseconds) a repeatable quest cannot be started again; 0 if it can. */
+    public long cooldownUntil(String questId) {
+        return cooldowns.getOrDefault(questId, 0L);
+    }
+
+    public void setCooldownUntil(String questId, long epochMs) {
+        if (epochMs <= 0L) {
+            cooldowns.remove(questId);
+        } else {
+            cooldowns.put(questId, epochMs);
         }
+    }
+
+    public Map<String, Long> allCooldowns() {
+        return Collections.unmodifiableMap(cooldowns);
+    }
+
+    public boolean rewardsBlocked() {
+        return rewardsBlocked;
+    }
+
+    public void setRewardsBlocked(boolean blocked) {
+        rewardsBlocked = blocked;
+    }
+
+    public Set<String> pinnedQuests(UUID playerId) {
+        return Collections.unmodifiableSet(pinnedQuests.getOrDefault(playerId, Set.of()));
+    }
+
+    /** Pins are personal; they live here because they are saved with the team. */
+    public void setPinned(UUID playerId, String questId, boolean pinned) {
+        if (pinned) {
+            pinnedQuests.computeIfAbsent(playerId, k -> new LinkedHashSet<>()).add(questId);
+        } else if (pinnedQuests.containsKey(playerId)) {
+            pinnedQuests.get(playerId).remove(questId);
+        }
+    }
+
+    public Map<UUID, Set<String>> allPinnedQuests() {
+        return copyOfSets(pinnedQuests);
+    }
+
+    public Map<UUID, Set<String>> allPlayerClaimedRewards() {
+        return copyOfSets(playerClaimedRewards);
+    }
+
+    private static Map<UUID, Set<String>> copyOfSets(Map<UUID, Set<String>> source) {
+        Map<UUID, Set<String>> copy = new LinkedHashMap<>();
+        source.forEach((player, ids) -> copy.put(player, Collections.unmodifiableSet(ids)));
         return Collections.unmodifiableMap(copy);
     }
 
@@ -131,6 +181,9 @@ public final class TeamQuestProgress {
             playerClaimedRewards.computeIfAbsent(e.getKey(), k -> new LinkedHashSet<>()).addAll(e.getValue());
         }
         teamClaimedRewards.addAll(other.teamClaimedRewards);
+        other.cooldowns.forEach((quest, until) -> cooldowns.merge(quest, until, Math::max));
+        other.pinnedQuests.forEach((player, ids) ->
+                pinnedQuests.computeIfAbsent(player, k -> new LinkedHashSet<>()).addAll(ids));
     }
 
     public void clearAll() {
@@ -138,5 +191,6 @@ public final class TeamQuestProgress {
         completedQuests.clear();
         playerClaimedRewards.clear();
         teamClaimedRewards.clear();
+        cooldowns.clear();
     }
 }

@@ -21,7 +21,10 @@ public record ChapterDefinition(
         String progressionMode,
         List<QuestDefinition> quests,
         List<QuestLink> questLinks,
-        List<ChapterImage> images
+        List<ChapterImage> images,
+        boolean alwaysInvisible,
+        @Nullable String autofocusId,
+        boolean disableToast
 ) {
     public ChapterDefinition {
         Objects.requireNonNull(id, "id");
@@ -34,5 +37,14 @@ public record ChapterDefinition(
         quests = quests == null ? List.of() : List.copyOf(quests);
         questLinks = questLinks == null ? List.of() : List.copyOf(questLinks);
         images = images == null ? List.of() : List.copyOf(images);
+    }
+
+    public ChapterDefinition(
+            String id, String filename, String groupId, int orderIndex, String title, List<String> subtitle,
+            @Nullable QuestIcon icon, String defaultQuestShape, boolean defaultHideDependencyLines,
+            String progressionMode, List<QuestDefinition> quests, List<QuestLink> questLinks, List<ChapterImage> images
+    ) {
+        this(id, filename, groupId, orderIndex, title, subtitle, icon, defaultQuestShape, defaultHideDependencyLines,
+                progressionMode, quests, questLinks, images, false, null, false);
     }
 }

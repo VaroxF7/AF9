@@ -34,6 +34,8 @@ public final class QuestBook {
     private final Map<String, QuestDefinition> rewardOwnerQuest;
     private final Map<String, QuestLink> linksById;
     private final Map<String, RewardTable> rewardTablesById;
+    private final Map<String, List<String>> idsByTag;
+    private final BookSettings settings;
 
     public QuestBook(
             int schemaVersion,
@@ -45,6 +47,24 @@ public final class QuestBook {
             List<ChapterDefinition> chapters,
             Map<String, RewardTable> rewardTables
     ) {
+        this(schemaVersion, title, defaultQuestShape, defaultHideDependencyLines, progressionMode, chapterGroups,
+                chapters, rewardTables, Map.of(), BookSettings.DEFAULT);
+    }
+
+    public QuestBook(
+            int schemaVersion,
+            String title,
+            String defaultQuestShape,
+            boolean defaultHideDependencyLines,
+            String progressionMode,
+            List<ChapterGroup> chapterGroups,
+            List<ChapterDefinition> chapters,
+            Map<String, RewardTable> rewardTables,
+            Map<String, List<String>> idsByTag,
+            BookSettings settings
+    ) {
+        this.idsByTag = Map.copyOf(idsByTag);
+        this.settings = settings;
         this.schemaVersion = schemaVersion > 0 ? schemaVersion : SCHEMA_VERSION;
         this.title = title == null ? "Ashfall Quest Book" : title;
         this.defaultQuestShape = defaultQuestShape == null ? "circle" : defaultQuestShape;
@@ -100,6 +120,20 @@ public final class QuestBook {
     public static QuestBook empty() {
         return new QuestBook(SCHEMA_VERSION, "Ashfall Quest Book", "circle", false, "flexible",
                 List.of(), List.of(), Map.of());
+    }
+
+    public BookSettings settings() {
+        return settings;
+    }
+
+    /** Ids of all objects that carry a tag, without the leading '#'. */
+    public List<String> idsWithTag(String tag) {
+        return idsByTag.getOrDefault(tag, List.of());
+    }
+
+    public RewardOptions rewardOptions(String rewardId) {
+        QuestDefinition owner = rewardOwnerQuest.get(rewardId);
+        return owner == null ? RewardOptions.DEFAULT : owner.extras().rewardOptions(rewardId);
     }
 
     public int schemaVersion() {

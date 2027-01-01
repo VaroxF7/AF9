@@ -9,7 +9,8 @@ import java.util.regex.Pattern;
 /**
  * Clean-room Java 25 SNBT (Stringified NBT) parser and serializer.
  * Supports compounds, lists, typed arrays ([B;], [I;], [L;]), numeric suffixes (b/s/l/f/d),
- * quoted and unquoted keys, escape sequences, and line/block comments.
+ * quoted and unquoted keys, escape sequences, and line/block comments. JSON and JSON5 are read by the same
+ * parser, because the grammars do not contradict each other.
  */
 public final class SnbtCodec {
 
@@ -82,6 +83,9 @@ public final class SnbtCodec {
             }
             case List<?> list -> {
                 sb.append('[');
+                if (list instanceof TypedList typed) {
+                    sb.append(typed.type()).append(';');
+                }
                 if (!list.isEmpty()) {
                     sb.append('\n');
                     for (int i = 0; i < list.size(); i++) {
@@ -122,6 +126,19 @@ public final class SnbtCodec {
         sb.append('"');
     }
 
+    /** A list written as {@code [I; ...]}, {@code [B; ...]} or {@code [L; ...]}. Equal to a plain list with the same content. */
+    public static final class TypedList extends ArrayList<Object> {
+        private final char type;
+
+        TypedList(char type) {
+            this.type = type;
+        }
+
+        public char type() {
+            return type;
+        }
+    }
+
     private static final class Parser {
         final String text;
         final int len;
@@ -135,7 +152,7 @@ public final class SnbtCodec {
         void skipWs() {
             while (pos < len) {
                 char c = text.charAt(pos);
-                if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == ',') {
+                if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == ',' || c == '\uFEFF') {
                     pos++;
                 } else if (c == '#' || (c == '/' && pos + 1 < len && text.charAt(pos + 1) == '/')) {
                     while (pos < len && text.charAt(pos) != '\n') {
@@ -184,19 +201,24 @@ public final class SnbtCodec {
                     throw new IllegalArgumentException("Expected ':' after key '" + key + "' at offset " + pos);
                 }
                 pos++;
-                map.put(key, parseValue());
+                Object value = parseValue();
+                if (value != null) {
+                    map.put(key, value);
+                }
             }
         }
 
         List<Object> parseList() {
             pos++; // '['
             skipWs();
+            char typed = 0;
             if (pos + 1 < len
                     && (text.charAt(pos) == 'B' || text.charAt(pos) == 'I' || text.charAt(pos) == 'L')
                     && text.charAt(pos + 1) == ';') {
+                typed = text.charAt(pos);
                 pos += 2;
             }
-            List<Object> list = new ArrayList<>();
+            List<Object> list = typed == 0 ? new ArrayList<>() : new TypedList(typed);
             while (true) {
                 skipWs();
                 if (pos >= len) {
@@ -245,6 +267,16 @@ public final class SnbtCodec {
                         case 'n' -> sb.append('\n');
                         case 'r' -> sb.append('\r');
                         case 't' -> sb.append('\t');
+                        case 'b' -> sb.append('\b');
+                        case 'f' -> sb.append('\f');
+                        case '\n' -> {
+                            // JSON5: the text goes on in the next line
+                        }
+                        case '\r' -> {
+                            if (pos < len && text.charAt(pos) == '\n') {
+                                pos++;
+                            }
+                        }
                         case 'u' -> {
                             if (pos + 4 <= len) {
                                 sb.append((char) Integer.parseInt(text.substring(pos, pos + 4), 16));
@@ -275,6 +307,18 @@ public final class SnbtCodec {
             String raw = text.substring(start, pos);
             if ("true".equals(raw)) return Boolean.TRUE;
             if ("false".equals(raw)) return Boolean.FALSE;
+            if ("null".equals(raw)) return null;
+            if (raw.isEmpty()) {
+                throw new IllegalArgumentException("Unexpected '" + text.charAt(pos) + "' at offset " + pos);
+            }
+            try {
+                return parseNumberOrText(raw);
+            } catch (NumberFormatException e) {
+                return raw; // looks like a number but does not fit, such as 300b
+            }
+        }
+
+        private static Object parseNumberOrText(String raw) {
             var matcher = NUMBER_PATTERN.matcher(raw);
             if (matcher.matches()) {
                 String suffix = matcher.group(1);

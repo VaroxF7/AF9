@@ -6,6 +6,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -33,7 +34,9 @@ public final class AshfallQuestsClient {
     public static void init(IEventBus modBus, IEventBus gameBus) {
         modBus.addListener(AshfallQuestsClient::onRegisterKeys);
         modBus.addListener(AshfallQuestsClient::onRegisterHudLayers);
+        modBus.addListener(PackPictures::onAddPackFinders);
         gameBus.addListener(AshfallQuestsClient::onClientTick);
+        gameBus.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> AshfallQuestsClientState.onDisconnect());
     }
 
     private static void onRegisterKeys(RegisterKeyMappingsEvent event) {
@@ -47,11 +50,14 @@ public final class AshfallQuestsClient {
 
     private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.gui.screen() != null) {
+        if (mc.player == null) {
             return;
         }
-        while (OPEN_QUEST_BOOK_KEY.consumeClick()) {
-            mc.gui.setScreen(new QuestBookScreen());
+        if (mc.player.tickCount % 20 == 0) {
+            AshfallQuestsClientState.checkLanguage();
+        }
+        while (mc.gui.screen() == null && OPEN_QUEST_BOOK_KEY.consumeClick()) {
+            AshfallQuestsClientState.openBook("");
         }
     }
 }

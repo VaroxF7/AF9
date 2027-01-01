@@ -2,15 +2,19 @@ package com.ashfall.quests.client;
 
 import com.ashfall.quests.model.ChapterDefinition;
 import com.ashfall.quests.model.QuestDefinition;
+import com.ashfall.quests.model.QuestLink;
+
+import java.util.DoubleSummaryStatistics;
 
 /**
  * Pure-math 2D pan/zoom camera for the Ashfall Quests graph canvas with smooth exponential damping.
  */
 public final class QuestGraphCamera {
 
-    public static final double BASE_GRID_PIXELS = 34.0;
+    /** Size of one step of the quest coordinates at normal zoom. */
+    public static final double BASE_GRID_PIXELS = 28.0;
     public static final double MIN_ZOOM = 0.25;
-    public static final double MAX_ZOOM = 3.0;
+    public static final double MAX_ZOOM = 1.75;
 
     private double centerX;
     private double centerY;
@@ -104,28 +108,35 @@ public final class QuestGraphCamera {
         return centerY + (screenY - (viewportY + viewportH * 0.5)) / (BASE_GRID_PIXELS * zoom);
     }
 
+    /** Shows the middle of a chapter without changing the zoom. */
+    public void centerOn(ChapterDefinition chapter) {
+        double[] box = bounds(chapter);
+        snapTo((box[0] + box[1]) * 0.5, (box[2] + box[3]) * 0.5, targetZoom);
+    }
+
+    /** Shows a whole chapter, as far as the smallest zoom allows. */
     public void fitChapter(ChapterDefinition chapter, int viewportW, int viewportH) {
-        if (chapter == null || chapter.quests().isEmpty()) {
-            snapTo(0.0, 0.0, 1.0);
-            return;
+        double[] box = bounds(chapter);
+        double spanX = Math.max(4.0, box[1] - box[0] + 3.0);
+        double spanY = Math.max(4.0, box[3] - box[2] + 3.0);
+        double fitZoom = Math.min(viewportW * 0.95 / (spanX * BASE_GRID_PIXELS),
+                viewportH * 0.95 / (spanY * BASE_GRID_PIXELS));
+        snapTo((box[0] + box[1]) * 0.5, (box[2] + box[3]) * 0.5, Math.min(1.2, fitZoom));
+    }
+
+    /** Smallest and largest x, then smallest and largest y of all quests and links. */
+    private static double[] bounds(ChapterDefinition chapter) {
+        DoubleSummaryStatistics x = new DoubleSummaryStatistics();
+        DoubleSummaryStatistics y = new DoubleSummaryStatistics();
+        for (QuestDefinition quest : chapter.quests()) {
+            x.accept(quest.x());
+            y.accept(quest.y());
         }
-        double minX = Double.POSITIVE_INFINITY;
-        double maxX = Double.NEGATIVE_INFINITY;
-        double minY = Double.POSITIVE_INFINITY;
-        double maxY = Double.NEGATIVE_INFINITY;
-        for (QuestDefinition q : chapter.quests()) {
-            minX = Math.min(minX, q.x());
-            maxX = Math.max(maxX, q.x());
-            minY = Math.min(minY, q.y());
-            maxY = Math.max(maxY, q.y());
+        for (QuestLink link : chapter.questLinks()) {
+            x.accept(link.x());
+            y.accept(link.y());
         }
-        double spanX = Math.max(4.0, (maxX - minX) + 3.0);
-        double spanY = Math.max(4.0, (maxY - minY) + 3.0);
-        double fitZoom = Math.min(
-                (viewportW * 0.85) / (spanX * BASE_GRID_PIXELS),
-                (viewportH * 0.85) / (spanY * BASE_GRID_PIXELS)
-        );
-        snapTo((minX + maxX) * 0.5, (minY + maxY) * 0.5, Math.min(1.2, fitZoom));
+        return x.getCount() == 0 ? new double[4] : new double[]{x.getMin(), x.getMax(), y.getMin(), y.getMax()};
     }
 
     private static double clampZoom(double z) {

@@ -14,11 +14,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
+import java.util.TreeMap;
 
 /**
  * Codec-compatible JSON loader & writer for {@link QuestBook}, {@link ChapterDefinition},
@@ -32,17 +31,18 @@ public final class QuestBookJsonCodec {
     }
 
     public static QuestBook loadFromDirectory(Path rootDir) throws IOException {
-        Path bookPath = rootDir.resolve("book.json");
-        if (!Files.isRegularFile(bookPath)) {
+        return read(QuestFiles.readFolder(rootDir, ".json"));
+    }
+
+    /**
+     * @param files relative path, such as {@code chapters/oil.json}, to content
+     */
+    public static QuestBook read(Map<String, String> files) {
+        String bookText = files.get("book.json");
+        if (bookText == null) {
             return QuestBook.empty();
         }
-        JsonObject bookJson = JsonParser.parseString(Files.readString(bookPath, StandardCharsets.UTF_8)).getAsJsonObject();
-
-        int schemaVersion = getInt(bookJson, "schema_version", QuestBook.SCHEMA_VERSION);
-        String title = getString(bookJson, "title", "Ashfall Quest Book");
-        String defaultShape = getString(bookJson, "default_quest_shape", "circle");
-        boolean defaultHideLines = getBool(bookJson, "default_hide_dependency_lines", false);
-        String progressionMode = getString(bookJson, "progression_mode", "flexible");
+        JsonObject bookJson = JsonParser.parseString(bookText).getAsJsonObject();
 
         List<ChapterGroup> groups = new ArrayList<>();
         if (bookJson.has("chapter_groups") && bookJson.get("chapter_groups").isJsonArray()) {
@@ -56,60 +56,34 @@ public final class QuestBookJsonCodec {
             }
         }
 
-        // Load chapters in book.json order, plus any additional *.json in chapters/
-        Path chaptersDir = rootDir.resolve("chapters");
-        List<ChapterDefinition> chapters = new ArrayList<>();
-        Map<String, Path> discoveredChapters = new LinkedHashMap<>();
-        if (Files.isDirectory(chaptersDir)) {
-            try (Stream<Path> stream = Files.list(chaptersDir)) {
-                stream.filter(p -> p.getFileName().toString().endsWith(".json"))
-                        .sorted(Comparator.comparing(p -> p.getFileName().toString()))
-                        .forEach(p -> {
-                            String name = p.getFileName().toString();
-                            discoveredChapters.put(name.substring(0, name.length() - 5), p);
-                        });
-            }
-        }
-
-        List<String> orderedNames = new ArrayList<>();
-        if (bookJson.has("chapters") && bookJson.get("chapters").isJsonArray()) {
-            for (JsonElement el : bookJson.getAsJsonArray("chapters")) {
-                orderedNames.add(el.getAsString());
-            }
-        }
-        for (String name : orderedNames) {
-            Path p = discoveredChapters.remove(name);
-            if (p != null) {
-                chapters.add(parseChapter(JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8)).getAsJsonObject()));
-            }
-        }
-        for (Path remaining : discoveredChapters.values()) {
-            chapters.add(parseChapter(JsonParser.parseString(Files.readString(remaining, StandardCharsets.UTF_8)).getAsJsonObject()));
-        }
-
-        // Load reward tables
+        // Chapters in book.json order, then any others by name
+        Map<String, String> chapterFiles = new TreeMap<>();
         Map<String, RewardTable> rewardTables = new LinkedHashMap<>();
-        Path rtDir = rootDir.resolve("reward_tables");
-        if (Files.isDirectory(rtDir)) {
-            try (Stream<Path> stream = Files.list(rtDir)) {
-                List<Path> rtFiles = stream
-                        .filter(p -> p.getFileName().toString().endsWith(".json"))
-                        .sorted(Comparator.comparing(p -> p.getFileName().toString()))
-                        .toList();
-                for (Path p : rtFiles) {
-                    RewardTable rt = parseRewardTable(
-                            JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8)).getAsJsonObject());
-                    rewardTables.put(rt.id(), rt);
-                }
+        new TreeMap<>(files).forEach((path, text) -> {
+            if (path.startsWith("chapters/")) {
+                chapterFiles.put(path.substring("chapters/".length(), path.length() - ".json".length()), text);
+            } else if (path.startsWith("reward_tables/")) {
+                RewardTable rt = parseRewardTable(JsonParser.parseString(text).getAsJsonObject());
+                rewardTables.put(rt.id(), rt);
             }
+        });
+        List<ChapterDefinition> chapters = new ArrayList<>();
+        for (String name : getStringList(bookJson, "chapters")) {
+            String text = chapterFiles.remove(name);
+            if (text != null) {
+                chapters.add(parseChapter(JsonParser.parseString(text).getAsJsonObject()));
+            }
+        }
+        for (String text : chapterFiles.values()) {
+            chapters.add(parseChapter(JsonParser.parseString(text).getAsJsonObject()));
         }
 
         return new QuestBook(
-                schemaVersion,
-                title,
-                defaultShape,
-                defaultHideLines,
-                progressionMode,
+                getInt(bookJson, "schema_version", QuestBook.SCHEMA_VERSION),
+                getString(bookJson, "title", "Ashfall Quest Book"),
+                getString(bookJson, "default_quest_shape", "circle"),
+                getBool(bookJson, "default_hide_dependency_lines", false),
+                getString(bookJson, "progression_mode", "flexible"),
                 groups,
                 chapters,
                 rewardTables
@@ -180,7 +154,11 @@ public final class QuestBookJsonCodec {
         List<QuestDefinition> quests = new ArrayList<>();
         if (obj.has("quests") && obj.get("quests").isJsonArray()) {
             for (JsonElement el : obj.getAsJsonArray("quests")) {
-                quests.add(parseQuest(el.getAsJsonObject()));
+                JsonObject quest = el.getAsJsonObject();
+                if (defaultHideLines && !quest.has("hide_dependency_lines")) {
+                    quest.addProperty("hide_dependency_lines", true);
+                }
+                quests.add(parseQuest(quest));
             }
         }
 
@@ -192,7 +170,9 @@ public final class QuestBookJsonCodec {
                         getString(lo, "id", ""),
                         getString(lo, "linked_quest", ""),
                         getDouble(lo, "x", 0.0),
-                        getDouble(lo, "y", 0.0)
+                        getDouble(lo, "y", 0.0),
+                        getNullableString(lo, "shape"),
+                        getDouble(lo, "size", 1.0)
                 ));
             }
         }
@@ -208,14 +188,23 @@ public final class QuestBookJsonCodec {
                         getDouble(io, "width", 1.0),
                         getDouble(io, "height", 1.0),
                         getDouble(io, "rotation", 0.0),
-                        getStringList(io, "hover")
+                        getStringList(io, "hover"),
+                        getInt(io, "color", 0xFFFFFF),
+                        getInt(io, "alpha", 255),
+                        getInt(io, "order", 0),
+                        getBool(io, "corner", false),
+                        getString(io, "click", ""),
+                        getNullableString(io, "dependency")
                 ));
             }
         }
 
         return new ChapterDefinition(
                 id, filename, group, orderIndex, title, subtitle, icon,
-                defaultShape, defaultHideLines, progressionMode, quests, links, images
+                defaultShape, defaultHideLines, progressionMode, quests, links, images,
+                getBool(obj, "always_invisible", false),
+                getNullableString(obj, "autofocus_id"),
+                getBool(obj, "disable_toast", false)
         );
     }
 
@@ -233,6 +222,9 @@ public final class QuestBookJsonCodec {
         obj.addProperty("default_quest_shape", ch.defaultQuestShape());
         obj.addProperty("default_hide_dependency_lines", ch.defaultHideDependencyLines());
         obj.addProperty("progression_mode", ch.progressionMode());
+        if (ch.alwaysInvisible()) obj.addProperty("always_invisible", true);
+        if (ch.autofocusId() != null) obj.addProperty("autofocus_id", ch.autofocusId());
+        if (ch.disableToast()) obj.addProperty("disable_toast", true);
 
         JsonArray questsArr = new JsonArray();
         for (QuestDefinition q : ch.quests()) {
@@ -247,6 +239,8 @@ public final class QuestBookJsonCodec {
             lo.addProperty("linked_quest", l.linkedQuestId());
             lo.addProperty("x", l.x());
             lo.addProperty("y", l.y());
+            if (l.shape() != null) lo.addProperty("shape", l.shape());
+            if (l.size() != 1.0) lo.addProperty("size", l.size());
             linksArr.add(lo);
         }
         obj.add("quest_links", linksArr);
@@ -264,6 +258,12 @@ public final class QuestBookJsonCodec {
                 if (!im.hover().isEmpty()) {
                     io.add("hover", toStringArray(im.hover()));
                 }
+                if (im.color() != 0xFFFFFF) io.addProperty("color", im.color());
+                if (im.alpha() != 255) io.addProperty("alpha", im.alpha());
+                if (im.order() != 0) io.addProperty("order", im.order());
+                if (im.alignToCorner()) io.addProperty("corner", true);
+                if (!im.click().isEmpty()) io.addProperty("click", im.click());
+                if (im.dependency() != null) io.addProperty("dependency", im.dependency());
                 imgsArr.add(io);
             }
             obj.add("images", imgsArr);
@@ -280,9 +280,15 @@ public final class QuestBookJsonCodec {
             }
         }
         List<QuestReward> rewards = new ArrayList<>();
+        Map<String, RewardOptions> rewardOptions = new LinkedHashMap<>();
         if (obj.has("rewards") && obj.get("rewards").isJsonArray()) {
             for (JsonElement el : obj.getAsJsonArray("rewards")) {
-                rewards.add(parseReward(el.getAsJsonObject()));
+                QuestReward reward = parseReward(el.getAsJsonObject());
+                rewards.add(reward);
+                RewardOptions options = parseRewardOptions(el.getAsJsonObject());
+                if (!options.equals(RewardOptions.DEFAULT)) {
+                    rewardOptions.put(reward.id(), options);
+                }
             }
         }
         return new QuestDefinition(
@@ -311,7 +317,8 @@ public final class QuestBookJsonCodec {
                 getInt(obj, "min_width", 0),
                 getNullableString(obj, "progression_mode"),
                 tasks,
-                rewards
+                rewards,
+                QuestExtras.fromMap(toJavaMap(obj), Map.of(), rewardOptions)
         );
     }
 
@@ -332,7 +339,7 @@ public final class QuestBookJsonCodec {
         if (q.minRequiredDependencies() > 0) obj.addProperty("min_required_dependencies", q.minRequiredDependencies());
         if (q.optional()) obj.addProperty("optional", true);
         if (q.invisible()) obj.addProperty("invisible", true);
-        if (q.hideDependencyLines()) obj.addProperty("hide_dependency_lines", true);
+        obj.addProperty("hide_dependency_lines", q.hideDependencyLines());
         if (q.hideDependentLines()) obj.addProperty("hide_dependent_lines", true);
         if (q.hideDetailsUntilStartable()) obj.addProperty("hide_details_until_startable", true);
         if (q.hideUntilDepsVisible()) obj.addProperty("hide_until_deps_visible", true);
@@ -341,6 +348,8 @@ public final class QuestBookJsonCodec {
         if (q.canRepeat()) obj.addProperty("can_repeat", true);
         if (q.minWidth() > 0) obj.addProperty("min_width", q.minWidth());
         if (q.progressionMode() != null) obj.addProperty("progression_mode", q.progressionMode());
+
+        q.extras().toMap().forEach((key, value) -> obj.add(key, toJsonElement(value)));
 
         JsonArray tasksArr = new JsonArray();
         for (QuestTask t : q.tasks()) {
@@ -351,7 +360,15 @@ public final class QuestBookJsonCodec {
         if (!q.rewards().isEmpty()) {
             JsonArray rewArr = new JsonArray();
             for (QuestReward r : q.rewards()) {
-                rewArr.add(serializeReward(r));
+                JsonObject ro = serializeReward(r);
+                RewardOptions options = q.extras().rewardOptions(r.id());
+                if (options.autoClaim() != RewardOptions.AutoClaim.DISABLED) {
+                    ro.addProperty("auto", options.autoClaim().name().toLowerCase(java.util.Locale.ROOT));
+                }
+                if (options.icon() != null) ro.add("icon", serializeIcon(options.icon()));
+                if (options.ignoreRewardBlocking()) ro.addProperty("ignore_reward_blocking", true);
+                if (options.onlyOne()) ro.addProperty("only_one", true);
+                rewArr.add(ro);
             }
             obj.add("rewards", rewArr);
         }
@@ -373,7 +390,8 @@ public final class QuestBookJsonCodec {
                         : new ItemMatcher.ExactItem(getString(obj, "item", "minecraft:air"));
                 long count = getLong(obj, "count", 1L);
                 boolean consume = getBool(obj, "consume_items", false);
-                yield new QuestTask.ItemTask(id, title, icon, optional, disableToast, matcher, count, consume);
+                yield new QuestTask.ItemTask(id, title, icon, optional, disableToast, matcher, count, consume,
+                        getBool(obj, "only_from_crafting", false), getBool(obj, "task_screen_only", false));
             }
             case "fluid" -> new QuestTask.FluidTask(
                     id, title, icon, optional, disableToast,
@@ -390,11 +408,12 @@ public final class QuestBookJsonCodec {
                     id, title, icon, optional, disableToast,
                     getString(obj, "dimension", "minecraft:overworld")
             );
-            default -> new QuestTask.CustomTask(
+            case "custom" -> new QuestTask.CustomTask(
                     id, title, icon, optional, disableToast,
                     getString(obj, "custom_key", title != null ? title : id),
                     getLong(obj, "max_progress", 1L)
             );
+            default -> QuestTask.WorldTask.fromMap(id, title, icon, optional, disableToast, toJavaMap(obj));
         };
     }
 
@@ -412,6 +431,8 @@ public final class QuestBookJsonCodec {
                 obj.add("matcher", serializeMatcher(it.matcher()));
                 obj.addProperty("count", it.count());
                 if (it.consumeItems()) obj.addProperty("consume_items", true);
+                if (it.onlyFromCrafting()) obj.addProperty("only_from_crafting", true);
+                if (it.taskScreenOnly()) obj.addProperty("task_screen_only", true);
             }
             case QuestTask.FluidTask ft -> {
                 obj.addProperty("fluid", ft.fluidId());
@@ -430,6 +451,7 @@ public final class QuestBookJsonCodec {
                 obj.addProperty("custom_key", ct.customKey());
                 obj.addProperty("max_progress", ct.maxProgress());
             }
+            case QuestTask.WorldTask wt -> addMissing(obj, wt.data());
         }
         return obj;
     }
@@ -462,7 +484,15 @@ public final class QuestBookJsonCodec {
                     id, title, exclude, teamReward,
                     getString(obj, "table_id", "")
             );
-            default -> new QuestReward.XpReward(id, title, exclude, teamReward, 0, 0);
+            case "choice" -> new QuestReward.ChoiceReward(
+                    id, title, exclude, teamReward,
+                    getString(obj, "table_id", "")
+            );
+            case "all_table" -> new QuestReward.AllTableReward(
+                    id, title, exclude, teamReward,
+                    getString(obj, "table_id", "")
+            );
+            default -> new QuestReward.ActionReward(id, title, exclude, teamReward, type, toJavaMap(obj));
         };
     }
 
@@ -489,8 +519,29 @@ public final class QuestBookJsonCodec {
             }
             case QuestReward.LootReward lr -> obj.addProperty("table_id", lr.tableId());
             case QuestReward.RandomReward rr -> obj.addProperty("table_id", rr.tableId());
+            case QuestReward.ChoiceReward cr -> obj.addProperty("table_id", cr.tableId());
+            case QuestReward.AllTableReward ar -> obj.addProperty("table_id", ar.tableId());
+            case QuestReward.ActionReward ar -> addMissing(obj, ar.data());
         }
         return obj;
+    }
+
+    private static RewardOptions parseRewardOptions(JsonObject obj) {
+        RewardOptions.AutoClaim auto = RewardOptions.AutoClaim.byName(getString(obj, "auto", ""));
+        return new RewardOptions(
+                auto == null ? RewardOptions.AutoClaim.DISABLED : auto,
+                obj.has("icon") && !obj.get("icon").isJsonNull() ? parseIcon(obj.get("icon")) : null,
+                getBool(obj, "ignore_reward_blocking", false),
+                getBool(obj, "only_one", false)
+        );
+    }
+
+    private static void addMissing(JsonObject obj, Map<String, Object> data) {
+        data.forEach((key, value) -> {
+            if (!obj.has(key)) {
+                obj.add(key, toJsonElement(value));
+            }
+        });
     }
 
     public static RewardTable parseRewardTable(JsonObject obj) {
@@ -503,7 +554,8 @@ public final class QuestBookJsonCodec {
                         getString(eo, "item", "minecraft:air"),
                         getInt(eo, "count", 1),
                         getInt(eo, "random_bonus", 0),
-                        getObjectMap(eo, "components")
+                        getObjectMap(eo, "components"),
+                        eo.has("reward") ? parseReward(eo.getAsJsonObject("reward")) : null
                 ));
             }
         }
@@ -515,7 +567,9 @@ public final class QuestBookJsonCodec {
                 getBool(obj, "hide_tooltip", false),
                 getBool(obj, "use_title", false),
                 entries,
-                getBool(obj, "placeholder", false)
+                getBool(obj, "placeholder", false),
+                getDouble(obj, "empty_weight", 0.0),
+                obj.has("icon") && !obj.get("icon").isJsonNull() ? parseIcon(obj.get("icon")) : null
         );
     }
 
@@ -528,6 +582,8 @@ public final class QuestBookJsonCodec {
         obj.addProperty("hide_tooltip", rt.hideTooltip());
         obj.addProperty("use_title", rt.useTitle());
         if (rt.placeholder()) obj.addProperty("placeholder", true);
+        if (rt.emptyWeight() > 0.0) obj.addProperty("empty_weight", rt.emptyWeight());
+        if (rt.icon() != null) obj.add("icon", serializeIcon(rt.icon()));
         JsonArray entriesArr = new JsonArray();
         for (RewardTable.Entry e : rt.entries()) {
             JsonObject eo = new JsonObject();
@@ -536,6 +592,7 @@ public final class QuestBookJsonCodec {
             eo.addProperty("count", e.count());
             if (e.randomBonus() > 0) eo.addProperty("random_bonus", e.randomBonus());
             if (!e.components().isEmpty()) eo.add("components", toJsonElement(e.components()));
+            if (e.reward() != null) eo.add("reward", serializeReward(e.reward()));
             entriesArr.add(eo);
         }
         obj.add("entries", entriesArr);
@@ -580,10 +637,15 @@ public final class QuestBookJsonCodec {
             case "or" -> new ItemMatcher.OrMatcher(parseMatcherList(obj));
             case "and" -> new ItemMatcher.AndMatcher(parseMatcherList(obj));
             case "mod" -> new ItemMatcher.ModMatcher(getString(obj, "mod_id", ""));
+            case "not" -> new ItemMatcher.NotMatcher(parseMatcherList(obj));
+            case "only_one" -> new ItemMatcher.OneOfMatcher(parseMatcherList(obj));
+            case "block" -> new ItemMatcher.BlockMatcher();
+            case "unknown" -> new ItemMatcher.UnknownMatcher(getString(obj, "description", ""));
             default -> new ItemMatcher.ExactItem(
                     getString(obj, "item", "minecraft:air"),
                     getObjectMap(obj, "components"),
-                    getObjectMap(obj, "forge_caps")
+                    getObjectMap(obj, "forge_caps"),
+                    parseDataMatch(getString(obj, "match", "auto"))
             );
         };
     }
@@ -596,14 +658,31 @@ public final class QuestBookJsonCodec {
                 obj.addProperty("item", ei.itemId());
                 if (!ei.components().isEmpty()) obj.add("components", toJsonElement(ei.components()));
                 if (!ei.forgeCaps().isEmpty()) obj.add("forge_caps", toJsonElement(ei.forgeCaps()));
+                if (ei.dataMatch() != ItemMatcher.DataMatch.AUTO) {
+                    obj.addProperty("match", ei.dataMatch().name().toLowerCase(java.util.Locale.ROOT));
+                }
             }
             case ItemMatcher.TagMatcher tm -> obj.addProperty("tag", tm.tag());
             case ItemMatcher.IdRegexMatcher rm -> obj.addProperty("pattern", rm.pattern());
             case ItemMatcher.OrMatcher om -> obj.add("matchers", serializeMatcherList(om.matchers()));
             case ItemMatcher.AndMatcher am -> obj.add("matchers", serializeMatcherList(am.matchers()));
             case ItemMatcher.ModMatcher mm -> obj.addProperty("mod_id", mm.modId());
+            case ItemMatcher.NotMatcher nm -> obj.add("matchers", serializeMatcherList(nm.matchers()));
+            case ItemMatcher.OneOfMatcher om -> obj.add("matchers", serializeMatcherList(om.matchers()));
+            case ItemMatcher.BlockMatcher ignored -> {
+            }
+            case ItemMatcher.UnknownMatcher um -> obj.addProperty("description", um.description());
         }
         return obj;
+    }
+
+    private static ItemMatcher.DataMatch parseDataMatch(String name) {
+        for (ItemMatcher.DataMatch mode : ItemMatcher.DataMatch.values()) {
+            if (mode.name().equalsIgnoreCase(name)) {
+                return mode;
+            }
+        }
+        return ItemMatcher.DataMatch.AUTO;
     }
 
     private static List<ItemMatcher> parseMatcherList(JsonObject obj) {

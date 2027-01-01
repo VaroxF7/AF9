@@ -86,6 +86,8 @@ tasks.withType(JavaCompile).configureEach {
 tasks.named('test', Test) {
     useJUnitPlatform()
     systemProperty 'ashfall.quests.configDir', rootProject.file('../config/ashfall_quests').absolutePath
+    // Folder with more instances whose quest books the importer shall read, one folder each
+    systemProperty 'ashfall.quests.booksDir', findProperty('ashfall.quests.booksDir') ?: ''
     systemProperty 'ashfall.quests.ftbSourceDir', rootProject.file('../config/ftbquests/quests').absolutePath
     testLogging {
         events 'passed', 'skipped', 'failed'
