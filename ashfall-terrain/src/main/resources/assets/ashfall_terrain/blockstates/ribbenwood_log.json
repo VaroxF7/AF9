@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "ashfall_terrain:block/ribbenwood_log"
+    },
+    "axis=z": {
+      "model": "ashfall_terrain:block/ribbenwood_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "ashfall_terrain:block/ribbenwood_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

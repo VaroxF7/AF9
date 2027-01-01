@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "ashfall_terrain:item/template_spawn_egg",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -13945538
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -1906715
+      }
+    ]
+  }
+}

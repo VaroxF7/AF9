@@ -1,30 +1,34 @@
 package com.dtteam.dtbop.block;
 
+import com.dtteam.dtbop.DynamicTreesBOP;
 import com.dtteam.dynamictrees.api.registry.TypedRegistry;
 import com.dtteam.dynamictrees.block.leaves.DynamicLeavesBlock;
 import com.dtteam.dynamictrees.block.leaves.LeavesProperties;
 import com.dtteam.dynamictrees.block.leaves.ScruffyLeavesProperties;
 import com.dtteam.dynamictrees.utility.CoordUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.DeferredSoundType;
 import org.jetbrains.annotations.NotNull;
 
-import javax.annotation.Nullable;
+import java.util.Optional;
 
 public class CobwebLeavesProperties extends ScruffyLeavesProperties {
+    /** The steps of a vine, the hit of grass: {@code data/dtbop/block_sound_set/cobweb.json}. */
+    private static final ResourceKey<BlockSoundSet> SOUNDS = ResourceKey.create(Registries.BLOCK_SOUND_SET, DynamicTreesBOP.location("cobweb"));
+
     public static final TypedRegistry.EntryType<LeavesProperties> TYPE = TypedRegistry.newType(CobwebLeavesProperties::new);
 
-    public CobwebLeavesProperties(ResourceLocation registryName) {
+    public CobwebLeavesProperties(Identifier registryName) {
         super(registryName);
     }
 
@@ -44,19 +48,19 @@ public class CobwebLeavesProperties extends ScruffyLeavesProperties {
 
     @Override
     protected @NotNull DynamicLeavesBlock createDynamicLeaves(BlockBehaviour.Properties properties) {
-        return new DynamicLeavesBlock(this, properties) {
+        return new DynamicLeavesBlock(getBlockRegistryName(), this, properties) {
             @Override
-            public void fallOn(Level level, BlockState blockState, BlockPos pos, Entity entity, float fallDistance) {
+            public void fallOn(Level level, BlockState blockState, BlockPos pos, Entity entity, double fallDistance) {
             }
 
             @Override
-            public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+            protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
                 entity.makeStuckInBlock(state, new Vec3(0.25D, 0.05F, 0.25D));
             }
 
             @Override
-            public @NotNull SoundType getSoundType(@NotNull BlockState state, @NotNull LevelReader level, @NotNull BlockPos pos, @Nullable Entity entity) {
-                return new DeferredSoundType(1.0F, 1.0F, () -> SoundEvents.VINE_STEP, () -> SoundEvents.VINE_STEP, () -> SoundEvents.VINE_STEP, () -> SoundEvents.GRASS_HIT, () -> SoundEvents.VINE_STEP);
+            protected @NotNull Optional<ResourceKey<BlockSoundSet>> getSounds(@NotNull BlockState state) {
+                return Optional.of(SOUNDS);
             }
 
             public int getHydrationLevelFromNeighbors(LevelAccessor level, BlockPos pos, LeavesProperties leavesProperties) {

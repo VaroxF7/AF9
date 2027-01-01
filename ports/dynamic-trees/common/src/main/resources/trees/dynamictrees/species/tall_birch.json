@@ -20,7 +20,6 @@
             }
         },
         "rot_soil",
-        "bee_nest",
-        "leaf_litter"
+        "bee_nest"
     ]
 }

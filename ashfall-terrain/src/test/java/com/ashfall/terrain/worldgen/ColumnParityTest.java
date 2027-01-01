@@ -7,7 +7,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
@@ -15,64 +14,56 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import com.ashfall.terrain.config.AshfallConfig;
+import com.ashfall.terrain.config.TerraConfig;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.TreeMap;
-import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The far LODs (Noviux SeedGen) must show what the real chunks are, so this test generates real chunks with {@link AshfallChunkGenerator} (fillFromNoise and
- * buildSurface on a ProtoChunk) and compares every block of every column with {@link AshfallColumns#buildColumn}, which is what SeedGen calls. Many seeds,
+ * The far LODs (Noviux SeedGen) must show what the real chunks are, so this test generates real chunks with {@link TerraChunkGenerator} (fillFromNoise and
+ * buildSurface on a ProtoChunk) and compares every block of every column with {@link TerraColumns#buildColumn}, which is what SeedGen calls. Many seeds,
  * chunks spread over the whole map (oceans, rivers, mountains, canyons, volcanoes), a biome registry with Terralith/BOP style and unknown modded biomes in it.
  */
 class ColumnParityTest {
-    private static final int MIN_Y = -64;
-    private static final int HEIGHT = 384;
+    private static final int MIN_Y = -96;
+    private static final int HEIGHT = 608;
     private static final int SEA = 63;
 
     private static Registry<Biome> biomeRegistry;
-    private static AshfallBiomeSource source;
-    private static AshfallChunkGenerator generator;
-
-    static Holder<NoiseGeneratorSettings> overworldSettings() {
-        return VanillaRegistries.createWorldLookup()
-                .lookupOrThrow(Registries.NOISE_SETTINGS)
-                .getOrThrow(NoiseGeneratorSettings.OVERWORLD);
-    }
+    private static TerraBiomeSource source;
+    private static TerraChunkGenerator generator;
 
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        AshfallConfig.generateCaves = false;
+        TerraConfig.generateCaves = false;
         biomeRegistry = moddedBiomes();
-        source = new AshfallBiomeSource(biomeRegistry, true);
-        generator = new AshfallChunkGenerator(source, overworldSettings());
+        source = new TerraBiomeSource(biomeRegistry, true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings(), true);
     }
 
     /** vanilla's biomes plus stand-ins for Terralith and BOP (their ids, so the surface rules by id are exercised) and some unknown modded ones */
     static Registry<Biome> moddedBiomes() {
+        return moddedBiomes(true);
+    }
+
+    static Registry<Biome> moddedBiomes(boolean extras) {
         HolderLookup.RegistryLookup<Biome> vanilla = VanillaRegistries.createWorldLookup().lookupOrThrow(Registries.BIOME);
         MappedRegistry<Biome> registry = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
         vanilla.listElements().forEach(h -> registry.register(h.key(), h.value(), RegistrationInfo.BUILT_IN));
@@ -85,7 +76,7 @@ class ColumnParityTest {
                 "tropical_jungle", "rocky_jungle", "jungle_mountains", "ashen_savanna", "fractured_savanna", "savanna_slopes", "arid_highlands", "savanna_badlands",
                 "ancient_sands", "gravel_desert", "desert_canyon", "desert_spires", "lush_desert", "red_oasis", "desert_oasis", "sandstone_valley", "bryce_canyon",
                 "warped_mesa", "white_mesa", "yellowstone", "volcanic_peaks", "cave/andesite_caves", "cave/crystal_caves", "cave/thermal_caves"};
-        for (int i = 0; i < terralith.length; i++) {
+        for (int i = 0; extras && i < terralith.length; i++) {
             add(registry, "terralith", terralith[i], 0.05f + (i % 17) * 0.1f, 0.1f + (i % 9) * 0.1f);
         }
         String[] bop = {"volcano", "volcanic_plains", "dune_beach", "gravel_beach", "snowy_coniferous_forest", "snowy_fir_clearing", "snowy_maple_woods",
@@ -99,14 +90,39 @@ class ColumnParityTest {
         }
         String[] other = {"ember_peaks", "glacial_fen", "red_dunes", "blue_jungle", "ash_wasteland", "pine_ridge", "sunny_meadow", "salt_flats", "dark_bog",
                 "frost_crag", "magma_caldera", "cloud_steppe", "obsidian_cliffs", "mossy_hollow", "coral_oasis", "old_forest", "birch_clearing"};
-        for (int i = 0; i < other.length; i++) {
+        for (int i = 0; extras && i < other.length; i++) {
             add(registry, "unknownmod", other[i], 0.0f + (i % 11) * 0.17f, 0.0f + (i % 5) * 0.22f);
         }
+        // Terra's own coast biome (data/ashfall_terrain/worldgen/biome/rocky_ridges.json), so its surface rules are part of the comparison
+        add(registry, "ashfall_terrain", "rocky_ridges", 0.3f, 0.6f);
+        add(registry, "ashfall_terrain", "basalt_coast", 0.5f, 0.5f);
+        add(registry, "ashfall_terrain", "sand_swept_savanna", 1.4f, 0.1f);
+        add(registry, "ashfall_terrain", "highland_savanna", 2.0f, 0.0f);
+        add(registry, "ashfall_terrain", "wisconsin_dells", 0.55f, 0.7f);
+        add(registry, "ashfall_terrain", "hot_springs", 0.45f, 0.8f);
+        // the polar seas and the Arctic
+        add(registry, "ashfall_terrain", "breakaway_ocean", 0.0f, 0.5f);
+        add(registry, "ashfall_terrain", "arctic_serene", -0.5f, 0.5f);
+        add(registry, "ashfall_terrain", "the_arctic", -0.7f, 0.4f);
+        add(registry, "ashfall_terrain", "arctic_tundra", 0.16f, 0.4f);
+        // the Ruby Ranges (pre-emerald mountains), so their ruby veined rock is part of the parity comparisons
+        add(registry, "ashfall_terrain", "ruby_ranges", 0.1f, 0.7f);
+        // Terra's own cave biomes (data files in the mod)
+        add(registry, "ashfall_terrain", "ice_caves", -0.7f, 0.4f);
+        add(registry, "ashfall_terrain", "vibrant_caverns", 0.6f, 0.9f);
+        add(registry, "ashfall_terrain", "sulfur_caves", 0.8f, 0.4f);
+        add(registry, "ashfall_terrain", "sand_caves", 2.0f, 0.0f);
+        add(registry, "ashfall_terrain", "volcanic_caves", 2.0f, 0.0f);
+        // the Acidic Plain with the seas its rivers colour, and the Ribben caves
+        add(registry, "ashfall_terrain", "acidic_plain", 0.85f, 0.5f);
+        add(registry, "ashfall_terrain", "acidic_shallows_ocean", 0.6f, 0.5f);
+        add(registry, "ashfall_terrain", "acidic_drift_ocean", 0.6f, 0.5f);
+        add(registry, "ashfall_terrain", "ribben_caves", 0.9f, 0.4f);
         registry.freeze();
         return registry;
     }
 
-    private static void add(MappedRegistry<Biome> registry, String ns, String path, float temperature, float downfall) {
+    static void add(MappedRegistry<Biome> registry, String ns, String path, float temperature, float downfall) {
         Biome biome = new Biome.BiomeBuilder()
                 .hasPrecipitation(true)
                 .temperature(temperature)
@@ -119,44 +135,15 @@ class ColumnParityTest {
     }
 
     /** a structure manager that knows no structures: no foundations to raise the ground */
-    private static StructureManager noStructures() {
-        return new StructureManager(null, null, null) {
-            @Override
-            public List<StructureStart> startsForStructure(int cx, int cz, Predicate<Structure> filter) {
-                return List.of();
-            }
-
-            @Override
-            public List<StructureStart> startsForStructure(int cx, int cz, Structure structure) {
-                return List.of();
-            }
-        };
-    }
-
     private static ProtoChunk realChunk(long seed, int cx, int cz) {
-        ProtoChunk chunk = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.EMPTY, LevelHeightAccessor.create(MIN_Y, HEIGHT), PalettedContainerFactory.create(biomeRegistry), null);
-        generator.fillTerrainChunk(chunk, noStructures());
+        ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, biomeRegistry);
+        generator.fillTerrainChunk(chunk, List.of());
         generator.buildSurface(seed, chunk);
-        // the cave entrances and mountain river tunnels/portals are part of what analytical LODs show
-        if (com.ashfall.terrain.config.AshfallConfig.generateCaves) generator.carveNoiseCaves(chunk, seed, true);
+        // the cave entrances and mountain river tunnels/portals are part of what SeedGen shows
+        if (com.ashfall.terrain.config.TerraConfig.generateCaves) carve(chunk, seed, true);
         generator.carveMountainRivers(chunk);
-        // Apply rock strata layers on the chunk (runs in applyBiomeDecoration in real worlds; now active in FML unit tests too)
-        int minX = chunk.getPos().getMinBlockX();
-        int minZ = chunk.getPos().getMinBlockZ();
-        int maxY = MIN_Y + HEIGHT - 1;
-        net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
-        for (int lx = 0; lx < 16; lx++) {
-            for (int lz = 0; lz < 16; lz++) {
-                int wx = minX + lx;
-                int wz = minZ + lz;
-                int surfaceY = AshfallColumns.clampSurface(AshfallColumns.rawHeight(source, wx, wz, SEA), MIN_Y, maxY);
-                final int flx = lx, flz = lz;
-                AshfallRockLayers.applyColumn(new AshfallColumns.Column() {
-                    @Override public BlockState get(int y) { return chunk.getBlockState(pos.set(flx, y, flz)); }
-                    @Override public void set(int y, BlockState st) { chunk.setBlockState(pos.set(flx, y, flz), st, 0); }
-                }, source.getTerrainNoise(), wx, wz, surfaceY);
-            }
-        }
+        generator.clearFloatingLayers(chunk); // the last step of the terrain; without the blocks of the mod (1.20.1 tests) it had nothing to do here
+        TestBootstrap.rockLayers(chunk, source);
         return chunk;
     }
 
@@ -185,7 +172,7 @@ class ColumnParityTest {
                     for (int lz = 0; lz < 16; lz++) {
                         int wx = (cx << 4) + lx;
                         int wz = (cz << 4) + lz;
-                        AshfallColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null);
+                        TerraColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null);
                         columns++;
                         boolean bad = false;
                         BlockState top = null;
@@ -216,8 +203,148 @@ class ColumnParityTest {
         assertTrue(topBlocks.size() > 6, "the sample should cover many surfaces, saw " + topBlocks);
     }
 
+    /** The same comparison on an Acidic Plain, its coast and the sea around it, which the random places above hardly ever meet. */
+    @Test
+    void columnsOfTheAcidicPlainEqualTheColumnsSeedGenBuilds() {
+        BlockState[] built = new BlockState[HEIGHT];
+        long bad = 0, land = 0;
+        String sample = "";
+        for (long seed : new long[] {1L, 5807981371709050635L}) {
+            source.initForSeed(seed);
+            int[] at = source.nearestAcidicPlain(0, 0, 4);
+            assertTrue(at != null, "no Acidic Plain for seed " + seed);
+            for (int cx = (at[0] >> 4) - 36; cx <= (at[0] >> 4) + 36; cx += 6) {
+                for (int cz = (at[1] >> 4) - 36; cz <= (at[1] >> 4) + 36; cz += 6) {
+                    ProtoChunk chunk = realChunk(seed, cx, cz);
+                    for (int lx = 0; lx < 16; lx++) {
+                        for (int lz = 0; lz < 16; lz++) {
+                            int wx = (cx << 4) + lx, wz = (cz << 4) + lz;
+                            if (TerraColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null) >= SEA) land++;
+                            for (int i = 0; i < HEIGHT; i++) {
+                                BlockState real = chunk.getBlockState(new net.minecraft.core.BlockPos(wx, MIN_Y + i, wz));
+                                if (real == built[i] || real.isAir() && built[i].isAir()) continue;
+                                bad++;
+                                sample = "x " + wx + " y " + (MIN_Y + i) + " z " + wz + ": real " + real + " seedgen " + built[i];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        System.out.println("PARITY Acidic Plain: land columns " + land + ", mismatching blocks " + bad);
+        assertEquals(0, bad, sample);
+        assertTrue(land > 5000, "land columns " + land);
+    }
+
+    /** The cave step of a real chunk without structures: the rock that must stay closed (the snow fields of the Arctic) is put back after the carver. */
+    private static void carve(ProtoChunk chunk, long seed, boolean entrancesOnly) {
+        TerraChunkGenerator.StructureGround ground = generator.structureGround(chunk.getPos(), java.util.List.of());
+        BlockState[][] roof = generator.snapshotStructureRoof(chunk, ground);
+        generator.carveNoiseCaves(chunk, seed, entrancesOnly, ground);
+        generator.restoreStructureRoof(chunk, ground, roof);
+    }
+
+    /** With caves on: the zone under the surface that SeedGen shows must hold the same caves as a real chunk carved over its whole height. */
+    @Test
+    void cavesOfRealChunksEqualTheCavesSeedGenBuilds() {
+        boolean before = TerraConfig.generateCaves;
+        TerraConfig.generateCaves = true;
+        try {
+            BlockState[] built = new BlockState[HEIGHT];
+            long carved = 0;
+            long bad = 0;
+            for (long seed : new long[] {1L, 42L, -7777L}) {
+                source.initForSeed(seed);
+                Random pick = new Random(seed);
+                for (int n = 0; n < 60; n++) {
+                    int cx = pick.nextInt(5000) - 2500;
+                    int cz = pick.nextInt(5000) - 2500;
+                    ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, biomeRegistry);
+                    generator.fillTerrainChunk(chunk, List.of());
+                    generator.buildSurface(seed, chunk);
+                    carve(chunk, seed, false);
+                    generator.carveMountainRivers(chunk);
+                    generator.clearFloatingLayers(chunk);
+                    TestBootstrap.rockLayers(chunk, source);
+                    for (int lx = 0; lx < 16; lx++) {
+                        for (int lz = 0; lz < 16; lz++) {
+                            int wx = (cx << 4) + lx;
+                            int wz = (cz << 4) + lz;
+                            int surface = TerraColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null);
+                            for (int y = Math.max(MIN_Y, surface - TerraCaveField.ENTRANCE_DEPTH); y < MIN_Y + HEIGHT; y++) {
+                                BlockState real = chunk.getBlockState(new net.minecraft.core.BlockPos(wx, y, wz));
+                                if (built[y - MIN_Y].is(net.minecraft.world.level.block.Blocks.CAVE_AIR)) carved++;
+                                // a chunk section holding nothing but air answers "air" for its cave air too, so air counts as air
+                                // the ice of the ice caverns is laid by a later decoration step that SeedGen does not run at this depth, so ice in a real chunk is not a cave mismatch
+                                boolean ice = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(real.getBlock()).getPath().matches(".*(ice|frostrock|rime)");
+                                if (!ice && real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir()) && bad++ < 20) {
+                                    System.out.println("PARITY caves sample seed " + seed + " x " + wx + " y " + y + " z " + wz + " surface " + surface + ": real " + real + " seedgen " + built[y - MIN_Y]);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            System.out.println("PARITY caves: carved blocks compared " + carved + ", mismatching blocks " + bad);
+            assertEquals(0, bad, "SeedGen caves differ from the caves of real chunks");
+            assertTrue(carved > 100, "the sample should hold cave blocks, saw " + carved);
+        } finally {
+            TerraConfig.generateCaves = before;
+        }
+    }
+
     /**
-     * The same real chunks against the ground SeedGen built before it called {@link AshfallColumns} (its own copy of the rules, {@link LegacySeedGenGround}): not a
+     * A massif of the Highland Savanna near the spawn of the test seed: the same caves in both, and no cave mouth in a wall (they stood in them as dark
+     * holes with other stone around them).
+     */
+    @Test
+    void theWallsOfTheHighlandSavannaAreWholeInBoth() {
+        boolean before = TerraConfig.generateCaves;
+        TerraConfig.generateCaves = true;
+        try {
+            long seed = 5807981371709050635L, bad = 0, walls = 0, holes = 0, carved = 0;
+            source.initForSeed(seed);
+            BlockState[] built = new BlockState[HEIGHT];
+            net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+            for (int cx = -25; cx <= -5; cx += 2) {
+                for (int cz = 61; cz <= 79; cz += 2) {
+                    ProtoChunk chunk = TestBootstrap.chunk(new ChunkPos(cx, cz), MIN_Y, HEIGHT, biomeRegistry);
+                    generator.fillTerrainChunk(chunk, List.of());
+                    generator.buildSurface(seed, chunk);
+                    carve(chunk, seed, false);
+                    generator.carveMountainRivers(chunk);
+                    generator.clearFloatingLayers(chunk);
+                    TestBootstrap.rockLayers(chunk, source);
+                    for (int wx = cx << 4; wx < (cx << 4) + 16; wx++) {
+                        for (int wz = cz << 4; wz < (cz << 4) + 16; wz++) {
+                            int surface = TerraColumns.buildColumn(source, null, wx, wz, MIN_Y, HEIGHT, SEA, built, null);
+                            for (int y = surface - TerraCaveField.ENTRANCE_DEPTH; y < MIN_Y + HEIGHT; y++) {
+                                BlockState real = chunk.getBlockState(p.set(wx, y, wz));
+                                if (built[y - MIN_Y].is(net.minecraft.world.level.block.Blocks.CAVE_AIR)) carved++;
+                                if (real != built[y - MIN_Y] && !(real.isAir() && built[y - MIN_Y].isAir())) bad++;
+                            }
+                            if (!TerraHighlands.is(source.getBiomeAtBlock(wx, wz))) continue;
+                            int low = Math.min(Math.min(source.heightAt(wx - 1, wz, SEA), source.heightAt(wx + 1, wz, SEA)), Math.min(source.heightAt(wx, wz - 1, SEA), source.heightAt(wx, wz + 1, SEA)));
+                            if (surface - low < 4) continue;
+                            for (int y = low + 1; y < surface; y++) {
+                                walls++;
+                                if (chunk.getBlockState(p.set(wx, y, wz)).isAir()) holes++;
+                            }
+                        }
+                    }
+                }
+            }
+            System.out.println("PARITY Highland Savanna: carved blocks compared " + carved + ", mismatching blocks " + bad + ", wall blocks " + walls + ", holes in them " + holes);
+            assertEquals(0, bad, "SeedGen caves differ from the caves of real chunks");
+            assertTrue(walls > 1_000, "too few walls: " + walls);
+            assertEquals(0, holes, "caves broke through the walls");
+        } finally {
+            TerraConfig.generateCaves = before;
+        }
+    }
+
+    /**
+     * The same real chunks against the ground SeedGen built before it called {@link TerraColumns} (its own copy of the rules, {@link LegacySeedGenGround}): not a
      * pass/fail check of today's code but the measurement of how far that copy was from the world, and a check that this test can see a difference at all.
      */
     @Test
@@ -267,3 +394,4 @@ class ColumnParityTest {
         assertTrue(badColumns > 0, "the measurement should see the old copy differ from the real chunks");
     }
 }
+

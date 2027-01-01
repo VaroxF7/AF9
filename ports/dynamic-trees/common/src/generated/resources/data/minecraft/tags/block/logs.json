@@ -1,5 +1,7 @@
 {
   "values": [
-    "#dynamictrees:branches"
+    "#dynamictrees:branches",
+    "#dynamictrees:branches_that_burn",
+    "#dynamictrees:stripped_branches_that_burn"
   ]
 }

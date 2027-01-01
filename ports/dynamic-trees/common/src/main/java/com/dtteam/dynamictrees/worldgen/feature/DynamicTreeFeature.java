@@ -45,7 +45,12 @@ public class DynamicTreeFeature implements Feature {
     public static final MapCodec<DynamicTreeFeature> CODEC = MapCodec.unit(INSTANCE);
 
     public static final UniversalPoissonDiscProvider DISC_PROVIDER = new UniversalPoissonDiscProvider();
-    protected static final RandomXOR RANDOM = new RandomXOR();
+    protected static RandomXOR RANDOM = new RandomXOR();
+
+    /** For a world generator whose trees have to follow from the seed and the place alone; the random is told every ground position before it is asked. */
+    public static void setRandom(RandomXOR random) {
+        RANDOM = random;
+    }
 
     private static Block[] concreteBlocks;
 
@@ -94,7 +99,7 @@ public class DynamicTreeFeature implements Feature {
     //We must access the uncached noise, since accessing getBiome or getNoiseBiome calls chunks, which can hang.
     protected static Holder<Biome> getNoiseBiome(LevelContext levelContext, BlockPos pos) {
         if (DTConfigs.SERVER.sampleNoiseBiome.get())
-            return levelContext.accessor().getUncachedBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2);
+            return levelContext.accessor().getUncachedBiome(pos.getX(), pos.getY(), pos.getZ());
         return levelContext.accessor().getBiome(pos);
     }
 

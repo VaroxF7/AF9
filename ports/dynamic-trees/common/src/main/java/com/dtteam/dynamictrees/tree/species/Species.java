@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.tree.species;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.lazyvalue.LazyValue;
 import com.dtteam.dynamictrees.api.network.BranchDestructionData;
@@ -1052,7 +1053,7 @@ public class Species extends RegistryEntry<Species> implements Resettable<Specie
     }
 
     public void setMaxBranchRadius(int maxBranchRadius) {
-        this.maxBranchRadius = Math.clamp(maxBranchRadius, 1, this.getFamily().getMaxBranchRadius());
+        this.maxBranchRadius = MathUtils.clamp(maxBranchRadius, 1, this.getFamily().getMaxBranchRadius());
     }
 
     public Species addAcceptableSoils(String... soilTypes) {
@@ -1630,7 +1631,7 @@ public class Species extends RegistryEntry<Species> implements Resettable<Specie
         //Linear interpolation of suitability with universal growth scalar
         suit = ugs <= 0.5f ? ugs * 2.0f * suit : ((1.0f - ugs) * suit + (ugs - 0.5f)) * 2.0f;
 
-        return (float)Math.clamp(suit, 0.0, 1.0);
+        return (float)MathUtils.clamp(suit, 0.0, 1.0);
     }
 
     public void setClimateTolerance(float climateTolerance) {

@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.model.blockstate;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.network.Connections;
 import com.dtteam.dynamictrees.block.branch.BranchBlock;
 import com.dtteam.dynamictrees.block.branch.ThickBranchBlock;
@@ -49,7 +50,7 @@ public record ThickBranchBlockStateModel(
             fallback.collectParts(state, parts, connectionsData);
             return;
         }
-        coreRadius = Math.clamp(coreRadius, BranchBlock.MAX_RADIUS + 1, ThickBranchBlock.MAX_RADIUS_THICK);
+        coreRadius = MathUtils.clamp(coreRadius, BranchBlock.MAX_RADIUS + 1, ThickBranchBlock.MAX_RADIUS_THICK);
 
         final int[] connections = connectionsData.getAllRadii();
         final Direction forceRingDir = ((ModelConnections) connectionsData).getRingOnly();

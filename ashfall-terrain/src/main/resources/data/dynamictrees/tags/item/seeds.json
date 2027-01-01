@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "ashfall_terrain:ribbenwood_seed",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:emberwood_seed",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:never"
+    }
+  ],
+  "type": "neoforge:remove_features",
+  "biomes": [],
+  "features": [],
+  "steps": []
+}

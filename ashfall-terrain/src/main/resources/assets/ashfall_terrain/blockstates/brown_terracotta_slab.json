@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/brown_terracotta_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/brown_terracotta_slab_top"
+    },
+    "type=double": {
+      "model": "minecraft:block/brown_terracotta"
+    }
+  }
+}

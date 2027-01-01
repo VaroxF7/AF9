@@ -4,7 +4,7 @@
     "minecraft:red_sand"
   ],
   "result": {
-    "id": "ashfall_terrain:red_sand_layer",
-    "count": 8
+    "count": 8,
+    "id": "ashfall_terrain:red_sand_layer"
   }
 }

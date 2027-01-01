@@ -1,0 +1,55 @@
+{
+  "variants": {
+    "colour=violet": [
+      {
+        "model": "ashfall_terrain:block/tube_sponge_violet"
+      },
+      {
+        "model": "ashfall_terrain:block/tube_sponge_violet",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/tube_sponge_violet",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/tube_sponge_violet",
+        "y": 270
+      }
+    ],
+    "colour=yellow": [
+      {
+        "model": "ashfall_terrain:block/tube_sponge_yellow"
+      },
+      {
+        "model": "ashfall_terrain:block/tube_sponge_yellow",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/tube_sponge_yellow",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/tube_sponge_yellow",
+        "y": 270
+      }
+    ],
+    "colour=rose": [
+      {
+        "model": "ashfall_terrain:block/tube_sponge_rose"
+      },
+      {
+        "model": "ashfall_terrain:block/tube_sponge_rose",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/tube_sponge_rose",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/tube_sponge_rose",
+        "y": 270
+      }
+    ]
+  }
+}

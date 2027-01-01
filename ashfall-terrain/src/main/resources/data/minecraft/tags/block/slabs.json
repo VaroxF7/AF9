@@ -1,6 +1,19 @@
 {
-  "replace": false,
   "values": [
+    "ashfall_terrain:red_rock_slab",
+    "ashfall_terrain:speckled_red_rock_slab",
+    "ashfall_terrain:layered_red_rock_slab",
+    "ashfall_terrain:dark_red_rock_slab",
+    "ashfall_terrain:dusky_rock_slab",
+    "ashfall_terrain:pale_rock_slab",
+    "ashfall_terrain:terracotta_slab",
+    "ashfall_terrain:light_gray_terracotta_slab",
+    "ashfall_terrain:white_terracotta_slab",
+    "ashfall_terrain:brown_terracotta_slab",
+    "ashfall_terrain:packed_mud_slab",
+    "ashfall_terrain:dead_tube_coral_block_slab",
+    "ashfall_terrain:dead_brain_coral_block_slab",
+    "ashfall_terrain:dead_bubble_coral_block_slab",
     "ashfall_terrain:granite_cobble_slab",
     "ashfall_terrain:granite_smooth_slab",
     "ashfall_terrain:granite_bricks_slab",
@@ -60,6 +73,19 @@
     "ashfall_terrain:gneiss_bricks_slab",
     "ashfall_terrain:marble_cobble_slab",
     "ashfall_terrain:marble_smooth_slab",
-    "ashfall_terrain:marble_bricks_slab"
+    "ashfall_terrain:marble_bricks_slab",
+    "ashfall_terrain:glacier_ice_slab",
+    "ashfall_terrain:deep_ice_slab",
+    "ashfall_terrain:rime_slab",
+    "ashfall_terrain:frostrock_slab",
+    "ashfall_terrain:flowstone_slab",
+    "ashfall_terrain:corroded_rock_slab",
+    "ashfall_terrain:palestone_slab",
+    "ashfall_terrain:sulfur_slab",
+    "ashfall_terrain:polished_sulfur_slab",
+    "ashfall_terrain:sulfur_brick_slab",
+    "ashfall_terrain:cinnabar_slab",
+    "ashfall_terrain:polished_cinnabar_slab",
+    "ashfall_terrain:cinnabar_brick_slab"
   ]
 }

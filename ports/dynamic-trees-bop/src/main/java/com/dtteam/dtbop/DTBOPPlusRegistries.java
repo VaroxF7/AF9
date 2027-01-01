@@ -8,10 +8,9 @@ import com.dtteam.dynamictrees.api.worldgen.FeatureCanceller;
 import com.dtteam.dynamictrees.tree.species.Species;
 import com.dtteam.dynamictrees.worldgen.featurecancellation.MushroomFeatureCanceller;
 import com.dtteam.dynamictreesplus.block.mushroom.CapProperties;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.configurations.HugeMushroomFeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.AbstractHugeMushroomFeature;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import com.dtteam.dtbop.block.GlowShroomCapProperties;
@@ -19,17 +18,17 @@ import com.dtteam.dtbop.tree.GlowshroomSpecies;
 
 public class DTBOPPlusRegistries {
 
-    public static final FeatureCanceller MUSHROOM_CANCELLER = new MushroomFeatureCanceller<>(ResourceLocation.fromNamespaceAndPath(DynamicTreesBOP.MOD_ID,"mushroom"), HugeMushroomFeatureConfiguration.class){
+    public static final FeatureCanceller MUSHROOM_CANCELLER = new MushroomFeatureCanceller<>(Identifier.fromNamespaceAndPath(DynamicTreesBOP.MOD_ID,"mushroom"), AbstractHugeMushroomFeature.class){
         @Override
-        public boolean shouldCancel(final ConfiguredFeature<?, ?> configuredFeature, final BiomePropertySelectors.NormalFeatureCancellation featureCancellations) {
-            final ResourceLocation featureRegistryName = BuiltInRegistries.FEATURE.getKey(configuredFeature.feature());
+        public boolean shouldCancel(final Feature configuredFeature, final BiomePropertySelectors.NormalFeatureCancellation featureCancellations) {
+            final Identifier featureRegistryName = BuiltInRegistries.FEATURE_TYPE.getKey(configuredFeature.codec());
             if (featureRegistryName == null) {return false;}
 
-            if (configuredFeature.config() instanceof HugeMushroomFeatureConfiguration) {
+            if (configuredFeature instanceof AbstractHugeMushroomFeature) {
                 return true;
             }
 
-            Feature<?> f = configuredFeature.feature();
+            Feature f = configuredFeature;
 
             return f instanceof SmallRedMushroomFeature ||
                     f instanceof HugeToadstoolFeature ||

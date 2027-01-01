@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/tube_worms_0"
+      },
+      {
+        "model": "ashfall_terrain:block/tube_worms_1"
+      }
+    ]
+  }
+}

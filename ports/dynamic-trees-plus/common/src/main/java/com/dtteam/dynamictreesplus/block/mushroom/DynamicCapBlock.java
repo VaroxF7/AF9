@@ -213,7 +213,7 @@ public class DynamicCapBlock extends HugeMushroomBlock implements TreePart, Upda
         if (level.getBlockState(pos).getBlock() != this) return;
         int dist = state.getValue(DISTANCE);
         boolean supportFound = false;
-        for (BlockPos offPos : BlockPos.withinManhattan(pos, 1, 1, 1)) {
+        for (BlockPos offPos : BlockPos.withinBoxByManhattanDistance(pos, 1, 1, 1)) {
             if (offPos == pos) continue;
             BlockState offsetState = level.getBlockState(offPos);
             //If we find a cap block the previous age or the center block all is good
@@ -239,23 +239,10 @@ public class DynamicCapBlock extends HugeMushroomBlock implements TreePart, Upda
         super.fallOn(level, state, pos, entity, fallDistance * 0.5F);
     }
 
-    //Same behavior as beds
+    //Same behavior as beds: the 0.66 they had before the game took over the bouncing
     @Override
-    public void updateEntityMovementAfterFallOn(BlockGetter level, Entity entity) {
-        if (entity.isSuppressingBounce()) {
-            super.updateEntityMovementAfterFallOn(level, entity);
-        } else {
-            this.bounceUp(entity);
-        }
-    }
-
-    //Same behavior as beds
-    private void bounceUp(Entity entity) {
-        Vec3 vec3 = entity.getDeltaMovement();
-        if (vec3.y < 0.0) {
-            double d0 = entity instanceof LivingEntity ? 1.0 : 0.8;
-            entity.setDeltaMovement(vec3.x, -vec3.y * 0.66F * d0, vec3.z);
-        }
+    public float getBounceRestitution() {
+        return 0.66F;
     }
 
 }

@@ -1,6 +1,7 @@
 package com.ashfall.lod.neoforge;
 
 import com.ashfall.lod.api.LodConfig;
+import com.ashfall.lod.seedgen.SeedSelfCheck;
 import com.ashfall.lod.sync.LodSyncProtocol;
 import com.ashfall.lod.sync.ServerLodDaemon;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,6 +87,7 @@ public final class AshfallLodMod {
     }
 
     private void onServerStarted(ServerStartedEvent event) {
+        SeedSelfCheck.runIfAsked(event.getServer());
         if (!CONFIG.isEnableServerLodDaemon()) {
             return;
         }

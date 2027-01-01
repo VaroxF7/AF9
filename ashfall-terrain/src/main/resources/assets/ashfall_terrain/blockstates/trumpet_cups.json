@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/trumpet_cups"
+      },
+      {
+        "model": "ashfall_terrain:block/trumpet_cups",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/trumpet_cups",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/trumpet_cups",
+        "y": 270
+      },
+      {
+        "model": "ashfall_terrain:block/trumpet_cups_1"
+      },
+      {
+        "model": "ashfall_terrain:block/trumpet_cups_1",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/trumpet_cups_1",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/trumpet_cups_1",
+        "y": 270
+      }
+    ]
+  }
+}

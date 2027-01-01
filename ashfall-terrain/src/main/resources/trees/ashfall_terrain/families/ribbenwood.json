@@ -1,0 +1,7 @@
+{
+  "common_leaves": "ashfall_terrain:ribbenwood",
+  "common_species": "ashfall_terrain:ribbenwood",
+  "primitive_log": "ashfall_terrain:ribbenwood_log",
+  "generate_stripped_branch": false,
+  "max_branch_radius": 8
+}

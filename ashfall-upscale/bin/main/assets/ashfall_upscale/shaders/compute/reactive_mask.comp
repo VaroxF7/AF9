@@ -1,0 +1,63 @@
+#version 460
+
+// Clean-room Ashfall Upscale Reactive Mask Compute Shader (R8_UNORM)
+// Identifies water, translucent glass/ice, swaying foliage, and particles to prevent
+// temporal ghosting in FSR 3.1 / FSR 4 / DLSS. Also fuses optional Ashfall-LOD reactive mask.
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D uOpaqueColor;
+layout(set = 0, binding = 1) uniform sampler2D uPreUpscaleColor;
+layout(set = 0, binding = 2) uniform sampler2D uLodReactiveMask;
+layout(set = 0, binding = 3, r8) uniform writeonly image2D uOutReactiveMask;
+
+layout(push_constant) uniform ReactiveMaskParams {
+    uvec2 renderSize;
+    float scale;            // Amplification factor for translucent color deltas (default 0.9)
+    float threshold;        // Noise floor cutoff (default 0.05)
+    float binaryValue;      // Clamped reactivity ceiling (default 0.95)
+    uint flags;             // bit 0 = hasLodReactiveMask, bit 1 = applyTonemap, bit 2 = maxChannelDelta
+} pc;
+
+vec3 reinhardTonemap(vec3 c) {
+    vec3 clamped = max(c, vec3(0.0));
+    return clamped / (vec3(1.0) + clamped);
+}
+
+void main() {
+    uvec2 pixel = gl_GlobalInvocationID.xy;
+    if (pixel.x >= pc.renderSize.x || pixel.y >= pc.renderSize.y) {
+        return;
+    }
+
+    vec4 opaqueSample = texelFetch(uOpaqueColor, ivec2(pixel), 0);
+    vec4 finalSample = texelFetch(uPreUpscaleColor, ivec2(pixel), 0);
+
+    vec3 cOpaque = opaqueSample.rgb;
+    vec3 cFinal = finalSample.rgb;
+    if ((pc.flags & 2u) != 0u) {
+        cOpaque = reinhardTonemap(cOpaque);
+        cFinal = reinhardTonemap(cFinal);
+    }
+
+    vec3 delta = abs(cFinal - cOpaque);
+    float diff = ((pc.flags & 4u) != 0u)
+        ? max(delta.r, max(delta.g, delta.b))
+        : length(delta);
+
+    float reactive = 0.0;
+    if (diff > pc.threshold) {
+        reactive = clamp((diff - pc.threshold) * pc.scale, 0.0, pc.binaryValue);
+    }
+
+    // Alpha channel of pre-upscale color can carry explicit particle/water hint when encoded
+    float alphaHint = clamp(1.0 - finalSample.a, 0.0, 1.0);
+    reactive = max(reactive, alphaHint * pc.binaryValue);
+
+    if ((pc.flags & 1u) != 0u) {
+        float lodReactive = texelFetch(uLodReactiveMask, ivec2(pixel), 0).r;
+        reactive = max(reactive, lodReactive);
+    }
+
+    imageStore(uOutReactiveMask, ivec2(pixel), vec4(clamp(reactive, 0.0, 1.0), 0.0, 0.0, 0.0));
+}

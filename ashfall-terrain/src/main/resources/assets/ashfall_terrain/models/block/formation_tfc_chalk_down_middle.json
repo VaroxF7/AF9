@@ -1,0 +1,6 @@
+{
+  "parent": "ashfall_terrain:block/formation_template/down_middle",
+  "textures": {
+    "all": "ashfall_terrain:block/chalk"
+  }
+}

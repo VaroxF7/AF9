@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "": {
+      "type": "dynamictrees:surface_root",
+      "textures": {
+        "bark": "biomesoplenty:block/pine_log"
+      }
+    }
+  }
+}

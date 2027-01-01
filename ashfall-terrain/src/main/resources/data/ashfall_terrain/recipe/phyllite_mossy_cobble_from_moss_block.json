@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "ashfall_terrain:phyllite_cobble",
+    "minecraft:moss_block"
+  ],
+  "result": {
+    "id": "ashfall_terrain:phyllite_mossy_cobble"
+  }
+}

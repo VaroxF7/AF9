@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/chert_gravel"
+      },
+      {
+        "model": "ashfall_terrain:block/chert_gravel",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/chert_gravel",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/chert_gravel",
+        "y": 270
+      }
+    ]
+  }
+}

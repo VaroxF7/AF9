@@ -1,0 +1,20 @@
+{
+  "id": "ashfall_seasons:tropical",
+  "biomes": [
+    "minecraft:jungle",
+    "minecraft:sparse_jungle",
+    "minecraft:bamboo_jungle",
+    "minecraft:mangrove_swamp",
+    "minecraft:swamp"
+  ],
+  "winterTempDelta": -0.05,
+  "summerTempDelta": 0.10,
+  "winterSnowlineDrop": 0.0,
+  "summerSnowlineRise": 12.0,
+  "springCropMultiplier": 1.20,
+  "summerCropMultiplier": 1.20,
+  "autumnCropMultiplier": 1.15,
+  "winterCropMultiplier": 1.10,
+  "autumnFoliageRgb": 5611576,
+  "winterFoliageRgb": 5216308
+}

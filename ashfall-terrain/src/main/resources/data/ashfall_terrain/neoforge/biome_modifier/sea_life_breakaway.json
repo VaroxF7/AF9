@@ -1,0 +1,68 @@
+{
+  "type": "ashfall_terrain:add_optional_spawns",
+  "biomes": [
+    "ashfall_terrain:breakaway_ocean"
+  ],
+  "spawns": [
+    {
+      "type": "ashfall_terrain:polar_cod",
+      "weight": 20,
+      "min": 8,
+      "max": 14
+    },
+    {
+      "type": "ashfall_terrain:beluga",
+      "weight": 7,
+      "min": 2,
+      "max": 4
+    },
+    {
+      "type": "ashfall_terrain:narwhal",
+      "weight": 3,
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "ashfall_terrain:humpback_whale",
+      "weight": 2,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "ashfall_terrain:lions_mane_jellyfish",
+      "weight": 4,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "type": "ashfall_terrain:spider_crab",
+      "weight": 6,
+      "min": 1,
+      "max": 2
+    },
+    {
+      "type": "ashfall_terrain:greenland_shark",
+      "weight": 2,
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "ashfall_terrain:walrus",
+      "weight": 6,
+      "min": 2,
+      "max": 4
+    },
+    {
+      "type": "alexsmobs:orca",
+      "weight": 2,
+      "min": 2,
+      "max": 3
+    },
+    {
+      "type": "alexsmobs:seal",
+      "weight": 6,
+      "min": 3,
+      "max": 5
+    }
+  ]
+}

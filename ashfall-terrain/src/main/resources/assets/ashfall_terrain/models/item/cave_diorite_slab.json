@@ -1,1 +1,3 @@
-{"parent": "ashfall_terrain:block/cave_diorite_slab"}
+{
+  "parent": "ashfall_terrain:block/cave_diorite_slab"
+}

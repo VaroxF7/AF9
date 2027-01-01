@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "dynamictrees"
+    }
+  ],
+  "type": "dynamictrees:voluntary",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashfall_terrain:emberwood_seed",
+          "condition": {
+            "type": "dynamictrees:voluntary_seed_drop_chance",
+            "rarity": 1.0
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package com.ashfall.terrain.worldgen;
 
+import com.ashfall.terrain.util.GameStructures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntBinaryOperator;
@@ -9,12 +10,14 @@ import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Beardifier;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -30,7 +33,7 @@ import com.ashfall.terrain.util.NoiseGenerator;
  * Applies vanilla 3D {@link Beardifier} carving and floor foundation support for subterranean
  * {@link TerrainAdjustment#BEARD_BOX} / {@link TerrainAdjustment#BEARD_THIN} structures such as Ancient Cities.
  *
- * <p>Because Novigen fills terrain columns by heightfield rather than a 3D density router, and
+ * <p>Because Terra fills terrain columns by heightfield rather than a 3D density router, and
  * {@link StructureTerrainBlender} skips deep structures to avoid surface craters, deep structures
  * otherwise generate buried inside solid deepslate or cut by deep carvers, lava, and aquifers.
  */
@@ -40,7 +43,7 @@ public final class SubterraneanBeardifier {
     private static final double FOUNDATION_THRESHOLD = 0.14;
     private static final double QUICK_SKIP_DENSITY = 0.09;
     private static final int SUBTERRANEAN_CLEARANCE = 10;
-    private static final int SURFACE_ROOF_MARGIN = AshfallCaveField.ROOF;
+    private static final int SURFACE_ROOF_MARGIN = TerraCaveField.ROOF;
 
     private static final BlockState CAVE_AIR = Blocks.CAVE_AIR.defaultBlockState();
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
@@ -63,9 +66,9 @@ public final class SubterraneanBeardifier {
         }
     }
 
-    /** Chunk-local collection of subterranean structure pieces, junctions, and compiled {@link Beardifier}. */
+    /** Chunk-local collection of subterranean structure pieces, junctions, and their {@link Beard}. */
     public record Context(
-            Beardifier beardifier,
+            Beard beard,
             List<ClearBox> clearBoxes,
             List<JigsawJunction> junctions,
             int minY,
@@ -104,8 +107,8 @@ public final class SubterraneanBeardifier {
         if (structureManager == null) {
             return null;
         }
-        List<StructureStart> starts = structureManager.startsForStructure(
-                chunkPos.x(), chunkPos.z(), s -> s.terrainAdaptation() != TerrainAdjustment.NONE);
+        List<StructureStart> starts = GameStructures.starts(structureManager, 
+                chunkPos, s -> s.terrainAdaptation() != TerrainAdjustment.NONE);
         if (starts.isEmpty()) {
             return null;
         }
@@ -180,55 +183,57 @@ public final class SubterraneanBeardifier {
         if (rigids.isEmpty() && junctions.isEmpty()) {
             return null;
         }
-        BoundingBox affectedBox = new BoundingBox(
-                minBlockX - Beardifier.BEARD_KERNEL_RADIUS,
-                yBounds[0],
-                minBlockZ - Beardifier.BEARD_KERNEL_RADIUS,
-                maxBlockX + Beardifier.BEARD_KERNEL_RADIUS,
-                yBounds[1],
-                maxBlockZ + Beardifier.BEARD_KERNEL_RADIUS);
-        Beardifier beardifier = new Beardifier(List.copyOf(rigids), List.copyOf(junctions), affectedBox);
         return new Context(
-                beardifier,
+                new Beard(rigids, junctions),
                 clearBoxes,
                 List.copyOf(junctions),
                 yBounds[0],
                 yBounds[1]);
     }
 
-    private static volatile java.lang.reflect.Method[] yungSetters;
-
     /**
-     * YUNG's API mixes extra per-beardifier data into {@link Beardifier} and reads it in every {@code compute()}, but only fills it when the
-     * beardifier comes from {@code Beardifier.forStructuresInChunk}. A beardifier built directly (as here) keeps null iterators there and
-     * YUNG's density hook throws a NullPointerException ("ObjectListIterator.back(int)" on null), crashing world generation near
-     * subterranean structures. Hand it empty iterators: Novigen's pieces are not YUNG structures, so YUNG adds nothing. Reflection keeps
-     * YUNG an optional mod; without it this does nothing.
+     * The pull of the structures on the ground around them, in the doubles of 1.20.1's {@code Beardifier} (26.4's counts in floats and only answers for whole
+     * density volumes); only the two adjustments that carve are ever asked for here.
      */
-    private static void clearForeignBeardifierData(Beardifier beardifier) {
-        java.lang.reflect.Method[] setters = yungSetters;
-        if (setters == null) {
-            java.lang.reflect.Method rigid = null, junction = null;
-            for (java.lang.reflect.Method m : beardifier.getClass().getMethods()) {
-                if (m.getParameterCount() != 1 || !it.unimi.dsi.fastutil.objects.ObjectListIterator.class.isAssignableFrom(m.getParameterTypes()[0])) {
-                    continue;
+    record Beard(List<Beardifier.Rigid> pieces, List<JigsawJunction> junctions) {
+        private static final int R = Beardifier.BEARD_KERNEL_RADIUS;
+        private static final float[] KERNEL = new float[2 * R * 2 * R * 2 * R];
+
+        static {
+            for (int z = 0; z < 2 * R; z++) {
+                for (int x = 0; x < 2 * R; x++) {
+                    for (int y = 0; y < 2 * R; y++) {
+                        KERNEL[(z * 2 * R + x) * 2 * R + y] = (float) Math.pow(Math.E, -Mth.lengthSquared(x - R, y - R + 0.5, z - R) / 16.0);
+                    }
                 }
-                if (m.getName().equals("setEnhancedRigidIterator")) rigid = m;
-                else if (m.getName().equals("setEnhancedJunctionIterator")) junction = m;
-            }
-            setters = new java.lang.reflect.Method[]{rigid, junction};
-            yungSetters = setters;
-            if (rigid != null || junction != null) {
-                org.slf4j.LoggerFactory.getLogger("ashfall_terrain").info("Novigen: YUNG's API beardifier hook found, subterranean beardifiers get empty YUNG data");
             }
         }
-        for (java.lang.reflect.Method m : setters) {
-            if (m == null) continue;
-            try {
-                m.invoke(beardifier, new it.unimi.dsi.fastutil.objects.ObjectArrayList<>().iterator());
-            } catch (ReflectiveOperationException | RuntimeException ignored) {
-                //leave it: at worst the old behaviour
+
+        double at(int x, int y, int z) {
+            double sum = 0.0;
+            for (int i = 0, n = this.pieces.size(); i < n; i++) {
+                Beardifier.Rigid piece = this.pieces.get(i);
+                BoundingBox box = piece.box();
+                int dx = Math.max(0, Math.max(box.minX() - x, x - box.maxX()));
+                int dz = Math.max(0, Math.max(box.minZ() - z, z - box.maxZ()));
+                int ground = box.minY() + piece.groundLevelDelta();
+                int up = y - ground;
+                int dy = piece.terrainAdjustment() == TerrainAdjustment.BEARD_BOX ? Math.max(0, Math.max(ground - y, y - box.maxY())) : up;
+                sum += pull(dx, dy, dz, up) * 0.8;
             }
+            for (int i = 0, n = this.junctions.size(); i < n; i++) {
+                JigsawJunction junction = this.junctions.get(i);
+                int dy = y - junction.getSourceGroundY();
+                sum += pull(x - junction.getSourceX(), dy, z - junction.getSourceZ(), dy) * 0.4;
+            }
+            return sum;
+        }
+
+        private static double pull(int dx, int dy, int dz, int up) {
+            if (dx < -R || dx >= R || dy < -R || dy >= R || dz < -R || dz >= R) return 0.0;
+            double h = up + 0.5;
+            double d = -h * Mth.fastInvSqrt(Mth.lengthSquared(dx, h, dz) / 2.0) / 2.0;
+            return d * KERNEL[((dz + R) * 2 * R + dx + R) * 2 * R + dy + R];
         }
     }
 
@@ -261,7 +266,7 @@ public final class SubterraneanBeardifier {
                 if (!ctx.affectsColumn(wx, wz)) {
                     continue;
                 }
-                int surfaceY = AshfallColumns.clampSurface(heightSampler.applyAsInt(wx, wz), minWorldY, maxWorldY);
+                int surfaceY = TerraColumns.clampSurface(heightSampler.applyAsInt(wx, wz), minWorldY, maxWorldY);
                 int colMaxY = Math.min(scanMaxY, surfaceY - SURFACE_ROOF_MARGIN);
                 if (scanMinY > colMaxY) {
                     continue;
@@ -280,7 +285,7 @@ public final class SubterraneanBeardifier {
                         continue;
                     }
 
-                    double density = ctx.beardifier().sampleValue(null, wx, y, wz);
+                    double density = ctx.beard().at(wx, y, wz);
                     if (Math.abs(density) < QUICK_SKIP_DENSITY) {
                         continue;
                     }

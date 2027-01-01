@@ -51,7 +51,7 @@ public final class UpscaleDiagnosticsOverlay {
     }
 
     public static List<String> formatOverlayLines(UpscalerManager.DiagnosticsSnapshot snap) {
-        String header = "Ashfall Upscale [" + snap.backend().label() + "]";
+        String header = "Ashfall Upscale [" + snap.providerName() + "]";
         String resLine = String.format(
                 "Res: %dx%d -> %dx%d (%s, %d%%)",
                 snap.renderWidth(), snap.renderHeight(),
@@ -66,6 +66,9 @@ public final class UpscaleDiagnosticsOverlay {
                 snap.lodDepthLinked() ? "Fused" : "Vanilla",
                 snap.trackedEntities()
         );
-        return List.of(header, resLine, timingLine);
+        if (snap.note().isEmpty()) {
+            return List.of(header, resLine, timingLine);
+        }
+        return List.of(header, resLine, timingLine, "Note: " + snap.note());
     }
 }

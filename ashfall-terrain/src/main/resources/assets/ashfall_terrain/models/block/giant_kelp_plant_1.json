@@ -1,0 +1,7 @@
+{
+  "parent": "ashfall_terrain:block/wide_cross",
+  "textures": {
+    "cross": "ashfall_terrain:block/sea/giant_kelp_plant_1",
+    "particle": "ashfall_terrain:block/sea/giant_kelp_plant_1"
+  }
+}

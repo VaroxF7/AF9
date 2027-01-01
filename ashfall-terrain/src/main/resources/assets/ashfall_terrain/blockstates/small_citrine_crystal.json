@@ -1,0 +1,175 @@
+{
+  "variants": {
+    "facing=up": [
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal"
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "y": 270
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1"
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "y": 270
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2"
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "y": 270
+      }
+    ],
+    "facing=down": [
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "x": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "x": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "x": 180,
+        "y": 270
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "x": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "facing=north": [
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "x": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "x": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "x": 90
+      }
+    ],
+    "facing=east": [
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "x": 90,
+        "y": 90
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "x": 90,
+        "y": 90
+      }
+    ],
+    "facing=south": [
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "x": 90,
+        "y": 180
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "x": 90,
+        "y": 180
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_1",
+        "x": 90,
+        "y": 270
+      },
+      {
+        "model": "ashfall_terrain:block/small_citrine_crystal_2",
+        "x": 90,
+        "y": 270
+      }
+    ]
+  }
+}

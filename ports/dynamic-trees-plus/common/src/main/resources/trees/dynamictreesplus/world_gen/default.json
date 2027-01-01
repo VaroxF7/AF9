@@ -9,15 +9,16 @@
         }
       },
       "density": { "math": { "add": [ { "mul": [ "noise", 0.6 ] },  0.4 ] } },
-      "chance": 0.06
+      "chance": 0.1
     }
   },
   {
-    "select": { "tag": "#minecraft:is_badlands", "name": "!minecraft:wooded_badlands" },
+    "_comment": "Biomes O' Plenty counts its wasteland steppe as badlands since 26.3. It had no cacti on 1.20.1.",
+    "select": { "tag": "#minecraft:is_badlands", "name": "!(minecraft:wooded_badlands|biomesoplenty:wasteland_steppe)" },
     "apply": {
       "species": "dynamictreesplus:saguaro_cactus",
       "density": { "math": { "add": [ { "mul": [ "noise", 0.6 ] }, 0.4 ] } },
-      "chance": 0.2
+      "chance": 0.3
     }
   },
   {
@@ -54,7 +55,7 @@
     "apply": {
       "species": {
         "random": {
-          "dark_oak": 20,
+          "dark_oak": 24,
           "dynamictreesplus:red_mushroom": 2,
           "dynamictreesplus:brown_mushroom": 1
         }

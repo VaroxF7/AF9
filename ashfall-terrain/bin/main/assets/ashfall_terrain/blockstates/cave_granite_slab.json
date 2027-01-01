@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "ashfall_terrain:block/cave_granite_slab"
+  },
+  "type=top": {
+   "model": "ashfall_terrain:block/cave_granite_slab_top"
+  },
+  "type=double": {
+   "model": "minecraft:block/granite"
+  }
+ }
+}

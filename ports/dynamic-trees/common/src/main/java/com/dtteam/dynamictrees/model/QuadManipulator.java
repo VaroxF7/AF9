@@ -33,6 +33,11 @@ public class QuadManipulator {
 
     private static @NonNull List<BakedQuad> getMultiPartQuads(MultiPartModel mpModel, BlockState stateIn, Vec3 offset, RandomSource rand, @Nullable ModelConnections modelData) {
         List<BakedQuad> list = new LinkedList<>();
+        if (mpModel.models == null) {
+            // The game only selects the sub models of a state once it is drawn in a chunk. A falling tree can
+            // hold states that never were, and those blocks would be missing from it.
+            mpModel.collectParts(rand, new ArrayList<>());
+        }
         for (BlockStateModel subModel : Optional.ofNullable(mpModel.models).orElse(Collections.emptyList())){
             rand.setSeed(rand.nextLong());
             list.addAll(getQuads(subModel, stateIn, offset, everyFace, rand, modelData));

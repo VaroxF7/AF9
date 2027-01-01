@@ -1,0 +1,42 @@
+{
+  "textures": {
+    "mat": "ashfall_terrain:block/sea/sargassum_mat_2",
+    "particle": "ashfall_terrain:block/sea/sargassum_mat_0"
+  },
+  "ambientocclusion": false,
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.25,
+        0.0
+      ],
+      "to": [
+        16.0,
+        0.25,
+        16.0
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#mat"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#mat"
+        }
+      },
+      "shade": false
+    }
+  ]
+}

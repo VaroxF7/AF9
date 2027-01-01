@@ -1,0 +1,16 @@
+{
+  "values": [
+    "ashfall_terrain:ribben_moss_block",
+    "ashfall_terrain:ribben_moss_carpet",
+    "ashfall_terrain:ribben_leaves",
+    "ashfall_terrain:ember_leaves",
+    {
+      "id": "ashfall_terrain:ribbenwood_leaves",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:emberwood_leaves",
+      "required": false
+    }
+  ]
+}

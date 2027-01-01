@@ -44,6 +44,12 @@ neoForge {
         server {
             server()
             programArgument '--nogui'
+            systemProperty 'ashfall.seedgen.selfcheck', System.getProperty('ashfall.seedgen.selfcheck', '')
+            systemProperty 'ashfall.seedgen.reversed', System.getProperty('ashfall.seedgen.reversed', 'false')
+            systemProperty 'ashfall.seedgen.fullTerrain', System.getProperty('ashfall.seedgen.fullTerrain', 'false')
+            systemProperty 'ashfall.seedgen.asOnServer', System.getProperty('ashfall.seedgen.asOnServer', 'false')
+            systemProperty 'ashfall.seedgen.checkRadius', System.getProperty('ashfall.seedgen.checkRadius', '30')
+            systemProperty 'ashfall.seedgen.checkSeconds', System.getProperty('ashfall.seedgen.checkSeconds', '60')
         }
     }
 
@@ -84,6 +90,10 @@ dependencies {
     testRuntimeOnly "org.lwjgl:lwjgl-vma:${mojangLwjgl}:${lwjglNatives}"
     testRuntimeOnly "org.lwjgl:lwjgl-shaderc:${mojangLwjgl}"
     testRuntimeOnly "org.lwjgl:lwjgl-shaderc:${mojangLwjgl}:${lwjglNatives}"
+
+    // Minecraft brings it along in the game, plain unit tests need it on their own.
+    testRuntimeOnly 'it.unimi.dsi:fastutil:8.5.19'
+    testRuntimeOnly 'org.slf4j:slf4j-api:2.0.20'
 
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'

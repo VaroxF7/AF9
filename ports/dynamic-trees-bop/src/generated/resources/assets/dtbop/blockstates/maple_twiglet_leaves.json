@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "biomesoplenty:block/red_maple_leaves"
+      "model": "minecraft:block/red_poplar_leaves"
     }
   }
 }

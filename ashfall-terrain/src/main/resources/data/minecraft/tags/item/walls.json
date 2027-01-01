@@ -1,6 +1,11 @@
 {
-  "replace": false,
   "values": [
+    "ashfall_terrain:red_rock_wall",
+    "ashfall_terrain:speckled_red_rock_wall",
+    "ashfall_terrain:layered_red_rock_wall",
+    "ashfall_terrain:dark_red_rock_wall",
+    "ashfall_terrain:dusky_rock_wall",
+    "ashfall_terrain:pale_rock_wall",
     "ashfall_terrain:granite_cobble_wall",
     "ashfall_terrain:granite_smooth_wall",
     "ashfall_terrain:granite_bricks_wall",
@@ -60,6 +65,12 @@
     "ashfall_terrain:gneiss_bricks_wall",
     "ashfall_terrain:marble_cobble_wall",
     "ashfall_terrain:marble_smooth_wall",
-    "ashfall_terrain:marble_bricks_wall"
+    "ashfall_terrain:marble_bricks_wall",
+    "ashfall_terrain:sulfur_wall",
+    "ashfall_terrain:polished_sulfur_wall",
+    "ashfall_terrain:sulfur_brick_wall",
+    "ashfall_terrain:cinnabar_wall",
+    "ashfall_terrain:polished_cinnabar_wall",
+    "ashfall_terrain:cinnabar_brick_wall"
   ]
 }

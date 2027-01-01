@@ -181,7 +181,7 @@ public final class UpscaleSettingsScreen extends Screen {
     }
 
     private static Component fsrMlLabel() {
-        return Component.literal("FSR 4 ML Upgrade: " + (UpscaleConfig.fsrAllowMlUpgrade() ? "ON" : "OFF"));
+        return Component.literal("Use FSR 4 (ML): " + (UpscaleConfig.fsrAllowMlUpgrade() ? "ON" : "OFF"));
     }
 
     private static Component diagnosticsLabel() {

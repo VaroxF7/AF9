@@ -35,6 +35,20 @@ Not covered on purpose: leaf piles, leaf carpets and hanging leaves (not full cu
 
 Regenerate with `python3 novileaves/generate.py` (needs Pillow).
 
+## Minecraft 26.4 (Ashfall)
+
+`python3 novileaves/build_26_4.py Novileaves-26.4.zip` builds the 26.4 pack out of the 1.20.1 files in this folder, so both versions share one source.
+Put the zip into `resourcepacks/` and above all other packs that change leaves. No other mod is needed.
+
+* **Polytone** has no version for 26.4. It turned the leaf models by free angles; the game can do that itself now, inside the models.
+  Each leaf gets 32 small models with the same 32 turns as on 1.20.1.
+* Not carried over, because only Polytone can do it: the grass colour of the Lush Caves (`9549124`), and its info page in the resource pack screen.
+* Only the mods in the Ashfall pack are built: vanilla, Dynamic Trees, Biomes O' Plenty and its Dynamic Trees add-on, Croptopia, GregTech
+  and our Terra (`ashfall_terrain`, before: `novigen`). When a mod joins, add its namespace to `NAMESPACES` in the script.
+* Biomes O' Plenty 26.3 has other maples. The purple, pink and magenta ones are our red maple in the colours of the new blocks;
+  red, orange and yellow maple of the Dynamic Trees add-on are now the game's poplars.
+* `--check game.jar mod.jar ...` looks for missing models, textures and blocks, and for leaf blocks that are not covered. Run it after mod updates.
+
 ## Not tested in game
 
 Needs a look in game (rubber leaves from GTCEu: tinted with the foliage colour, GT's own texture is grey; `tconstruct:blood_slime_leaves` and `ad_astra:glacian_leaves` also have grey textures and may need a tint too).

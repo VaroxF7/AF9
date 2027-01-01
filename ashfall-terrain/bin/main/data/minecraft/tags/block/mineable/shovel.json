@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "ashfall_terrain:sand_layer",
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:cave_dirt_slab",
+    "ashfall_terrain:cave_moss_block_slab"
+  ]
+}

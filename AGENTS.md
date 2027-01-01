@@ -38,7 +38,7 @@ Guidelines for AI coding agents working in `VaroxF7/AF9`.
 
 ## 4. Subprojects & Restrictions
 ### Ashfall 26.4.1 NeoForge Subprojects (`com.ashfall.*`)
-- `ashfall-terrain/` (`ashfall_terrain`) — Worldgen & Clean-Room Hydrology (port of `novigen`; **clean-room rule**: never copy ARR Streams Reflowing code).
+- `ashfall-terrain/` (`ashfall_terrain`, display name "Terra") — Worldgen, a 1:1 port of the 1.20.1 `novigen` (no Hydrology: removed on 2026-12-31; never copy ARR Streams Reflowing code). Dynamic Trees, Dynamic Trees Plus and the BOP add-on come from `ports/` (run `publishToMavenLocal` there, then build with `-Pwith_dynamic_trees`).
 - `ashfall-seasons/` (`ashfall_seasons`) — Standalone data-driven seasons addon/plugin.
 - `ashfall-quests/` (`ashfall_quests`) — Clean-room quests & teams (**clean-room rule**: never copy ARR FTB Quests/Teams code).
 - `ashfall-lod/` (`ashfall_lod`) — Clean-room native Vulkan 1.2+ LOD engine (**clean-room rule**: never copy ARR code or shaders from `noviux/` / Voxy / SeedGen).

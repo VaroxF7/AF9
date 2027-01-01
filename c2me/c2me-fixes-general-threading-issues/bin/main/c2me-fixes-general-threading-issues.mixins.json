@@ -1,0 +1,13 @@
+{
+  "parent": "c2me.mixins.json",
+  "required": true,
+  "refmap": "c2me-fixes-general-threading-issues.refmap.json",
+  "package": "com.ishland.c2me.fixes.general.threading_issues.mixin",
+  "plugin": "com.ishland.c2me.base.common.ModuleMixinPlugin",
+  "mixins": [
+    "asynccatchers.MixinMinecraftServer",
+    "asynccatchers.MixinServerChunkManager",
+    "asynccatchers.MixinThreadedAnvilChunkStorage",
+    "shutdown.MixinMinecraftServer"
+  ]
+}

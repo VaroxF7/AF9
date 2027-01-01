@@ -89,9 +89,12 @@ public class MushroomBranchBlock extends ThickBranchBlock {
         // Analyze only part of the tree beyond the break point and calculate it's volume, then destroy the branches.
         final NetVolumeNode volumeSum = new NetVolumeNode();
         final DestroyerNode destroyer = new DestroyerNode(species).setPlayer(entity instanceof Player ? (Player) entity : null);
-        destroyMode = DynamicTrees.DestroyMode.HARVEST;
-        this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(volumeSum, destroyer));
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.HARVEST);
+        try {
+            this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(volumeSum, destroyer));
+        } finally {
+            setDestroyMode(previousMode);
+        }
 
         // Destroy all the leaves on the branch, store them in a map and convert endpoint coordinates from absolute to relative.
         List<BlockPos> endPoints = destroyer.getEnds();

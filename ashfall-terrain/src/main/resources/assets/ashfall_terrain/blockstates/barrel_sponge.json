@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/barrel_sponge"
+      },
+      {
+        "model": "ashfall_terrain:block/barrel_sponge",
+        "y": 90
+      }
+    ]
+  }
+}

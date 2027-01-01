@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/plumose_anemone_0"
+      },
+      {
+        "model": "ashfall_terrain:block/plumose_anemone_1"
+      }
+    ]
+  }
+}

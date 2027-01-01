@@ -1,0 +1,22 @@
+{
+  "id": "ashfall_seasons:temperate",
+  "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:forest",
+    "minecraft:birch_forest",
+    "minecraft:dark_forest",
+    "minecraft:meadow",
+    "minecraft:river"
+  ],
+  "winterTempDelta": -0.45,
+  "summerTempDelta": 0.25,
+  "winterSnowlineDrop": 48.0,
+  "summerSnowlineRise": 24.0,
+  "springCropMultiplier": 1.15,
+  "summerCropMultiplier": 1.25,
+  "autumnCropMultiplier": 0.90,
+  "winterCropMultiplier": 0.25,
+  "autumnFoliageRgb": 13922848,
+  "winterFoliageRgb": 8096650
+}

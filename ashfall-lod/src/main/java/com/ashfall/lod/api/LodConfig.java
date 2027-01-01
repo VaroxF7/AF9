@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 /**
  * Runtime configuration for the Ashfall Vulkan-Native LOD Engine ({@code ashfall_lod})
- * and its analytical distant-terrain SeedGen feeder.
+ * and its SeedGen, which builds far terrain from the seed.
  * Dedicated-server safe: contains zero client, Vulkan, or third-party library references.
  */
 public final class LodConfig {
@@ -23,17 +23,17 @@ public final class LodConfig {
 
     private boolean lodEnabled = true;
     private int lodRenderDistanceChunks = 512;
+    private int lodQuality = 63;
     private int seamFadeChunks = 4;
     private String backendPreference = System.getProperty(BACKEND_SYSTEM_PROPERTY, "auto");
     private int maxKbpsPerPlayer = 512;
     private int mesherThreads = Math.max(2, Runtime.getRuntime().availableProcessors() / 2);
-    private int terrainFeederThreads = Math.max(1, Runtime.getRuntime().availableProcessors() / 4);
+    /** 0 = {@link #automaticFeederThreads}. */
+    private int terrainFeederThreads = 0;
     private int meshletMaxQuads = 32;
     private boolean enableLodClouds = true;
     private boolean enableAnalyticalFeeder = true;
     private int seedGenRadiusChunks = 512;
-    private boolean enableSeedGenHydrology = true;
-    private int seedGenMaxDetailLevel = 0;
     private boolean enableFluidSideFacePreservation = true;
     private boolean enableLeafHoleFill = true;
     private boolean enableServerLodDaemon = true;
@@ -63,6 +63,26 @@ public final class LodConfig {
     public LodConfig setLodRenderDistanceChunks(int chunks) {
         this.lodRenderDistanceChunks = Math.clamp(chunks, 16, 2048);
         return this;
+    }
+
+    /**
+     * Quality of the distant terrain in percent, from coarse and fast to fine.
+     */
+    public int getLodQuality() {
+        return lodQuality;
+    }
+
+    public LodConfig setLodQuality(int percent) {
+        this.lodQuality = Math.clamp(percent, 0, 100);
+        return this;
+    }
+
+    /**
+     * @return how many screen pixels a section of 32 voxels may cover before the next finer detail level is used:
+     *         256 at 0 %, 64 at the default of 63 %, 28 at 100 %
+     */
+    public double getLodSectionPixels() {
+        return 256 * Math.pow(28.0 / 256.0, lodQuality / 100.0);
     }
 
     public int getSeamFadeChunks() {
@@ -105,8 +125,18 @@ public final class LodConfig {
         return terrainFeederThreads;
     }
 
+    /** About a third of the processor's threads, so the game and its own chunks keep the rest. */
+    public static int automaticFeederThreads() {
+        return Math.clamp(Runtime.getRuntime().availableProcessors() / 3, 1, 8);
+    }
+
+    /** The number of threads to use, with automatic already resolved. */
+    public int getEffectiveFeederThreads() {
+        return terrainFeederThreads == 0 ? automaticFeederThreads() : terrainFeederThreads;
+    }
+
     public LodConfig setTerrainFeederThreads(int terrainFeederThreads) {
-        this.terrainFeederThreads = Math.clamp(terrainFeederThreads, 1, 32);
+        this.terrainFeederThreads = Math.clamp(terrainFeederThreads, 0, 32);
         return this;
     }
 
@@ -146,24 +176,6 @@ public final class LodConfig {
 
     public LodConfig setSeedGenRadiusChunks(int seedGenRadiusChunks) {
         this.seedGenRadiusChunks = Math.clamp(seedGenRadiusChunks, 32, 2048);
-        return this;
-    }
-
-    public boolean isEnableSeedGenHydrology() {
-        return enableSeedGenHydrology;
-    }
-
-    public LodConfig setEnableSeedGenHydrology(boolean enableSeedGenHydrology) {
-        this.enableSeedGenHydrology = enableSeedGenHydrology;
-        return this;
-    }
-
-    public int getSeedGenMaxDetailLevel() {
-        return seedGenMaxDetailLevel;
-    }
-
-    public LodConfig setSeedGenMaxDetailLevel(int level) {
-        this.seedGenMaxDetailLevel = Math.clamp(level, 0, 4);
         return this;
     }
 
@@ -264,6 +276,7 @@ public final class LodConfig {
             String json = "{\n"
                     + "  \"lodEnabled\": " + lodEnabled + ",\n"
                     + "  \"lodRenderDistanceChunks\": " + lodRenderDistanceChunks + ",\n"
+                    + "  \"lodQuality\": " + lodQuality + ",\n"
                     + "  \"seamFadeChunks\": " + seamFadeChunks + ",\n"
                     + "  \"backendPreference\": \"" + backendPreference.replace("\"", "") + "\",\n"
                     + "  \"maxKbpsPerPlayer\": " + maxKbpsPerPlayer + ",\n"
@@ -273,8 +286,6 @@ public final class LodConfig {
                     + "  \"enableLodClouds\": " + enableLodClouds + ",\n"
                     + "  \"enableAnalyticalFeeder\": " + enableAnalyticalFeeder + ",\n"
                     + "  \"seedGenRadiusChunks\": " + seedGenRadiusChunks + ",\n"
-                    + "  \"enableSeedGenHydrology\": " + enableSeedGenHydrology + ",\n"
-                    + "  \"seedGenMaxDetailLevel\": " + seedGenMaxDetailLevel + ",\n"
                     + "  \"enableFluidSideFacePreservation\": " + enableFluidSideFacePreservation + ",\n"
                     + "  \"enableLeafHoleFill\": " + enableLeafHoleFill + ",\n"
                     + "  \"enableServerLodDaemon\": " + enableServerLodDaemon + ",\n"
@@ -291,6 +302,7 @@ public final class LodConfig {
     private void applyMap(Map<String, String> v) {
         if (v.containsKey("lodEnabled")) setLodEnabled(Boolean.parseBoolean(v.get("lodEnabled")));
         if (v.containsKey("lodRenderDistanceChunks")) setLodRenderDistanceChunks(Integer.parseInt(v.get("lodRenderDistanceChunks")));
+        if (v.containsKey("lodQuality")) setLodQuality(Integer.parseInt(v.get("lodQuality")));
         if (v.containsKey("seamFadeChunks")) setSeamFadeChunks(Integer.parseInt(v.get("seamFadeChunks")));
         if (v.containsKey("backendPreference")) setBackendPreference(v.get("backendPreference"));
         if (v.containsKey("maxKbpsPerPlayer")) setMaxKbpsPerPlayer(Integer.parseInt(v.get("maxKbpsPerPlayer")));
@@ -303,8 +315,6 @@ public final class LodConfig {
         if (v.containsKey("enableLodClouds")) setEnableLodClouds(Boolean.parseBoolean(v.get("enableLodClouds")));
         if (v.containsKey("enableAnalyticalFeeder")) setEnableAnalyticalFeeder(Boolean.parseBoolean(v.get("enableAnalyticalFeeder")));
         if (v.containsKey("seedGenRadiusChunks")) setSeedGenRadiusChunks(Integer.parseInt(v.get("seedGenRadiusChunks")));
-        if (v.containsKey("enableSeedGenHydrology")) setEnableSeedGenHydrology(Boolean.parseBoolean(v.get("enableSeedGenHydrology")));
-        if (v.containsKey("seedGenMaxDetailLevel")) setSeedGenMaxDetailLevel(Integer.parseInt(v.get("seedGenMaxDetailLevel")));
         if (v.containsKey("enableFluidSideFacePreservation")) setEnableFluidSideFacePreservation(Boolean.parseBoolean(v.get("enableFluidSideFacePreservation")));
         if (v.containsKey("enableLeafHoleFill")) setEnableLeafHoleFill(Boolean.parseBoolean(v.get("enableLeafHoleFill")));
         if (v.containsKey("enableServerLodDaemon")) setEnableServerLodDaemon(Boolean.parseBoolean(v.get("enableServerLodDaemon")));

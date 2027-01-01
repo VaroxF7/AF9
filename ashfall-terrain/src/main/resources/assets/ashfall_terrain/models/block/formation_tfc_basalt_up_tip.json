@@ -1,0 +1,6 @@
+{
+  "parent": "ashfall_terrain:block/formation_template/up_tip",
+  "textures": {
+    "all": "ashfall_terrain:block/basalt"
+  }
+}

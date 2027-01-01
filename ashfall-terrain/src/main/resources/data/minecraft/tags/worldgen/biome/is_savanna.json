@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "ashfall_terrain:sand_swept_savanna",
+      "required": false
+    },
+    {
+      "id": "ashfall_terrain:highland_savanna",
+      "required": false
+    }
+  ]
+}

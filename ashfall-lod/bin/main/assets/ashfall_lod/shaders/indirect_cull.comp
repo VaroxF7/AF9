@@ -1,0 +1,86 @@
+#version 460 core
+#extension GL_GOOGLE_include_directive : require
+
+#include "common_lod.glsl"
+
+// Tier 3: Universal Vulkan 1.2 / MoltenVK compute frustum + Hi-Z + cone culler
+// emitting VkDrawIndexedIndirectCommand entries for vkCmdDrawIndexedIndirectCount.
+
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+struct DrawIndexedIndirectCommand {
+    uint indexCount;
+    uint instanceCount;
+    uint firstIndex;
+    int  vertexOffset;
+    uint firstInstance;
+};
+
+layout(std430, set = 0, binding = 1) readonly buffer MeshletBuffer {
+    MeshletDesc meshlets[];
+};
+
+layout(std430, set = 0, binding = 3) readonly buffer SectionMetaBuffer {
+    SectionMeta sections[];
+};
+
+layout(std430, set = 0, binding = 4) readonly buffer SodiumVisibleMaskBuffer {
+    uint sodiumVisibleBits[];
+};
+
+layout(set = 0, binding = 5) uniform sampler2D uHiZPyramid;
+
+layout(std430, set = 0, binding = 14) writeonly buffer IndirectCommandBuffer {
+    DrawIndexedIndirectCommand commands[];
+};
+
+layout(std430, set = 0, binding = 15) buffer DrawCountBuffer {
+    uint drawCount;
+};
+
+layout(push_constant) uniform CullPushConstants {
+    uint totalMeshletCount;
+    uint hiZLevels;
+    uint sodiumMaskEnabled;
+    uint renderLayerFilter;
+} pc;
+
+void main() {
+    uint meshletIdx = gl_GlobalInvocationID.x;
+    if (meshletIdx >= pc.totalMeshletCount) {
+        return;
+    }
+
+    MeshletDesc m = meshlets[meshletIdx];
+    uint layer = uint(m.aabbMaxAndLayer.w + 0.5);
+    if (pc.renderLayerFilter != 0xFFFFFFFFu && layer != pc.renderLayerFilter) {
+        return;
+    }
+
+    SectionMeta sec = sections[m.meta.z];
+    if (pc.sodiumMaskEnabled != 0u && sec.flagsAndMask.w == 0u) {
+        uint bitIdx = sec.flagsAndMask.x;
+        if (((sodiumVisibleBits[bitIdx >> 5u] >> (bitIdx & 31u)) & 1u) != 0u) {
+            return;
+        }
+    }
+
+    vec3 bmin = m.aabbMinAndLevel.xyz;
+    vec3 bmax = m.aabbMaxAndLayer.xyz;
+    if (!isAabbInFrustum(bmin, bmax)) {
+        return;
+    }
+    if (isConeBackfacing(bmin, bmax, m.normalCone)) {
+        return;
+    }
+    if (isAabbOccludedHiZ(bmin, bmax, uHiZPyramid, pc.hiZLevels)) {
+        return;
+    }
+
+    uint slot = atomicAdd(drawCount, 1u);
+    commands[slot].indexCount    = m.meta.y * 6u;
+    commands[slot].instanceCount = 1u;
+    commands[slot].firstIndex    = 0u;
+    commands[slot].vertexOffset  = 0;
+    commands[slot].firstInstance = meshletIdx;
+}

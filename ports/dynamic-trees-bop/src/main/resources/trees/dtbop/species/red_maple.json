@@ -8,14 +8,21 @@
   "up_probability": 4,
   "growth_rate": 1.05,
   "leaves_properties": "dtbop:red_maple",
-  "environment_factors" : {
-    "hot": 0.5,
-    "dry": 0.5,
-    "forest": 1.05
+  "preferred_climate": "temperate",
+  "perfect_biomes": {
+    "type": "biomesoplenty:seasonal.*"
   },
-  "perfect_biomes": { "type": "biomesoplenty:seasonal.*" },
-  "primitive_sapling": "biomesoplenty:red_maple_sapling",
+  "primitive_sapling": "biomesoplenty:maple_sapling",
   "lang_overrides": {
     "seed": "Red Maple Samara"
-  }
+  },
+  "features": [
+    {
+      "name": "leaf_litter",
+      "properties": {
+        "leaf_litter": "biomesoplenty:maple_leaf_litter",
+        "quantity": 12
+      }
+    }
+  ]
 }

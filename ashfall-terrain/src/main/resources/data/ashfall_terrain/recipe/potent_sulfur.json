@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "ashfall_terrain:sulfur",
+    "ashfall_terrain:sulfur",
+    "ashfall_terrain:sulfur",
+    "ashfall_terrain:sulfur",
+    "ashfall_terrain:sulfur",
+    "ashfall_terrain:sulfur",
+    "ashfall_terrain:sulfur",
+    "ashfall_terrain:sulfur",
+    "ashfall_terrain:sulfur"
+  ],
+  "result": {
+    "id": "ashfall_terrain:potent_sulfur"
+  }
+}

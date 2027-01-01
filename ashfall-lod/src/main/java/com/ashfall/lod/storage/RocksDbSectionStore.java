@@ -9,6 +9,7 @@ import org.rocksdb.CompressionType;
 import org.rocksdb.DBOptions;
 import org.rocksdb.RocksDB;
 import org.rocksdb.RocksDBException;
+import org.rocksdb.RocksIterator;
 import org.rocksdb.WriteBatch;
 import org.rocksdb.WriteOptions;
 
@@ -170,6 +171,46 @@ public final class RocksDbSectionStore implements AutoCloseable {
             db.write(writeOptions, batch);
         } catch (RocksDBException e) {
             throw new IOException("Failed to write raw section " + SectionKey.format(sectionKey), e);
+        }
+    }
+
+    /** One already encoded section for {@link #putEncodedBatch}. */
+    public record EncodedSection(long key, byte[] data, long version) {}
+
+    /** Writes several already encoded sections in one atomic step. */
+    public void putEncodedBatch(Collection<EncodedSection> sections) throws IOException {
+        ensureOpen();
+        if (sections.isEmpty()) {
+            return;
+        }
+        try (WriteBatch batch = new WriteBatch()) {
+            for (EncodedSection section : sections) {
+                byte[] keyBytes = encodeLongKey(section.key());
+                batch.put(lodHandles[SectionKey.level(section.key())], keyBytes, section.data());
+                batch.put(hashesHandle, keyBytes, encodeLongKey(section.version()));
+            }
+            db.write(writeOptions, batch);
+        } catch (RocksDBException e) {
+            throw new IOException("Failed to commit " + sections.size() + " raw LOD sections", e);
+        }
+    }
+
+    /** Receives the key and version of a stored section. */
+    @FunctionalInterface
+    public interface VersionConsumer {
+        void accept(long sectionKey, long version);
+    }
+
+    /** Walks over the key and version of every stored section, without reading the voxel data. */
+    public void forEachVersion(VersionConsumer consumer) throws IOException {
+        ensureOpen();
+        try (RocksIterator it = db.newIterator(hashesHandle)) {
+            for (it.seekToFirst(); it.isValid(); it.next()) {
+                consumer.accept(decodeLongKey(it.key()), decodeLongKey(it.value()));
+            }
+            it.status();
+        } catch (RocksDBException e) {
+            throw new IOException("Failed to list the stored LOD sections", e);
         }
     }
 
