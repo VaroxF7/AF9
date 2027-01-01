@@ -5,74 +5,98 @@ import com.ashfall.quests.engine.QuestState;
 import com.ashfall.quests.engine.TeamQuestProgress;
 import com.ashfall.quests.model.ChapterDefinition;
 import com.ashfall.quests.model.ChapterGroup;
+import com.ashfall.quests.model.ChapterImage;
 import com.ashfall.quests.model.QuestBook;
 import com.ashfall.quests.model.QuestDefinition;
 import com.ashfall.quests.model.QuestLink;
-import com.ashfall.quests.model.QuestReward;
 import com.ashfall.quests.model.QuestTask;
 import com.ashfall.quests.network.ClaimRewardPayload;
-import com.ashfall.quests.network.CompleteCheckmarkPayload;
+import com.ashfall.quests.neoforge.GameItems;
 import com.ashfall.quests.search.QuestFuzzySearch;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Primary Ashfall Quest Book UI built natively on Minecraft 26.4.1's
- * {@link GuiGraphicsExtractor} and {@link Screen#extractRenderState(GuiGraphicsExtractor)}.
- *
- * <p>Features:
- * <ul>
- *   <li>Collapsible Chapter-Group Sidebar with completion badges</li>
- *   <li>Smooth zoomable/pannable 2D quest graph canvas</li>
- *   <li>Fuzzy search bar ({@code Ctrl+F}) jumping across all chapters</li>
- *   <li>Quest detail inspector with task submission, reward claiming, pin-to-HUD, and JEI/EMI lookup ({@code R}/{@code U})</li>
- * </ul>
+ * The quest book: chapters on the left, the quests of the chosen chapter on a map that can be moved and zoomed, and
+ * the window of a quest above it.
  */
 public final class QuestBookScreen extends Screen {
 
-    private static final int TOP_BAR_H = 26;
-    private static final int SIDEBAR_W = 162;
-    private static final int INSPECTOR_W = 216;
+    private static final int TOP_BAR = 24;
+    private static final int SIDEBAR = 150;
+    private static final int ROW = 18;
+    /** Width of a quest of size 1 at normal zoom; the grid has {@link QuestGraphCamera#BASE_GRID_PIXELS}. */
+    private static final double QUEST_SIZE = 24.0;
+    private static final int MAX_SEARCH_RESULTS = 12;
 
-    private final QuestGraphCamera camera = new QuestGraphCamera();
-    private boolean sidebarOpen = true;
-    private boolean draggingCanvas = false;
-    private int sidebarScroll = 0;
+    // Kept while the game runs, so the book opens where it was closed.
+    private static final QuestGraphCamera CAMERA = new QuestGraphCamera();
+    private static final Set<String> COLLAPSED_GROUPS = new HashSet<>();
+    private static String lastChapterId = "";
+    private static boolean sidebarOpen = true;
+
+    private record Row(int x, int y, int width, int height, Runnable onClick) {
+        boolean contains(double mouseX, double mouseY) {
+            return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+        }
+    }
+
+    /** A quest on the map, either itself or as a link from another chapter. */
+    private record Node(QuestDefinition quest, double x, double y, double size, String shape, boolean link) {
+    }
+
+    private record Line(Node from, Node to, boolean complete, boolean hidden) {
+    }
+
+    private final List<Row> rows = new ArrayList<>();
+    private List<ChapterDefinition> chapters = List.of();
+    private List<Node> nodes = List.of();
+    private List<Line> lines = List.of();
+    private int claimable;
+    private int cachedVersion = -1;
+    @Nullable
+    private ChapterDefinition cachedChapter;
 
     @Nullable
-    private ChapterDefinition activeChapter;
+    private ChapterDefinition chapter;
     @Nullable
-    private QuestDefinition selectedQuest;
+    private Node hoveredNode;
     @Nullable
-    private QuestDefinition hoveredQuest;
+    private ChapterImage hoveredImage;
     @Nullable
-    private ItemStack hoveredRecipeStack;
+    private QuestPopup popup;
+    @Nullable
+    private ListPopup list;
+    private String openWhenLoaded = "";
+    private boolean dragging;
+    private int sidebarScroll;
+    private int sidebarHeight;
 
     private EditBox searchBox;
     private List<QuestFuzzySearch.SearchResult> searchResults = List.of();
-    private final List<ClickableRow> clickableRows = new ArrayList<>();
-
-    private record ClickableRow(int x, int y, int w, int h, Runnable onClick, @Nullable ItemStack recipeStack) {
-        boolean contains(double mx, double my) {
-            return mx >= x && mx < x + w && my >= y && my < y + h;
-        }
-    }
 
     public QuestBookScreen() {
         super(Component.translatable("screen.ashfall_quests.book.title"));
@@ -81,551 +105,659 @@ public final class QuestBookScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        QuestBook book = AshfallQuestsClientState.book();
-        if (activeChapter == null && !book.chapters().isEmpty()) {
-            activeChapter = book.chapters().getFirst();
-            camera.fitChapter(activeChapter, canvasWidth(), canvasHeight());
-        }
-
-        int searchW = Math.min(220, Math.max(120, this.width / 3));
-        searchBox = new EditBox(this.font, (this.width - searchW) / 2, 4, searchW, 18,
+        int searchWidth = Math.clamp(this.width / 4, 90, 200);
+        searchBox = new EditBox(this.font, this.width - searchWidth - 88, 3, searchWidth, 18,
                 Component.translatable("screen.ashfall_quests.search"));
-        searchBox.setHint(Component.literal("Search quests... (Ctrl+F)"));
-        searchBox.setResponder(this::onSearchChanged);
+        searchBox.setHint(Component.translatable("screen.ashfall_quests.search_hint"));
+        searchBox.setResponder(this::search);
         addRenderableWidget(searchBox);
-    }
-
-    private void onSearchChanged(String query) {
-        if (query == null || query.isBlank()) {
-            searchResults = List.of();
-        } else {
-            searchResults = QuestFuzzySearch.search(
-                    AshfallQuestsClientState.book(), query, AshfallQuestsClientState::resolveText, 10);
+        update();
+        if (chapter == null && !chapters.isEmpty()) {
+            QuestBook book = AshfallQuestsClientState.book();
+            ChapterDefinition last = book.chapterById(lastChapterId).filter(chapters::contains).orElse(null);
+            if (last != null) {
+                chapter = last;
+            } else {
+                select(chapters.getFirst());
+            }
         }
     }
 
-    private int canvasX() {
-        return sidebarOpen ? SIDEBAR_W : 0;
+    /** A new version of the book has arrived from the server. */
+    void onBookChanged() {
+        String questId = popup == null ? "" : popup.quest().id();
+        popup = null;
+        list = null;
+        chapter = null;
+        cachedVersion = -1;
+        clearWidgets();
+        init();
+        if (!openWhenLoaded.isEmpty() || !questId.isEmpty()) {
+            open(openWhenLoaded.isEmpty() ? questId : openWhenLoaded);
+        }
     }
 
-    private int canvasY() {
-        return TOP_BAR_H;
+    // -------------------------------------------------------------- navigation
+
+    /** Opens a chapter, or the quest to which {@code id} belongs. */
+    void open(String id) {
+        String clean = (id.startsWith("#") ? id.substring(1) : id).trim();
+        QuestBook book = AshfallQuestsClientState.book();
+        if (book.chapters().isEmpty()) {
+            openWhenLoaded = clean;
+            return;
+        }
+        openWhenLoaded = "";
+        list = null;
+        QuestDefinition quest = book.resolveDependencyToQuest(clean);
+        if (quest == null) {
+            book.chapterById(clean).or(() -> book.chapterByFilename(clean)).ifPresent(found -> {
+                popup = null;
+                select(found);
+            });
+            return;
+        }
+        ChapterDefinition owner = book.ownerChapter(quest.id());
+        if (chapter != owner) {
+            chapter = owner;
+            lastChapterId = owner.id();
+        }
+        CAMERA.focusOn(quest.x(), quest.y(), CAMERA.targetZoom());
+        openPopup(quest);
     }
 
-    private int canvasWidth() {
-        int right = selectedQuest != null ? INSPECTOR_W : 0;
-        return Math.max(80, this.width - canvasX() - right);
+    private void openPopup(QuestDefinition quest) {
+        if (AshfallQuestsClientState.graph().areDetailsVisible(quest, AshfallQuestsClientState.progress())) {
+            popup = new QuestPopup(this, this.font, quest);
+        }
     }
 
-    private int canvasHeight() {
-        return Math.max(80, this.height - TOP_BAR_H);
+    void closePopup() {
+        popup = null;
+    }
+
+    void show(@Nullable ListPopup newList) {
+        list = newList;
+    }
+
+    private void select(ChapterDefinition target) {
+        chapter = target;
+        lastChapterId = target.id();
+        String focus = target.autofocusId();
+        QuestDefinition quest = focus == null ? null : AshfallQuestsClientState.book().resolveDependencyToQuest(focus);
+        if (quest != null) {
+            CAMERA.snapTo(quest.x(), quest.y(), CAMERA.targetZoom());
+        } else {
+            CAMERA.centerOn(target);
+        }
+    }
+
+    private void selectNext(int step) {
+        int index = chapters.indexOf(chapter);
+        if (!chapters.isEmpty()) {
+            select(chapters.get(Math.floorMod(index + step, chapters.size())));
+            popup = null;
+        }
+    }
+
+    /** Follows a link in a description. */
+    void follow(ClickEvent event) {
+        if (event instanceof ClickEvent.RunCommand(String command) && command.startsWith(QuestText.OPEN_COMMAND)) {
+            open(command.substring(QuestText.OPEN_COMMAND.length()));
+        } else {
+            defaultHandleGameClickEvent(event, this.minecraft, this);
+        }
+    }
+
+    private void clickImage(ChapterImage image) {
+        String click = image.click();
+        if (click.startsWith("command:")) {
+            follow(new ClickEvent.RunCommand(click.substring("command:".length())));
+        } else if (click.startsWith("http://") || click.startsWith("https://")) {
+            try {
+                follow(new ClickEvent.OpenUrl(new URI(click)));
+            } catch (URISyntaxException ignored) {
+                // A broken address leads nowhere.
+            }
+        } else {
+            open(click);
+        }
+    }
+
+    private void search(String query) {
+        searchResults = query.isBlank() ? List.of()
+                : QuestFuzzySearch.search(AshfallQuestsClientState.book(), query, QuestBookScreen::plainText, 0).stream()
+                .filter(result -> chapters.contains(result.chapter())
+                        && AshfallQuestsClientState.graph()
+                        .isVisible(result.quest(), AshfallQuestsClientState.progress()))
+                .limit(MAX_SEARCH_RESULTS).toList();
+    }
+
+    /** What a text of the book looks like, or the name of the item if it is only an item id. */
+    private static String plainText(String raw) {
+        if (raw.indexOf(':') > 0 && raw.indexOf(' ') < 0 && GameItems.exists(raw)) {
+            return GameItems.stack(raw, Map.of(), 1, Picture.registries()).getHoverName().getString();
+        }
+        return QuestText.format(raw).getString();
+    }
+
+    // -------------------------------------------------------------------- state
+
+    /** Works out again what is visible if the progress, the book or the chapter has changed. */
+    private void update() {
+        int version = AshfallQuestsClientState.version();
+        if (version != cachedVersion) {
+            QuestBook book = AshfallQuestsClientState.book();
+            TeamQuestProgress progress = AshfallQuestsClientState.progress();
+            DependencyGraph graph = AshfallQuestsClientState.graph();
+            chapters = book.chapters().stream().filter(ch -> !ch.alwaysInvisible()
+                    && (ch.quests().stream().anyMatch(q -> graph.isVisible(q, progress))
+                    || !ch.questLinks().isEmpty() || !ch.images().isEmpty())).toList();
+            claimable = (int) progress.allCompletedQuests().keySet().stream().map(book::quest)
+                    .filter(q -> q != null && AshfallQuestsClientState.hasClaimableReward(q)).count();
+        }
+        if (version != cachedVersion || chapter != cachedChapter) {
+            cachedVersion = version;
+            cachedChapter = chapter;
+            buildMap();
+        }
+    }
+
+    private void buildMap() {
+        List<Node> newNodes = new ArrayList<>();
+        List<Line> newLines = new ArrayList<>();
+        nodes = newNodes;
+        lines = newLines;
+        if (chapter == null) {
+            return;
+        }
+        QuestBook book = AshfallQuestsClientState.book();
+        DependencyGraph graph = AshfallQuestsClientState.graph();
+        TeamQuestProgress progress = AshfallQuestsClientState.progress();
+        for (QuestDefinition quest : chapter.quests()) {
+            if (graph.isVisible(quest, progress)) {
+                newNodes.add(new Node(quest, quest.x(), quest.y(), quest.size(),
+                        quest.effectiveShape(chapter.defaultQuestShape()), false));
+            }
+        }
+        for (QuestLink link : chapter.questLinks()) {
+            QuestDefinition quest = book.quest(link.linkedQuestId());
+            if (quest != null && graph.isVisible(quest, progress)) {
+                newNodes.add(new Node(quest, link.x(), link.y(), link.size(),
+                        link.shape() == null ? chapter.defaultQuestShape() : link.shape(), true));
+            }
+        }
+        for (Node to : newNodes) {
+            Set<QuestDefinition> parents = new HashSet<>();
+            to.quest().dependencies().forEach(id -> parents.add(book.resolveDependencyToQuest(id)));
+            for (Node from : newNodes) {
+                if (from != to && parents.contains(from.quest())) {
+                    newLines.add(new Line(from, to, progress.isQuestCompleted(from.quest().id()),
+                            to.quest().hideDependencyLines() || from.quest().hideDependentLines()));
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    private int mapX() {
+        return sidebarOpen ? SIDEBAR : 0;
+    }
+
+    private int mapWidth() {
+        return Math.max(1, this.width - mapX());
+    }
+
+    private int mapHeight() {
+        return Math.max(1, this.height - TOP_BAR);
+    }
+
+    private double screenX(double questX) {
+        return CAMERA.worldToScreenX(questX, mapX(), mapWidth());
+    }
+
+    private double screenY(double questY) {
+        return CAMERA.worldToScreenY(questY, TOP_BAR, mapHeight());
+    }
+
+    private static double scale() {
+        return QuestGraphCamera.BASE_GRID_PIXELS * CAMERA.zoom();
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor gui) {
+        gui.fill(0, 0, this.width, this.height, 0xF0101319);
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor gui) {
-        camera.step(gui.partialTicks());
-        clickableRows.clear();
-        hoveredQuest = null;
-        hoveredRecipeStack = null;
+        update();
+        CAMERA.step(gui.partialTicks());
+        rows.clear();
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        // What lies under an open window does not react to the mouse.
+        boolean free = popup == null && list == null;
+        int mapMouseX = free && searchResults.isEmpty() ? mouseX : -1000;
+        int mapMouseY = free && searchResults.isEmpty() ? mouseY : -1000;
 
-        int mx = gui.mouseX();
-        int my = gui.mouseY();
-
-        // Dark slate obsidian backdrop
-        gui.fill(0, 0, this.width, this.height, 0xF011141B);
-
-        // 1. 2D Quest Graph Canvas
-        renderCanvas(gui, mx, my);
-
-        // 2. Sidebar
+        drawMap(gui, mapMouseX, mapMouseY);
+        gui.nextStratum();
         if (sidebarOpen) {
-            renderSidebar(gui, mx, my);
+            drawSidebar(gui, free ? mouseX : -1000, free ? mouseY : -1000);
         }
-
-        // 3. Quest Inspector Drawer
-        if (selectedQuest != null) {
-            renderInspector(gui, selectedQuest, mx, my);
-        }
-
-        // 4. Top Bar & Search Dropdown
-        renderTopBar(gui, mx, my);
+        drawTopBar(gui, free ? mouseX : -1000, free ? mouseY : -1000);
         super.extractRenderState(gui);
         if (!searchResults.isEmpty()) {
-            renderSearchDropdown(gui, mx, my);
+            gui.nextStratum();
+            drawSearchResults(gui, mouseX, mouseY);
         }
+        if (hoveredNode != null) {
+            gui.setComponentTooltipForNextFrame(this.font, tooltip(hoveredNode), mouseX, mouseY);
+        } else if (hoveredImage != null && !hoveredImage.hover().isEmpty()) {
+            List<Component> text = new ArrayList<>();
+            hoveredImage.hover().forEach(line -> text.add(QuestText.format(line)));
+            gui.setComponentTooltipForNextFrame(this.font, text, mouseX, mouseY);
+        }
+        if (popup != null) {
+            gui.nextStratum();
+            popup.draw(gui, this.width, this.height, list == null ? mouseX : -1000, list == null ? mouseY : -1000);
+        }
+        if (list != null) {
+            gui.nextStratum();
+            list.draw(gui, this.font, this.width, this.height, mouseX, mouseY);
+        }
+    }
 
-        // 5. Hover Tooltip on Canvas Quest
-        if (hoveredQuest != null && searchResults.isEmpty()) {
-            List<Component> tip = new ArrayList<>();
-            tip.add(Component.literal(AshfallQuestsClientState.resolveText(hoveredQuest.displayTitle())));
-            if (hoveredQuest.subtitle() != null && !hoveredQuest.subtitle().isBlank()) {
-                tip.add(Component.literal(AshfallQuestsClientState.resolveText(hoveredQuest.subtitle())));
+    private List<Component> tooltip(Node node) {
+        QuestDefinition quest = node.quest();
+        TeamQuestProgress progress = AshfallQuestsClientState.progress();
+        List<Component> out = new ArrayList<>();
+        boolean complete = progress.isQuestCompleted(quest.id());
+        double done = quest.tasks().stream()
+                .mapToDouble(t -> (double) progress.getTaskProgress(t.id()) / t.maxProgress()).sum();
+        Component title = QuestLabels.title(quest);
+        out.add(complete || done <= 0 ? title : title.copy().append(Component.literal(
+                " " + (int) Math.min(99, done * 100 / quest.tasks().size()) + "%").withStyle(ChatFormatting.DARK_GRAY)));
+        if (quest.subtitle() != null) {
+            out.add(QuestText.format(quest.subtitle()).withStyle(ChatFormatting.GRAY));
+        }
+        if (node.link()) {
+            ChapterDefinition owner = AshfallQuestsClientState.book().ownerChapter(quest.id());
+            out.add(Component.translatable("gui.ashfall_quests.link", QuestText.format(owner.title()))
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        }
+        if (quest.optional()) {
+            out.add(Component.literal("[").append(Component.translatable("gui.ashfall_quests.optional")).append("]")
+                    .withStyle(ChatFormatting.GRAY));
+        }
+        if (quest.canRepeat()) {
+            out.add(Component.translatable("gui.ashfall_quests.repeatable").withStyle(ChatFormatting.GRAY));
+        }
+        if (!complete && AshfallQuestsClientState.graph().evaluateState(quest, progress) == QuestState.LOCKED) {
+            out.add(Component.translatable("gui.ashfall_quests.locked").withStyle(ChatFormatting.DARK_GRAY));
+        }
+        if (AshfallQuestsClientState.hasClaimableReward(quest)) {
+            out.add(Component.translatable("gui.ashfall_quests.unclaimed").withStyle(ChatFormatting.GOLD));
+        }
+        return out;
+    }
+
+    private void drawTopBar(GuiGraphicsExtractor gui, int mouseX, int mouseY) {
+        gui.fill(0, 0, this.width, TOP_BAR, 0xFF1A1F2B);
+        gui.horizontalLine(0, this.width, TOP_BAR - 1, 0xFF31394D);
+        button(gui, 4, 20, sidebarOpen ? "<" : ">", 0xFF252C3D, mouseX, mouseY, () -> sidebarOpen = !sidebarOpen);
+
+        Component title = chapter == null ? QuestText.format(AshfallQuestsClientState.book().title())
+                : QuestText.format(chapter.title());
+        gui.text(this.font, fit(this.font, title, searchBox.getX() - 36), 30, 8, 0xFFF5B731, false);
+
+        Component claim = Component.translatable("gui.ashfall_quests.claim_all");
+        int x = this.width - 84;
+        boolean any = claimable > 0;
+        boolean hover = any && mouseX >= x && mouseX < x + 80 && mouseY >= 3 && mouseY < 21;
+        gui.fill(x, 3, x + 80, 21, hover ? 0xFF2E7D4A : any ? 0xFF215A36 : 0xFF252C3D);
+        gui.centeredText(this.font, fit(this.font, claim, 76), x + 40, 8, any ? 0xFFFFFFFF : 0xFF6E778A);
+        if (any) {
+            rows.add(new Row(x, 3, 80, 18,
+                    () -> ClientPacketDistributor.sendToServer(new ClaimRewardPayload("", true, -1))));
+        }
+    }
+
+    private void button(GuiGraphicsExtractor gui, int x, int width, String label, int color, int mouseX, int mouseY,
+                        Runnable onClick) {
+        Row row = new Row(x, 3, width, 18, onClick);
+        gui.fill(x, 3, x + width, 21, row.contains(mouseX, mouseY) ? 0xFF46536F : color);
+        gui.centeredText(this.font, label, x + width / 2, 8, 0xFFFFFFFF);
+        rows.add(row);
+    }
+
+    private void drawSidebar(GuiGraphicsExtractor gui, int mouseX, int mouseY) {
+        gui.fill(0, TOP_BAR, SIDEBAR, this.height, 0xF4161A24);
+        gui.verticalLine(SIDEBAR - 1, TOP_BAR, this.height, 0xFF2D3548);
+        sidebarScroll = Math.clamp(sidebarScroll, 0, Math.max(0, sidebarHeight - mapHeight()));
+        int top = TOP_BAR + 3 - sidebarScroll;
+        int y = top;
+        gui.enableScissor(0, TOP_BAR, SIDEBAR - 1, this.height);
+        for (ChapterDefinition ch : chapters) {
+            if (ch.groupId().isEmpty()) {
+                y = drawChapter(gui, ch, 4, y, mouseX, mouseY);
             }
-            QuestState st = AshfallQuestsClientState.graph().evaluateState(hoveredQuest, AshfallQuestsClientState.progress());
-            tip.add(Component.literal("Status: " + st.name()));
-            gui.setComponentTooltipForNextFrame(this.font, tip, mx, my);
         }
-    }
-
-    private void renderTopBar(GuiGraphicsExtractor gui, int mx, int my) {
-        gui.fill(0, 0, this.width, TOP_BAR_H, 0xFF1A1F2B);
-        gui.horizontalLine(0, this.width, TOP_BAR_H - 1, 0xFF31394D);
-
-        // Sidebar toggle button
-        int bx = 6;
-        int by = 4;
-        int bw = 20;
-        int bh = 18;
-        boolean hov = mx >= bx && mx < bx + bw && my >= by && my < by + bh;
-        gui.fill(bx, by, bx + bw, by + bh, hov ? 0xFF354059 : 0xFF252C3D);
-        gui.centeredText(this.font, sidebarOpen ? "<" : ">", bx + bw / 2, by + 5, 0xFFEAECEF);
-        clickableRows.add(new ClickableRow(bx, by, bw, bh, () -> sidebarOpen = !sidebarOpen, null));
-
-        // Title
-        String bookTitle = activeChapter != null
-                ? AshfallQuestsClientState.resolveText(activeChapter.title())
-                : AshfallQuestsClientState.book().title();
-        gui.text(this.font, this.font.plainSubstrByWidth(bookTitle, 140), 32, 9, 0xFFF5B731, false);
-
-        // Claim All button on top-right
-        int claimW = 72;
-        int claimX = this.width - claimW - 6;
-        boolean claimHov = mx >= claimX && mx < claimX + claimW && my >= 4 && my < 22;
-        gui.fill(claimX, 4, claimX + claimW, 22, claimHov ? 0xFF2E7D4A : 0xFF215A36);
-        gui.outline(claimX, 4, claimW, 18, 0xFF47C971);
-        gui.centeredText(this.font, "Claim All", claimX + claimW / 2, 9, 0xFFFFFFFF);
-        clickableRows.add(new ClickableRow(claimX, 4, claimW, 18,
-                () -> ClientPacketDistributor.sendToServer(new ClaimRewardPayload("", true)), null));
-    }
-
-    private void renderSidebar(GuiGraphicsExtractor gui, int mx, int my) {
-        int x0 = 0;
-        int y0 = TOP_BAR_H;
-        int h = this.height - TOP_BAR_H;
-        gui.fill(x0, y0, SIDEBAR_W, this.height, 0xEE161A24);
-        gui.verticalLine(SIDEBAR_W - 1, y0, this.height, 0xFF2D3548);
-
-        QuestBook book = AshfallQuestsClientState.book();
-        TeamQuestProgress prog = AshfallQuestsClientState.progress();
-
-        // Group chapters by ChapterGroup
-        Map<String, List<ChapterDefinition>> grouped = new LinkedHashMap<>();
-        for (ChapterGroup g : book.chapterGroups()) {
-            grouped.put(g.id(), new ArrayList<>());
-        }
-        for (ChapterDefinition ch : book.chapters()) {
-            grouped.computeIfAbsent(ch.groupId(), k -> new ArrayList<>()).add(ch);
-        }
-
-        gui.enableScissor(0, y0, SIDEBAR_W - 1, this.height);
-        int cy = y0 + 6 - sidebarScroll;
-        for (Map.Entry<String, List<ChapterDefinition>> entry : grouped.entrySet()) {
-            List<ChapterDefinition> list = entry.getValue();
-            if (list.isEmpty()) {
+        for (ChapterGroup group : AshfallQuestsClientState.book().chapterGroups()) {
+            List<ChapterDefinition> inGroup = chapters.stream().filter(c -> c.groupId().equals(group.id())).toList();
+            if (inGroup.isEmpty()) {
                 continue;
             }
-            String groupTitle = book.chapterGroups().stream()
-                    .filter(g -> g.id().equals(entry.getKey()))
-                    .map(ChapterGroup::title)
-                    .findFirst()
-                    .orElse("Chapters");
-            gui.text(this.font, groupTitle.toUpperCase(), 8, cy, 0xFF7D8A9E, false);
-            cy += 13;
-
-            for (ChapterDefinition ch : list) {
-                int rowH = 20;
-                boolean isSel = activeChapter != null && activeChapter.id().equals(ch.id());
-                boolean isHov = mx >= 2 && mx < SIDEBAR_W - 2 && my >= Math.max(y0, cy) && my < cy + rowH;
-                if (isSel) {
-                    gui.fill(2, cy, SIDEBAR_W - 3, cy + rowH, 0xFF2A344B);
-                    gui.fill(2, cy, 4, cy + rowH, 0xFFF5B731);
-                } else if (isHov) {
-                    gui.fill(2, cy, SIDEBAR_W - 3, cy + rowH, 0xFF202636);
+            boolean open = !COLLAPSED_GROUPS.contains(group.id());
+            boolean hover = isOver(mouseX, mouseY, y);
+            gui.fill(1, y, SIDEBAR - 2, y + ROW - 2, hover ? 0xFF2B3347 : 0xFF202636);
+            gui.text(this.font, open ? "v" : ">", 5, y + 4, 0xFF9FB4D6, false);
+            gui.text(this.font, fit(this.font, QuestText.format(group.title()), SIDEBAR - 22), 15, y + 4,
+                    0xFFCFD8E6, false);
+            addSidebarRow(y, () -> {
+                if (!COLLAPSED_GROUPS.remove(group.id())) {
+                    COLLAPSED_GROUPS.add(group.id());
                 }
-
-                ItemStack icon = QuestToast.resolveIconStack(ch.icon());
-                gui.fakeItem(icon, 6, cy + 2);
-
-                int done = 0;
-                for (QuestDefinition q : ch.quests()) {
-                    if (prog.isQuestCompleted(q.id())) {
-                        done++;
-                    }
+            });
+            y += ROW;
+            if (open) {
+                for (ChapterDefinition ch : inGroup) {
+                    y = drawChapter(gui, ch, 10, y, mouseX, mouseY);
                 }
-                int pct = ch.quests().isEmpty() ? 100 : (done * 100) / ch.quests().size();
-                String badge = pct + "%";
-                int badgeW = this.font.width(badge);
-                String name = AshfallQuestsClientState.resolveText(ch.title());
-                gui.text(this.font, this.font.plainSubstrByWidth(name, SIDEBAR_W - 34 - badgeW),
-                        25, cy + 6, isSel ? 0xFFFFFFFF : 0xFFC8D0DE, false);
-                gui.text(this.font, badge, SIDEBAR_W - badgeW - 6, cy + 6,
-                        pct == 100 ? 0xFF47C971 : 0xFF8A96AD, false);
-
-                ChapterDefinition targetChapter = ch;
-                clickableRows.add(new ClickableRow(2, cy, SIDEBAR_W - 5, rowH, () -> {
-                    activeChapter = targetChapter;
-                    selectedQuest = null;
-                    camera.fitChapter(targetChapter, canvasWidth(), canvasHeight());
-                }, null));
-                cy += rowH + 1;
             }
-            cy += 6;
         }
         gui.disableScissor();
+        sidebarHeight = y - top + 6;
     }
 
-    private void renderCanvas(GuiGraphicsExtractor gui, int mx, int my) {
-        int vx = canvasX();
-        int vy = canvasY();
-        int vw = canvasWidth();
-        int vh = canvasHeight();
+    private int drawChapter(GuiGraphicsExtractor gui, ChapterDefinition ch, int indent, int y, int mouseX, int mouseY) {
+        if (y + ROW > TOP_BAR && y < this.height) {
+            boolean selected = ch == chapter;
+            boolean hover = isOver(mouseX, mouseY, y);
+            if (selected || hover) {
+                gui.fill(1, y, SIDEBAR - 2, y + ROW, selected ? 0xFF2F3A54 : 0xFF232A3B);
+            }
+            Picture icon = Picture.of(ch.icon());
+            (icon == null ? defaultIcon(ch) : icon).draw(gui, indent, y + 1, 16);
 
-        gui.enableScissor(vx, vy, vx + vw, vy + vh);
-        gui.fill(vx, vy, vx + vw, vy + vh, 0xFF0E1117);
+            TeamQuestProgress progress = AshfallQuestsClientState.progress();
+            List<QuestDefinition> counted = ch.quests().stream().filter(q -> !q.optional()).toList();
+            long done = counted.stream().filter(q -> progress.isQuestCompleted(q.id())).count();
+            boolean complete = AshfallQuestsClientState.graph().isChapterCompleted(ch, progress);
+            boolean unclaimed = ch.quests().stream().anyMatch(AshfallQuestsClientState::hasClaimableReward);
+            String percent = complete || counted.isEmpty() ? "" : done * 100 / counted.size() + "%";
+            int right = SIDEBAR - 5;
+            if (complete || unclaimed) {
+                right -= 9;
+                Picture.own(unclaimed ? "alert" : "check").draw(gui, right, y + 5, 8);
+            } else if (done > 0) {
+                right -= this.font.width(percent);
+                gui.text(this.font, percent, right, y + 5, 0xFF8A96AD, false);
+            }
+            Component title = QuestText.format(ch.title());
+            gui.text(this.font, fit(this.font, title, right - indent - 23), indent + 20, y + 5,
+                    complete ? 0xFF7BE89A : selected ? 0xFFFFFFFF : 0xFFC8D0DE, false);
+            if (hover) {
+                List<Component> tip = new ArrayList<>();
+                tip.add(title);
+                ch.subtitle().forEach(s -> tip.add(QuestText.format(s).withStyle(ChatFormatting.GRAY)));
+                if (!percent.isEmpty()) {
+                    tip.add(Component.literal(percent).withStyle(ChatFormatting.DARK_GRAY));
+                }
+                gui.setComponentTooltipForNextFrame(this.font, tip, mouseX, mouseY);
+            }
+        }
+        addSidebarRow(y, () -> select(ch));
+        return y + ROW;
+    }
 
-        ChapterDefinition ch = activeChapter;
-        if (ch == null) {
-            gui.centeredText(this.font, "No quest chapters loaded in config/ashfall_quests/",
-                    vx + vw / 2, vy + vh / 2, 0xFF8892A4);
+    private static Picture defaultIcon(ChapterDefinition ch) {
+        return ch.quests().isEmpty() ? Picture.of(Items.BOOK)
+                : QuestLabels.current(QuestLabels.pictures(ch.quests().getFirst()));
+    }
+
+    private static boolean isOver(int mouseX, int mouseY, int rowY) {
+        return mouseX >= 0 && mouseX < SIDEBAR - 1 && mouseY >= Math.max(TOP_BAR, rowY) && mouseY < rowY + ROW;
+    }
+
+    private void addSidebarRow(int y, Runnable onClick) {
+        int top = Math.max(TOP_BAR, y);
+        rows.add(new Row(0, top, SIDEBAR - 1, Math.max(0, y + ROW - top), onClick));
+    }
+
+    private void drawMap(GuiGraphicsExtractor gui, int mouseX, int mouseY) {
+        hoveredNode = null;
+        hoveredImage = null;
+        gui.enableScissor(mapX(), TOP_BAR, this.width, this.height);
+        if (chapter == null) {
+            gui.centeredText(this.font, Component.translatable("gui.ashfall_quests.empty"),
+                    mapX() + mapWidth() / 2, TOP_BAR + mapHeight() / 2, 0xFF8892A4);
             gui.disableScissor();
             return;
         }
-
-        QuestBook book = AshfallQuestsClientState.book();
-        DependencyGraph graph = AshfallQuestsClientState.graph();
-        TeamQuestProgress prog = AshfallQuestsClientState.progress();
-
-        // Map local quest coordinates for dependency line drawing
-        Map<String, double[]> nodePos = new LinkedHashMap<>();
-        for (QuestDefinition q : ch.quests()) {
-            nodePos.put(q.id(), new double[]{q.x(), q.y()});
-            for (QuestTask t : q.tasks()) {
-                nodePos.put(t.id(), new double[]{q.x(), q.y()});
+        boolean over = mouseX >= mapX() && mouseY >= TOP_BAR;
+        for (ChapterImage image : chapter.images()) {
+            if (image.dependency() == null || AshfallQuestsClientState.graph()
+                    .isDependencySatisfied(image.dependency(), AshfallQuestsClientState.progress())) {
+                drawImage(gui, image, over, mouseX, mouseY);
             }
         }
-        for (QuestLink l : ch.questLinks()) {
-            nodePos.put(l.id(), new double[]{l.x(), l.y()});
-            nodePos.putIfAbsent(l.linkedQuestId(), new double[]{l.x(), l.y()});
-        }
-
-        // Draw dependency lines first
-        if (!ch.defaultHideDependencyLines()) {
-            for (QuestDefinition q : ch.quests()) {
-                if (q.hideDependencyLines() || !graph.isVisible(q, prog)) {
-                    continue;
-                }
-                int x2 = (int) Math.round(camera.worldToScreenX(q.x(), vx, vw));
-                int y2 = (int) Math.round(camera.worldToScreenY(q.y(), vy, vh));
-                for (String depId : q.dependencies()) {
-                    double[] p1 = nodePos.get(depId);
-                    if (p1 == null) {
-                        continue;
-                    }
-                    int x1 = (int) Math.round(camera.worldToScreenX(p1[0], vx, vw));
-                    int y1 = (int) Math.round(camera.worldToScreenY(p1[1], vy, vh));
-                    boolean satisfied = graph.isDependencySatisfied(depId, prog);
-                    int lineColor = satisfied ? 0xCC47C971 : 0x774C566A;
-                    drawLine(gui, x1, y1, x2, y2, lineColor);
+        if (over) {
+            for (Node node : nodes) {
+                double half = QUEST_SIZE * CAMERA.zoom() * node.size() / 2;
+                if (Math.abs(mouseX - screenX(node.x())) <= half && Math.abs(mouseY - screenY(node.y())) <= half) {
+                    hoveredNode = node;
+                    hoveredImage = null;
                 }
             }
         }
-
-        // Draw quest link nodes
-        for (QuestLink link : ch.questLinks()) {
-            QuestDefinition target = book.quest(link.linkedQuestId());
-            if (target == null) {
-                continue;
-            }
-            int sx = (int) Math.round(camera.worldToScreenX(link.x(), vx, vw));
-            int sy = (int) Math.round(camera.worldToScreenY(link.y(), vy, vh));
-            int half = Math.max(8, (int) Math.round(12 * camera.zoom()));
-            gui.fill(sx - half, sy - half, sx + half, sy + half, 0xCC1E2636);
-            gui.outline(sx - half, sy - half, half * 2, half * 2, 0xFF64B5F6);
-            gui.fakeItem(QuestToast.resolveIconStack(target.effectiveIcon()), sx - 8, sy - 8);
-        }
-
-        // Draw quest nodes
-        for (QuestDefinition q : ch.quests()) {
-            if (!graph.isVisible(q, prog)) {
-                continue;
-            }
-            int sx = (int) Math.round(camera.worldToScreenX(q.x(), vx, vw));
-            int sy = (int) Math.round(camera.worldToScreenY(q.y(), vy, vh));
-            int radius = Math.max(9, (int) Math.round(13 * q.size() * camera.zoom()));
-            if (sx + radius < vx || sx - radius > vx + vw || sy + radius < vy || sy - radius > vy + vh) {
-                continue;
-            }
-
-            QuestState state = graph.evaluateState(q, prog);
-            boolean isSelected = selectedQuest != null && selectedQuest.id().equals(q.id());
-            boolean isHov = mx >= vx && mx < vx + vw && my >= vy && my < vy + vh
-                    && mx >= sx - radius && mx <= sx + radius && my >= sy - radius && my <= sy + radius;
-            if (isHov) {
-                hoveredQuest = q;
-            }
-
-            int fillColor = switch (state) {
-                case COMPLETED -> 0xDD1A472A;
-                case IN_PROGRESS -> 0xDD3D3212;
-                case AVAILABLE -> 0xDD1F2A3E;
-                case LOCKED -> 0xCC161820;
-            };
-            int borderColor = isSelected ? 0xFFFFFFFF : switch (state) {
-                case COMPLETED -> 0xFF47C971;
-                case IN_PROGRESS -> 0xFFF5B731;
-                case AVAILABLE -> 0xFF5DA9FF;
-                case LOCKED -> 0xFF3E4556;
-            };
-
-            drawQuestNodeShape(gui, sx, sy, radius, q.effectiveShape(ch.defaultQuestShape()), fillColor, borderColor);
-            gui.fakeItem(QuestToast.resolveIconStack(q.effectiveIcon()), sx - 8, sy - 8);
-
-            // Unclaimed reward dot indicator
-            if (state == QuestState.COMPLETED && hasUnclaimedReward(q)) {
-                gui.fill(sx + radius - 5, sy - radius + 1, sx + radius - 1, sy - radius + 5, 0xFFFFD54F);
+        gui.nextStratum();
+        for (Line line : lines) {
+            boolean before = line.to() == hoveredNode;
+            boolean after = line.from() == hoveredNode;
+            if (!line.hidden() || before || after) {
+                drawLine(gui, line, before ? 0xFF35C7D6 : after ? 0xFFE8C547 : line.complete() ? 0xC047C971 : 0xA05A6478,
+                        before || after ? 2.6 : 1.8);
             }
         }
-
+        gui.nextStratum();
+        nodes.forEach(node -> drawNode(gui, node));
         gui.disableScissor();
     }
 
-    private void drawQuestNodeShape(GuiGraphicsExtractor gui, int cx, int cy, int r, String shape, int fill, int border) {
-        if ("none".equals(shape)) {
+    private void drawImage(GuiGraphicsExtractor gui, ChapterImage image, boolean over, int mouseX, int mouseY) {
+        Picture picture = Picture.texture(image.image());
+        if (!picture.exists()) {
             return;
         }
-        // Clean geometric node frame; octagonal/circular/diamond chamfer approximation using horizontal spans
-        if ("circle".equals(shape) || "hexagon".equals(shape) || "octagon".equals(shape) || "gear".equals(shape)) {
-            int cut = Math.max(2, r / 3);
-            gui.fill(cx - r + cut, cy - r, cx + r - cut, cy + r, fill);
-            gui.fill(cx - r, cy - r + cut, cx + r, cy + r - cut, fill);
-            gui.horizontalLine(cx - r + cut, cx + r - cut, cy - r, border);
-            gui.horizontalLine(cx - r + cut, cx + r - cut, cy + r - 1, border);
-            gui.verticalLine(cx - r, cy - r + cut, cy + r - cut, border);
-            gui.verticalLine(cx + r - 1, cy - r + cut, cy + r - cut, border);
-        } else {
-            gui.fill(cx - r, cy - r, cx + r, cy + r, fill);
-            gui.outline(cx - r, cy - r, r * 2, r * 2, border);
+        double width = image.width() * scale();
+        double height = image.height() * scale();
+        double x = screenX(image.x());
+        double y = screenY(image.y());
+        double left = image.alignToCorner() ? 0 : -width / 2;
+        double top = image.alignToCorner() ? 0 : -height / 2;
+        gui.pose().pushMatrix();
+        gui.pose().translate((float) x, (float) y);
+        gui.pose().rotate((float) Math.toRadians(image.rotation()));
+        picture.draw(gui, left, top, width, height, image.alpha() << 24 | image.color());
+        gui.pose().popMatrix();
+        if (over && (!image.hover().isEmpty() || !image.click().isEmpty())
+                && mouseX >= x + left && mouseX < x + left + width && mouseY >= y + top && mouseY < y + top + height) {
+            hoveredImage = image;
         }
     }
 
-    private void drawLine(GuiGraphicsExtractor gui, int x1, int y1, int x2, int y2, int color) {
-        int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
-        if (steps <= 0) {
+    private void drawLine(GuiGraphicsExtractor gui, Line line, int color, double thickness) {
+        double fromX = screenX(line.from().x());
+        double fromY = screenY(line.from().y());
+        double dx = screenX(line.to().x()) - fromX;
+        double dy = screenY(line.to().y()) - fromY;
+        gui.pose().pushMatrix();
+        gui.pose().translate((float) fromX, (float) fromY);
+        gui.pose().rotate((float) Math.atan2(dy, dx));
+        gui.pose().scale((float) Math.hypot(dx, dy), (float) (thickness * Math.max(0.5, CAMERA.zoom())));
+        gui.pose().translate(0.0F, -0.5F);
+        gui.fill(0, 0, 1, 1, color);
+        gui.pose().popMatrix();
+    }
+
+    private void drawNode(GuiGraphicsExtractor gui, Node node) {
+        QuestDefinition quest = node.quest();
+        double size = QUEST_SIZE * CAMERA.zoom() * node.size();
+        double x = screenX(node.x()) - size / 2;
+        double y = screenY(node.y()) - size / 2;
+        if (x + size < mapX() || x > this.width || y + size < TOP_BAR || y > this.height) {
             return;
         }
-        int stride = Math.max(1, steps / 64);
-        for (int i = 0; i <= steps; i += stride) {
-            int px = x1 + (x2 - x1) * i / steps;
-            int py = y1 + (y2 - y1) * i / steps;
-            gui.fill(px, py, px + 2, py + 2, color);
+        DependencyGraph graph = AshfallQuestsClientState.graph();
+        TeamQuestProgress progress = AshfallQuestsClientState.progress();
+        boolean complete = progress.isQuestCompleted(quest.id());
+        boolean open = complete || graph.canStart(quest, progress);
+        boolean started = !complete && quest.tasks().stream().map(QuestTask::id)
+                .anyMatch(id -> progress.getTaskProgress(id) > 0L);
+        boolean hover = node == hoveredNode;
+        if (!node.shape().equals("none")) {
+            int fill = complete ? 0xF0234A33 : started ? 0xF0453B1C : open ? 0xF02A3550 : 0xF01C2029;
+            int edge = complete ? 0xFF55D37F : started ? 0xFFF0C04A : open ? 0xFF7FB2FF : 0xFF4A5264;
+            shape(node.shape(), "fill").draw(gui, x, y, size, size, hover ? brighter(fill) : fill);
+            shape(node.shape(), "edge").draw(gui, x, y, size, size, hover ? 0xFFFFFFFF : edge);
+        }
+        double iconSize = size * 2.0 / 3.0 * quest.iconScale();
+        QuestLabels.current(QuestLabels.pictures(quest))
+                .draw(gui, x + (size - iconSize) / 2, y + (size - iconSize) / 2, iconSize);
+
+        String badge = AshfallQuestsClientState.hasClaimableReward(quest) ? "alert"
+                : complete ? "check"
+                : !open && !quest.hideLockIcon() && AshfallQuestsClientState.book().settings().showLockIcons()
+                ? "lock" : null;
+        if (badge != null) {
+            double badgeSize = Math.max(5.0, size / 3.0);
+            gui.nextStratum();
+            Picture.own(badge).draw(gui, x + size - badgeSize * 0.9, y - badgeSize * 0.1, badgeSize);
         }
     }
 
-    private void renderInspector(GuiGraphicsExtractor gui, QuestDefinition q, int mx, int my) {
-        int x0 = this.width - INSPECTOR_W;
-        int y0 = TOP_BAR_H;
-        gui.fill(x0, y0, this.width, this.height, 0xF2171B26);
-        gui.verticalLine(x0, y0, this.height, 0xFF2D3548);
+    private static final Set<String> SHAPES = Set.of("circle", "square", "rsquare", "diamond", "pentagon",
+            "hexagon", "octagon", "heart", "gear");
 
-        TeamQuestProgress prog = AshfallQuestsClientState.progress();
-        int pad = 8;
-        int y = y0 + pad;
+    private static Picture shape(String shape, String part) {
+        return Picture.own("shape/" + (SHAPES.contains(shape) ? shape : "circle") + "_" + part);
+    }
 
-        // Header + Pin & Close buttons
-        String title = AshfallQuestsClientState.resolveText(q.displayTitle());
-        gui.text(this.font, this.font.plainSubstrByWidth(title, INSPECTOR_W - 64), x0 + pad, y + 3, 0xFFF5B731, false);
+    private static int brighter(int color) {
+        return color & 0xFF000000 | (color >> 16 & 0xFF) * 3 / 2 << 16
+                | (color >> 8 & 0xFF) * 3 / 2 << 8 | (color & 0xFF) * 3 / 2;
+    }
 
-        boolean pinned = AshfallQuestsClientState.isPinned(q.id());
-        int pinX = this.width - 50;
-        gui.fill(pinX, y, pinX + 26, y + 14, pinned ? 0xFF2E7D4A : 0xFF2A3245);
-        gui.centeredText(this.font, pinned ? "Unp" : "Pin", pinX + 13, y + 3, 0xFFFFFFFF);
-        clickableRows.add(new ClickableRow(pinX, y, 26, 14, () -> AshfallQuestsClientState.togglePin(q.id()), null));
-
-        int closeX = this.width - 20;
-        gui.fill(closeX, y, closeX + 14, y + 14, 0xFF4A252B);
-        gui.centeredText(this.font, "x", closeX + 7, y + 3, 0xFFFFFFFF);
-        clickableRows.add(new ClickableRow(closeX, y, 14, 14, () -> selectedQuest = null, null));
-
-        y += 20;
-        if (q.subtitle() != null && !q.subtitle().isBlank()) {
-            String sub = AshfallQuestsClientState.resolveText(q.subtitle());
-            gui.text(this.font, this.font.plainSubstrByWidth(sub, INSPECTOR_W - pad * 2), x0 + pad, y, 0xFFAAB4C4, false);
-            y += 12;
+    private void drawSearchResults(GuiGraphicsExtractor gui, int mouseX, int mouseY) {
+        int width = Math.max(220, searchBox.getWidth());
+        int x = Math.max(2, searchBox.getX() + searchBox.getWidth() - width);
+        int y = TOP_BAR;
+        gui.fill(x, y, x + width, y + searchResults.size() * ROW + 2, 0xFA1A202E);
+        gui.outline(x, y, width, searchResults.size() * ROW + 2, 0xFF59637A);
+        y++;
+        for (QuestFuzzySearch.SearchResult result : searchResults) {
+            Row row = new Row(x, y, width, ROW, () -> {
+                searchBox.setValue("");
+                open(result.quest().id());
+            });
+            if (row.contains(mouseX, mouseY)) {
+                gui.fill(x + 1, y, x + width - 1, y + ROW, 0xFF2B364F);
+            }
+            QuestLabels.current(QuestLabels.pictures(result.quest())).draw(gui, x + 3, y + 1, 16);
+            FormattedCharSequence chapterTitle = fit(this.font, QuestText.format(result.chapter().title()), 70);
+            int right = x + width - 4 - this.font.width(chapterTitle);
+            gui.text(this.font, chapterTitle, right, y + 5, 0xFF8A96AD, false);
+            gui.text(this.font, fit(this.font, QuestLabels.title(result.quest()), right - x - 27), x + 23, y + 5,
+                    0xFFFFFFFF, false);
+            rows.add(row);
+            y += ROW;
         }
+    }
 
-        // Tasks Section
-        gui.horizontalLine(x0 + pad, this.width - pad, y, 0xFF2D3548);
-        y += 5;
-        gui.text(this.font, "TASKS", x0 + pad, y, 0xFF7D8A9E, false);
-        y += 12;
+    /** Cuts a text to a width, with dots at the end if something is missing. */
+    static FormattedCharSequence fit(Font font, Component text, int width) {
+        if (font.width(text) <= width) {
+            return text.getVisualOrderText();
+        }
+        FormattedText cut = font.substrByWidth(text, Math.max(0, width - font.width("...")));
+        return Language.getInstance().getVisualOrder(FormattedText.composite(cut, FormattedText.of("...")));
+    }
 
-        for (QuestTask task : q.tasks()) {
-            if (y > this.height - 90) {
+    /** 1500 as "1.5k", short enough for a corner of an icon. */
+    static String compact(long number) {
+        if (number < 1000) {
+            return String.valueOf(number);
+        }
+        double value = number;
+        String unit = "";
+        for (String next : new String[]{"k", "M", "G", "T", "P"}) {
+            if (value < 1000) {
                 break;
             }
-            long cur = prog.getTaskProgress(task.id());
-            long max = task.maxProgress();
-            boolean done = cur >= max;
-            int rowH = 20;
-            boolean hov = mx >= x0 + pad && mx < this.width - pad && my >= y && my < y + rowH;
-            gui.fill(x0 + pad, y, this.width - pad, y + rowH, hov ? 0xFF263044 : 0xFF1D2332);
-
-            ItemStack itemStack = resolveTaskItemStack(task);
-            if (!itemStack.isEmpty()) {
-                gui.fakeItem(itemStack, x0 + pad + 2, y + 2);
-                if (hov) {
-                    hoveredRecipeStack = itemStack;
-                }
-            }
-            String label = task.title() != null && !task.title().isBlank()
-                    ? AshfallQuestsClientState.resolveText(task.title())
-                    : switch (task) {
-                        case QuestTask.ItemTask it -> it.matcher().primaryItemId() != null ? it.matcher().primaryItemId() : it.matcher().kind();
-                        case QuestTask.FluidTask ft -> ft.fluidId() + " (" + ft.amount() + "mB)";
-                        case QuestTask.CheckmarkTask ignored -> "Click to Check";
-                        case QuestTask.AdvancementTask at -> at.advancementId();
-                        case QuestTask.DimensionTask dt -> dt.dimensionId();
-                        case QuestTask.CustomTask ct -> "Custom: " + ct.customKey();
-                    };
-            String status = cur + "/" + max;
-            int sw = this.font.width(status);
-            int textX = itemStack.isEmpty() ? x0 + pad + 4 : x0 + pad + 22;
-            gui.text(this.font, this.font.plainSubstrByWidth(label, INSPECTOR_W - (textX - x0) - sw - 14),
-                    textX, y + 6, done ? 0xFF7BE89A : 0xFFE5EAF2, false);
-            gui.text(this.font, status, this.width - pad - sw - 4, y + 6, done ? 0xFF7BE89A : 0xFFF5B731, false);
-
-            Runnable clickAction = task instanceof QuestTask.CheckmarkTask && !done
-                    ? () -> ClientPacketDistributor.sendToServer(new CompleteCheckmarkPayload(task.id()))
-                    : () -> {
-                        if (!itemStack.isEmpty()) {
-                            RecipeViewerBridge.showRecipes(itemStack, false);
-                        }
-                    };
-            clickableRows.add(new ClickableRow(x0 + pad, y, INSPECTOR_W - pad * 2, rowH, clickAction,
-                    itemStack.isEmpty() ? null : itemStack));
-            y += rowH + 3;
+            value /= 1000;
+            unit = next;
         }
-
-        // Rewards Section
-        if (!q.rewards().isEmpty()) {
-            y += 4;
-            gui.horizontalLine(x0 + pad, this.width - pad, y, 0xFF2D3548);
-            y += 5;
-            gui.text(this.font, "REWARDS", x0 + pad, y, 0xFF7D8A9E, false);
-            y += 12;
-
-            boolean completed = prog.isQuestCompleted(q.id());
-            for (QuestReward reward : q.rewards()) {
-                if (y > this.height - 26) {
-                    break;
-                }
-                boolean claimed = AshfallQuestsClientState.isRewardClaimedLocally(reward.id());
-                int rowH = 18;
-                boolean hov = mx >= x0 + pad && mx < this.width - pad && my >= y && my < y + rowH;
-                int bg = claimed ? 0xFF18221D : (completed ? (hov ? 0xFF2A5B3E : 0xFF1E422E) : 0xFF1D2332);
-                gui.fill(x0 + pad, y, this.width - pad, y + rowH, bg);
-
-                String label = switch (reward) {
-                    case QuestReward.ItemReward ir -> ir.count() + "x " + ir.itemId();
-                    case QuestReward.XpReward xr -> (xr.xpLevels() > 0 ? xr.xpLevels() + " Lvl " : "") + (xr.xp() > 0 ? xr.xp() + " XP" : "");
-                    case QuestReward.LootReward lr -> "Loot Table #" + lr.tableId().substring(0, Math.min(6, lr.tableId().length()));
-                    case QuestReward.RandomReward rr -> "Random Reward";
-                };
-                String badge = claimed ? "Claimed" : (completed ? "Claim" : "Locked");
-                int bw = this.font.width(badge);
-                gui.text(this.font, this.font.plainSubstrByWidth(label, INSPECTOR_W - pad * 2 - bw - 12),
-                        x0 + pad + 4, y + 5, 0xFFE5EAF2, false);
-                gui.text(this.font, badge, this.width - pad - bw - 4, y + 5,
-                        claimed ? 0xFF6B8A76 : (completed ? 0xFF47C971 : 0xFF6E778A), false);
-
-                ItemStack rewStack = resolveRewardItemStack(reward);
-                if (hov && !rewStack.isEmpty()) {
-                    hoveredRecipeStack = rewStack;
-                }
-                if (completed && !claimed) {
-                    String rid = reward.id();
-                    clickableRows.add(new ClickableRow(x0 + pad, y, INSPECTOR_W - pad * 2, rowH,
-                            () -> ClientPacketDistributor.sendToServer(new ClaimRewardPayload(rid, false)),
-                            rewStack.isEmpty() ? null : rewStack));
-                }
-                y += rowH + 3;
-            }
-        }
+        return (value < 10 && value != Math.floor(value)
+                ? String.format(java.util.Locale.ROOT, "%.1f", Math.floor(value * 10) / 10)
+                : String.valueOf((long) value)) + unit;
     }
 
-    private void renderSearchDropdown(GuiGraphicsExtractor gui, int mx, int my) {
-        int x = searchBox.getX();
-        int y = searchBox.getY() + searchBox.getHeight() + 2;
-        int w = searchBox.getWidth();
-        int rowH = 18;
-        int totalH = searchResults.size() * rowH + 4;
-        gui.fill(x, y, x + w, y + totalH, 0xF51A202E);
-        gui.outline(x, y, w, totalH, 0xFFF5B731);
-
-        int cy = y + 2;
-        for (QuestFuzzySearch.SearchResult res : searchResults) {
-            boolean hov = mx >= x && mx < x + w && my >= cy && my < cy + rowH;
-            if (hov) {
-                gui.fill(x + 1, cy, x + w - 1, cy + rowH, 0xFF2B364F);
-            }
-            String qName = AshfallQuestsClientState.resolveText(res.quest().displayTitle());
-            String cName = AshfallQuestsClientState.resolveText(res.chapter().title());
-            gui.text(this.font, this.font.plainSubstrByWidth(qName, w - 70), x + 5, cy + 5, 0xFFFFFFFF, false);
-            String clippedCh = this.font.plainSubstrByWidth(cName, 60);
-            gui.text(this.font, clippedCh, x + w - this.font.width(clippedCh) - 5, cy + 5, 0xFF8A96AD, false);
-
-            clickableRows.add(new ClickableRow(x, cy, w, rowH, () -> {
-                activeChapter = res.chapter();
-                selectedQuest = res.quest();
-                camera.focusOn(res.quest().x(), res.quest().y(), 1.25);
-                searchBox.setValue("");
-                searchResults = List.of();
-            }, null));
-            cy += rowH;
-        }
-    }
+    // -------------------------------------------------------------------- input
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        if (list != null) {
+            ListPopup shown = list;
+            if (event.isLeftMouse() && shown.click(mouseX, mouseY)) {
+                list = null;
+            }
+            return true;
+        }
+        if (popup != null) {
+            if (event.isLeftMouse() && popup.click(mouseX, mouseY)) {
+                popup = null;
+            }
+            return true;
+        }
         if (super.mouseClicked(event, doubleClick)) {
             return true;
         }
-        double mx = event.x();
-        double my = event.y();
-
-        // Check clickable overlays/buttons in reverse draw order (topmost first)
-        for (int i = clickableRows.size() - 1; i >= 0; i--) {
-            ClickableRow row = clickableRows.get(i);
-            if (row.contains(mx, my)) {
-                row.onClick().run();
+        setFocused(null);
+        // The last one drawn lies on top.
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            if (rows.get(i).contains(mouseX, mouseY)) {
+                rows.get(i).onClick().run();
                 return true;
             }
         }
-
-        // Canvas click: select hovered quest or start pan drag
-        if (mx >= canvasX() && mx < canvasX() + canvasWidth() && my >= canvasY()) {
-            if (hoveredQuest != null && event.isLeftMouse()) {
-                selectedQuest = hoveredQuest;
-                return true;
-            }
-            if (event.isLeftMouse() || event.isMiddleMouse()) {
-                draggingCanvas = true;
-                return true;
-            }
+        if (mouseX < mapX() || mouseY < TOP_BAR) {
+            return false;
         }
-        return false;
+        if (event.isLeftMouse() && hoveredNode != null) {
+            openPopup(hoveredNode.quest());
+        } else if (event.isLeftMouse() && hoveredImage != null && !hoveredImage.click().isEmpty()) {
+            clickImage(hoveredImage);
+        } else {
+            dragging = true;
+        }
+        return true;
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        draggingCanvas = false;
+        dragging = false;
         return super.mouseReleased(event);
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (draggingCanvas) {
-            camera.panByScreenPixels(dragX, dragY);
+        if (dragging) {
+            CAMERA.panByScreenPixels(dragX, dragY);
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -633,77 +765,82 @@ public final class QuestBookScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (sidebarOpen && mouseX < SIDEBAR_W && mouseY >= TOP_BAR_H) {
-            sidebarScroll = Math.max(0, sidebarScroll - (int) (scrollY * 18));
-            return true;
+        if (list != null) {
+            list.scroll(scrollY);
+        } else if (popup != null) {
+            popup.scroll(scrollY);
+        } else if (sidebarOpen && mouseX < SIDEBAR) {
+            sidebarScroll -= (int) (scrollY * ROW);
+        } else if (mouseY >= TOP_BAR) {
+            CAMERA.zoomAtScreenPoint(scrollY, mouseX, mouseY, mapX(), TOP_BAR, mapWidth(), mapHeight());
         }
-        if (mouseX >= canvasX() && mouseX < canvasX() + canvasWidth() && mouseY >= canvasY()) {
-            camera.zoomAtScreenPoint(scrollY, mouseX, mouseY, canvasX(), canvasY(), canvasWidth(), canvasHeight());
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return true;
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        // Ctrl+F focuses fuzzy search bar
-        if (event.key() == InputConstants.KEY_F && (event.modifiers() & 2) != 0) {
+        if (event.isEscape() && (list != null || popup != null || !searchResults.isEmpty())) {
+            if (list != null) {
+                list = null;
+            } else if (popup != null) {
+                popup = null;
+            } else {
+                searchBox.setValue("");
+            }
+            return true;
+        }
+        int key = event.key();
+        if (key == InputConstants.KEY_F && event.hasControlDown()) {
+            popup = null;
+            list = null;
             setFocused(searchBox);
             return true;
         }
-        // R / U invokes optional JEI/EMI lookup on hovered task/reward item
-        if (!searchBox.isFocused() && hoveredRecipeStack != null && !hoveredRecipeStack.isEmpty()) {
-            if (event.key() == InputConstants.KEY_R) {
-                RecipeViewerBridge.showRecipes(hoveredRecipeStack, false);
+        if (searchBox.isFocused()) {
+            return super.keyPressed(event);
+        }
+        if (AshfallQuestsClient.OPEN_QUEST_BOOK_KEY.matches(event)) {
+            onClose();
+            return true;
+        }
+        ItemStack item = list != null ? list.hoveredItem() : popup != null ? popup.hoveredItem() : ItemStack.EMPTY;
+        if (!item.isEmpty() && (key == InputConstants.KEY_R || key == InputConstants.KEY_U)) {
+            RecipeViewerBridge.showRecipes(item, key == InputConstants.KEY_U);
+            return true;
+        }
+        if (key == InputConstants.KEY_TAB) {
+            selectNext(event.hasShiftDown() ? -1 : 1);
+            return true;
+        }
+        if (popup == null && list == null && chapter != null) {
+            if (key >= InputConstants.KEY_1 && key <= InputConstants.KEY_9) {
+                int index = key - InputConstants.KEY_1;
+                if (index < chapters.size()) {
+                    select(chapters.get(index));
+                }
                 return true;
             }
-            if (event.key() == InputConstants.KEY_U) {
-                RecipeViewerBridge.showRecipes(hoveredRecipeStack, true);
-                return true;
+            switch (key) {
+                case InputConstants.KEY_SPACE -> CAMERA.centerOn(chapter);
+                case InputConstants.KEY_F -> CAMERA.fitChapter(chapter, mapWidth(), mapHeight());
+                case InputConstants.KEY_EQUALS, InputConstants.KEY_ADD -> zoom(1);
+                case InputConstants.KEY_MINUS -> zoom(-1);
+                default -> {
+                    return super.keyPressed(event);
+                }
             }
+            return true;
         }
         return super.keyPressed(event);
     }
 
-    @Override
-    public boolean charTyped(CharacterEvent event) {
-        return super.charTyped(event);
+    private void zoom(int steps) {
+        CAMERA.zoomAtScreenPoint(steps, mapX() + mapWidth() / 2.0, TOP_BAR + mapHeight() / 2.0,
+                mapX(), TOP_BAR, mapWidth(), mapHeight());
     }
 
     @Override
     public boolean isPauseScreen() {
-        return false;
-    }
-
-    private boolean hasUnclaimedReward(QuestDefinition q) {
-        for (QuestReward r : q.rewards()) {
-            if (!AshfallQuestsClientState.isRewardClaimedLocally(r.id())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static ItemStack resolveTaskItemStack(QuestTask task) {
-        if (task instanceof QuestTask.ItemTask it) {
-            String primary = it.matcher().primaryItemId();
-            if (primary != null) {
-                Identifier id = Identifier.tryParse(primary);
-                if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
-                    return new ItemStack(BuiltInRegistries.ITEM.getValue(id));
-                }
-            }
-        }
-        return ItemStack.EMPTY;
-    }
-
-    private static ItemStack resolveRewardItemStack(QuestReward reward) {
-        if (reward instanceof QuestReward.ItemReward ir) {
-            Identifier id = Identifier.tryParse(ir.itemId());
-            if (id != null && BuiltInRegistries.ITEM.containsKey(id)) {
-                return new ItemStack(BuiltInRegistries.ITEM.getValue(id), Math.max(1, ir.count()));
-            }
-        }
-        return ItemStack.EMPTY;
+        return AshfallQuestsClientState.book().settings().pauseGame();
     }
 }

@@ -43,7 +43,7 @@ class DependencyGraphTest {
         QuestDefinition opt = quest("OPT", List.of(), 0, true, false, false,
                 List.of(new QuestTask.CheckmarkTask("TOPT", "OPT", null, false, false)));
 
-        // AND quest requiring A and B (OPT is optional so non-blocking)
+        // AND quest requiring A, B and OPT: an optional quest still has to be done where another quest needs it
         QuestDefinition andQuest = quest("AND_Q", List.of("A", "B", "OPT"), 0, false, false, false,
                 List.of(new QuestTask.CheckmarkTask("TAND", "AND", null, false, false)));
 
@@ -60,7 +60,7 @@ class DependencyGraphTest {
         QuestDefinition linkDepQuest = quest("LINK_DEP", List.of("LINK_A"), 0, false, false, false,
                 List.of(new QuestTask.CheckmarkTask("TLD", "LD", null, false, false)));
 
-        // Invisible secret quest that becomes visible once A completes
+        // Secret quest that is only shown once it is completed
         QuestDefinition secret = quest("SECRET", List.of("A"), 0, false, true, false,
                 List.of(new QuestTask.CheckmarkTask("TS", "S", null, false, false)));
 
@@ -84,20 +84,25 @@ class DependencyGraphTest {
         assertEquals(QuestState.LOCKED, graph.evaluateState(linkDepQuest, prog));
         assertFalse(graph.isVisible(secret, prog));
 
-        // Complete A: OR unlocks, LINK_DEP unlocks, SECRET becomes visible, AND still locked (needs B)
+        // Complete A: OR unlocks, LINK_DEP unlocks, SECRET stays hidden, AND still locked (needs B)
         prog.markQuestCompleted("A", 1L);
         assertEquals(QuestState.AVAILABLE, graph.evaluateState(orQuest, prog));
         assertEquals(QuestState.AVAILABLE, graph.evaluateState(linkDepQuest, prog));
-        assertTrue(graph.isVisible(secret, prog));
+        assertFalse(graph.isVisible(secret, prog));
         assertEquals(QuestState.LOCKED, graph.evaluateState(andQuest, prog));
 
         // Complete task TB only (even before B is marked complete): TASK_DEP unlocks
         prog.setTaskProgress("TB", 1L);
         assertEquals(QuestState.AVAILABLE, graph.evaluateState(taskDepQuest, prog));
 
-        // Complete B: AND unlocks even though OPT is NOT completed
+        // Complete B and OPT: AND unlocks
         prog.markQuestCompleted("B", 2L);
+        assertEquals(QuestState.LOCKED, graph.evaluateState(andQuest, prog));
+        prog.markQuestCompleted("OPT", 2L);
         assertEquals(QuestState.AVAILABLE, graph.evaluateState(andQuest, prog));
+
+        prog.markQuestCompleted("SECRET", 3L);
+        assertTrue(graph.isVisible(secret, prog));
     }
 
     @Test

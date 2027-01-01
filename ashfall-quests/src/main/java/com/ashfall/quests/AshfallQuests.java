@@ -2,6 +2,7 @@ package com.ashfall.quests;
 
 import com.ashfall.quests.client.AshfallQuestsClient;
 import com.ashfall.quests.neoforge.AshfallQuestsServerRuntime;
+import com.ashfall.quests.neoforge.GameItems;
 import com.ashfall.quests.network.AshfallQuestsNetwork;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -22,6 +23,7 @@ public final class AshfallQuests {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public AshfallQuests(IEventBus modEventBus) {
+        GameItems.init();
         modEventBus.addListener(AshfallQuestsNetwork::registerPayloads);
         AshfallQuestsServerRuntime.registerGameEvents(NeoForge.EVENT_BUS);
 

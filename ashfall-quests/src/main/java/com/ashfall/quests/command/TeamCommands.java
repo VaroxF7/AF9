@@ -18,8 +18,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Brigadier command tree implementing {@code /team create|invite|accept|leave|kick|list|color}
- * and {@code /ashfall_quests reload}.
+ * Brigadier command tree implementing {@code /team create|invite|accept|leave|kick|list|color}.
  */
 public final class TeamCommands {
 
@@ -120,18 +119,6 @@ public final class TeamCommands {
                                     var res = AshfallQuestsServerRuntime.teams().setColor(player.getUUID(), color);
                                     return reply(ctx.getSource(), res.success(), res.message());
                                 })))
-        );
-
-        dispatcher.register(Commands.literal("ashfall_quests")
-                .then(Commands.literal("reload")
-                        .executes(ctx -> {
-                            int chapters = AshfallQuestsServerRuntime.reloadBookFromConfig();
-                            ctx.getSource().sendSuccess(
-                                    () -> Component.literal("[Ashfall Quests] Reloaded " + chapters + " chapters from config/ashfall_quests/."),
-                                    true
-                            );
-                            return 1;
-                        }))
         );
     }
 

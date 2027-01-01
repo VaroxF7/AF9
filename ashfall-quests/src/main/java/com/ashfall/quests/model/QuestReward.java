@@ -8,14 +8,18 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Sealed hierarchy covering all 4 reward types used in Ashfall Quests:
- * item, xp (including xp_levels), loot, and random.
+ * All reward types: item, xp (including xp_levels), the four that draw from a {@link RewardTable}
+ * (loot, random, choice, all_table), and {@link ActionReward} for everything that is done to the player
+ * instead of given to them.
  */
 public sealed interface QuestReward
         permits QuestReward.ItemReward,
                 QuestReward.XpReward,
                 QuestReward.LootReward,
-                QuestReward.RandomReward {
+                QuestReward.RandomReward,
+                QuestReward.ChoiceReward,
+                QuestReward.AllTableReward,
+                QuestReward.ActionReward {
 
     String id();
 
@@ -113,6 +117,65 @@ public sealed interface QuestReward
         @Override
         public String type() {
             return "random";
+        }
+    }
+
+    /** The player picks one entry of the table. */
+    record ChoiceReward(
+            String id,
+            @Nullable String title,
+            boolean excludeFromClaimAll,
+            boolean teamReward,
+            String tableId
+    ) implements QuestReward {
+        public ChoiceReward {
+            Objects.requireNonNull(id, "id");
+            Objects.requireNonNull(tableId, "tableId");
+        }
+
+        @Override
+        public String type() {
+            return "choice";
+        }
+    }
+
+    /** Gives every entry of the table. */
+    record AllTableReward(
+            String id,
+            @Nullable String title,
+            boolean excludeFromClaimAll,
+            boolean teamReward,
+            String tableId
+    ) implements QuestReward {
+        public AllTableReward {
+            Objects.requireNonNull(id, "id");
+            Objects.requireNonNull(tableId, "tableId");
+        }
+
+        @Override
+        public String type() {
+            return "all_table";
+        }
+    }
+
+    /**
+     * Does something to the player: {@code command}, {@code gamestage}, {@code advancement}, {@code toast},
+     * or a type of another mod, which does nothing.
+     *
+     * @param data all fields of the quest file
+     */
+    record ActionReward(
+            String id,
+            @Nullable String title,
+            boolean excludeFromClaimAll,
+            boolean teamReward,
+            String type,
+            Map<String, Object> data
+    ) implements QuestReward {
+        public ActionReward {
+            Objects.requireNonNull(id, "id");
+            Objects.requireNonNull(type, "type");
+            data = data == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(data));
         }
     }
 }

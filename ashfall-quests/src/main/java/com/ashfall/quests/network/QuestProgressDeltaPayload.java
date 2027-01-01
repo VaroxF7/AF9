@@ -17,8 +17,21 @@ import java.util.UUID;
 
 /**
  * S2C incremental (or full login snapshot) quest progression &amp; toast notification payload.
+ *
+ * @param state what belongs to the receiving player; only filled in for a full snapshot
  */
-public record QuestProgressDeltaPayload(ProgressDelta delta, Set<String> playerClaimedSnapshot) implements CustomPacketPayload {
+public record QuestProgressDeltaPayload(ProgressDelta delta, PlayerState state) implements CustomPacketPayload {
+
+    /**
+     * @param claimed        rewards that cannot be claimed any more
+     * @param pinned         quests pinned to the screen
+     * @param cooldowns      quest to seconds until it can be repeated
+     * @param rewardsBlocked true if the team cannot claim rewards at the moment
+     */
+    public record PlayerState(Set<String> claimed, Set<String> pinned, Map<String, Long> cooldowns,
+                              boolean rewardsBlocked) {
+        public static final PlayerState EMPTY = new PlayerState(Set.of(), Set.of(), Map.of(), false);
+    }
 
     public static final CustomPacketPayload.Type<QuestProgressDeltaPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AshfallQuests.MOD_ID, "progress_delta"));
@@ -63,10 +76,28 @@ public record QuestProgressDeltaPayload(ProgressDelta delta, Set<String> playerC
             buf.writeUtf(rid, 64);
         }
 
-        buf.writeVarInt(playerClaimedSnapshot.size());
-        for (String rid : playerClaimedSnapshot) {
-            buf.writeUtf(rid, 64);
+        writeIds(buf, state.claimed());
+        writeIds(buf, state.pinned());
+        buf.writeVarInt(state.cooldowns().size());
+        state.cooldowns().forEach((quest, seconds) -> {
+            buf.writeUtf(quest, 64);
+            buf.writeVarLong(seconds);
+        });
+        buf.writeBoolean(state.rewardsBlocked());
+    }
+
+    private static void writeIds(RegistryFriendlyByteBuf buf, Set<String> ids) {
+        buf.writeVarInt(ids.size());
+        ids.forEach(id -> buf.writeUtf(id, 64));
+    }
+
+    private static Set<String> readIds(RegistryFriendlyByteBuf buf) {
+        int count = buf.readVarInt();
+        Set<String> ids = new LinkedHashSet<>();
+        for (int i = 0; i < count; i++) {
+            ids.add(buf.readUtf(64));
         }
+        return ids;
     }
 
     private static QuestProgressDeltaPayload read(RegistryFriendlyByteBuf buf) {
@@ -100,15 +131,17 @@ public record QuestProgressDeltaPayload(ProgressDelta delta, Set<String> playerC
             newlyClaimed.add(buf.readUtf(64));
         }
 
-        int snapCount = buf.readVarInt();
-        Set<String> claimSnap = new LinkedHashSet<>(snapCount);
-        for (int i = 0; i < snapCount; i++) {
-            claimSnap.add(buf.readUtf(64));
+        Set<String> claimed = readIds(buf);
+        Set<String> pinned = readIds(buf);
+        int cooldownCount = buf.readVarInt();
+        Map<String, Long> cooldowns = new LinkedHashMap<>();
+        for (int i = 0; i < cooldownCount; i++) {
+            cooldowns.put(buf.readUtf(64), buf.readVarLong());
         }
 
         return new QuestProgressDeltaPayload(
                 new ProgressDelta(kind, teamId, tasks, completed, toasts, claimer, newlyClaimed, full),
-                claimSnap
+                new PlayerState(claimed, pinned, cooldowns, buf.readBoolean())
         );
     }
 }

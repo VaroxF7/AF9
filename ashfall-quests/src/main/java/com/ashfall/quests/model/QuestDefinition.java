@@ -34,7 +34,8 @@ public record QuestDefinition(
         int minWidth,
         @Nullable String progressionMode,
         List<QuestTask> tasks,
-        List<QuestReward> rewards
+        List<QuestReward> rewards,
+        QuestExtras extras
 ) {
     public QuestDefinition {
         Objects.requireNonNull(id, "id");
@@ -49,12 +50,29 @@ public record QuestDefinition(
         externalDependencies = externalDependencies == null ? List.of() : List.copyOf(externalDependencies);
         tasks = tasks == null ? List.of() : List.copyOf(tasks);
         rewards = rewards == null ? List.of() : List.copyOf(rewards);
+        extras = extras == null ? QuestExtras.DEFAULT : extras;
         if (minRequiredDependencies < 0) {
             minRequiredDependencies = 0;
         }
         if (minWidth < 0) {
             minWidth = 0;
         }
+    }
+
+    /** A quest without any of the {@link QuestExtras}. */
+    public QuestDefinition(
+            String id, double x, double y, double size, @Nullable String shape, @Nullable String title,
+            @Nullable String subtitle, List<String> description, @Nullable QuestIcon icon, double iconScale,
+            List<String> dependencies, List<String> externalDependencies, int minRequiredDependencies,
+            boolean optional, boolean invisible, boolean hideDependencyLines, boolean hideDependentLines,
+            boolean hideDetailsUntilStartable, boolean hideUntilDepsVisible, boolean hideLockIcon,
+            boolean disableToast, boolean canRepeat, int minWidth, @Nullable String progressionMode,
+            List<QuestTask> tasks, List<QuestReward> rewards
+    ) {
+        this(id, x, y, size, shape, title, subtitle, description, icon, iconScale, dependencies, externalDependencies,
+                minRequiredDependencies, optional, invisible, hideDependencyLines, hideDependentLines,
+                hideDetailsUntilStartable, hideUntilDepsVisible, hideLockIcon, disableToast, canRepeat, minWidth,
+                progressionMode, tasks, rewards, QuestExtras.DEFAULT);
     }
 
     /**

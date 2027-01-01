@@ -70,6 +70,7 @@ public final class QuestFuzzySearch {
                         case QuestTask.DimensionTask dt -> dt.dimensionId();
                         case QuestTask.AdvancementTask at -> at.advancementId();
                         case QuestTask.CustomTask ct -> ct.customKey();
+                        case QuestTask.WorldTask world -> world.target();
                         case QuestTask.CheckmarkTask ck -> ck.title() != null ? resolve(textResolver, ck.title()) : "";
                     };
                     if (!target.isEmpty()) {

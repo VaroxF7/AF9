@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
  * World-level {@link SavedData} persisting team-shared quest progress and per-player claimed rewards.
@@ -25,7 +26,10 @@ public final class QuestProgressSavedData extends SavedData {
             Map<String, Long> taskProgress,
             Map<String, Long> completedQuests,
             Map<String, List<String>> playerClaimedRewards,
-            List<String> teamClaimedRewards
+            List<String> teamClaimedRewards,
+            Map<String, Long> cooldowns,
+            Map<String, List<String>> pinnedQuests,
+            boolean rewardsBlocked
     ) {
         static final Codec<TeamProgressRecord> CODEC = RecordCodecBuilder.create(inst -> inst.group(
                 Codec.STRING.fieldOf("team_id").forGetter(TeamProgressRecord::teamId),
@@ -36,7 +40,13 @@ public final class QuestProgressSavedData extends SavedData {
                 Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).optionalFieldOf("player_claims", Map.of())
                         .forGetter(TeamProgressRecord::playerClaimedRewards),
                 Codec.STRING.listOf().optionalFieldOf("team_claims", List.of())
-                        .forGetter(TeamProgressRecord::teamClaimedRewards)
+                        .forGetter(TeamProgressRecord::teamClaimedRewards),
+                Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("cooldowns", Map.of())
+                        .forGetter(TeamProgressRecord::cooldowns),
+                Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).optionalFieldOf("pinned_quests", Map.of())
+                        .forGetter(TeamProgressRecord::pinnedQuests),
+                Codec.BOOL.optionalFieldOf("rewards_blocked", false)
+                        .forGetter(TeamProgressRecord::rewardsBlocked)
         ).apply(inst, TeamProgressRecord::new));
     }
 
@@ -65,15 +75,11 @@ public final class QuestProgressSavedData extends SavedData {
                 TeamQuestProgress progress = new TeamQuestProgress(teamId);
                 rec.taskProgress().forEach(progress::setTaskProgress);
                 rec.completedQuests().forEach(progress::markQuestCompleted);
-                for (Map.Entry<String, List<String>> e : rec.playerClaimedRewards().entrySet()) {
-                    try {
-                        UUID pid = UUID.fromString(e.getKey());
-                        for (String rid : e.getValue()) {
-                            progress.markRewardClaimed(pid, rid, false);
-                        }
-                    } catch (IllegalArgumentException ignored) {
-                    }
-                }
+                forEachPlayer(rec.playerClaimedRewards(),
+                        (player, rewardId) -> progress.markRewardClaimed(player, rewardId, false));
+                forEachPlayer(rec.pinnedQuests(), (player, questId) -> progress.setPinned(player, questId, true));
+                rec.cooldowns().forEach(progress::setCooldownUntil);
+                progress.setRewardsBlocked(rec.rewardsBlocked());
                 for (String rid : rec.teamClaimedRewards()) {
                     progress.markRewardClaimed(teamId, rid, true);
                 }
@@ -84,24 +90,41 @@ public final class QuestProgressSavedData extends SavedData {
         return data;
     }
 
+    private static void forEachPlayer(Map<String, List<String>> idsByPlayer, BiConsumer<UUID, String> action) {
+        idsByPlayer.forEach((rawPlayer, ids) -> {
+            try {
+                UUID player = UUID.fromString(rawPlayer);
+                ids.forEach(id -> action.accept(player, id));
+            } catch (IllegalArgumentException ignored) {
+            }
+        });
+    }
+
+    private static Map<String, List<String>> encodePlayers(Map<UUID, Set<String>> idsByPlayer) {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        idsByPlayer.forEach((player, ids) -> {
+            if (!ids.isEmpty()) {
+                out.put(player.toString(), new ArrayList<>(ids));
+            }
+        });
+        return out;
+    }
+
     private List<TeamProgressRecord> encodeRecords() {
         Iterable<TeamQuestProgress> source = boundEngine != null
                 ? boundEngine.allTeamProgress().values()
                 : loadedTeams;
         List<TeamProgressRecord> out = new ArrayList<>();
         for (TeamQuestProgress p : source) {
-            Map<String, List<String>> pClaims = new LinkedHashMap<>();
-            for (Map.Entry<UUID, Set<String>> e : p.allPlayerClaimedRewards().entrySet()) {
-                if (!e.getValue().isEmpty()) {
-                    pClaims.put(e.getKey().toString(), new ArrayList<>(e.getValue()));
-                }
-            }
             out.add(new TeamProgressRecord(
                     p.teamId().toString(),
                     new LinkedHashMap<>(p.allTaskProgress()),
                     new LinkedHashMap<>(p.allCompletedQuests()),
-                    pClaims,
-                    new ArrayList<>(p.allTeamClaimedRewards())
+                    encodePlayers(p.allPlayerClaimedRewards()),
+                    new ArrayList<>(p.allTeamClaimedRewards()),
+                    new LinkedHashMap<>(p.allCooldowns()),
+                    encodePlayers(p.allPinnedQuests()),
+                    p.rewardsBlocked()
             ));
         }
         return out;

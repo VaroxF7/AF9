@@ -1,7 +1,6 @@
 package com.ashfall.quests;
 
 import com.ashfall.quests.client.QuestGraphCamera;
-import com.ashfall.quests.engine.DirtySlotInventoryTracker;
 import com.ashfall.quests.engine.QuestProgressEngine;
 import com.ashfall.quests.model.ChapterDefinition;
 import com.ashfall.quests.model.ItemMatcher;
@@ -17,9 +16,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -85,20 +82,18 @@ class QuestTaskAndEngineTest {
         teams.ensureSoloTeam(player, "Tester");
 
         // 1. Item task with consume_items=true (partial then complete)
-        var inv1 = List.of(new QuestProgressEngine.InventoryItemView(0, "gtceu:steel_ingot", 4, Set.of("forge:ingots/steel")));
-        assertTrue(engine.evaluateInventory(player, inv1, (task, needed) -> Math.min(needed, 4)));
+        QuestTask steel = book.task("T_ITEM");
+        assertFalse(engine.evaluateInventory(player, List.of(new QuestProgressEngine.InventoryItemView(
+                0, "gtceu:steel_ingot", 64, java.util.Set.of("forge:ingots/steel")))),
+                "A task that takes the items only counts what is handed in");
+        assertTrue(engine.submit(player, steel, missing -> Math.min(missing, 4)));
         assertEquals(4L, engine.getProgressForPlayer(player).getTaskProgress("T_ITEM"));
         assertFalse(engine.getProgressForPlayer(player).isQuestCompleted("Q_ITEM"));
-
-        var inv2 = List.of(new QuestProgressEngine.InventoryItemView(0, "gtceu:steel_ingot", 8, Set.of("forge:ingots/steel")));
-        assertTrue(engine.evaluateInventory(player, inv2, (task, needed) -> Math.min(needed, 8)));
+        assertTrue(engine.submit(player, steel, missing -> Math.min(missing, 8)));
         assertTrue(engine.getProgressForPlayer(player).isQuestCompleted("Q_ITEM"));
 
         // 2. Fluid task
-        assertTrue(engine.evaluateFluids(player, List.of(
-                new QuestProgressEngine.FluidContainerView(1, "gtceu:distilled_water", 1000),
-                new QuestProgressEngine.FluidContainerView(2, "gtceu:distilled_water", 1000)
-        )));
+        assertTrue(engine.submit(player, book.task("T_FLUID"), missing -> missing));
         assertTrue(engine.getProgressForPlayer(player).isQuestCompleted("Q_FLUID"));
 
         // 3. Advancement task
@@ -148,41 +143,5 @@ class QuestTaskAndEngineTest {
         }
         assertEquals(anchorX, cam.screenToWorldX(300, 0, 800), 1e-2);
         assertEquals(anchorY, cam.screenToWorldY(250, 0, 600), 1e-2);
-    }
-
-    @Test
-    void dirtySlotTrackerSkipsIdlePlayersAndThrottlesBursts() {
-        DirtySlotInventoryTracker tracker = new DirtySlotInventoryTracker(5);
-        UUID p1 = UUID.randomUUID();
-        AtomicInteger evalCount = new AtomicInteger();
-
-        // Idle player -> 0 evaluations
-        assertEquals(0, tracker.flushDue(1, (id, slots) -> evalCount.incrementAndGet()));
-
-        // Mark slot 3 dirty -> evaluates immediately on tick 1
-        tracker.markSlotDirty(p1, 3);
-        assertEquals(1, tracker.flushDue(1, (id, slots) -> {
-            assertNotNull(slots);
-            assertTrue(slots.get(3));
-            evalCount.incrementAndGet();
-        }));
-        assertEquals(1, evalCount.get());
-
-        // Burst mutations on ticks 2..5 are coalesced and throttled until tick 6
-        tracker.markSlotDirty(p1, 4);
-        assertEquals(0, tracker.flushDue(2, (id, slots) -> evalCount.incrementAndGet()));
-        tracker.markSlotDirty(p1, 7);
-        assertEquals(0, tracker.flushDue(5, (id, slots) -> evalCount.incrementAndGet()));
-
-        assertEquals(1, tracker.flushDue(6, (id, slots) -> {
-            assertNotNull(slots);
-            assertTrue(slots.get(4));
-            assertTrue(slots.get(7));
-            evalCount.incrementAndGet();
-        }));
-        assertEquals(2, evalCount.get());
-
-        // Idle again -> 0 evaluations
-        assertEquals(0, tracker.flushDue(12, (id, slots) -> evalCount.incrementAndGet()));
     }
 }

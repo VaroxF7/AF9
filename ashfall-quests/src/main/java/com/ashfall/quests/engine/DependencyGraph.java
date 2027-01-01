@@ -1,12 +1,15 @@
 package com.ashfall.quests.engine;
 
+import com.ashfall.quests.model.ChapterDefinition;
 import com.ashfall.quests.model.QuestBook;
 import com.ashfall.quests.model.QuestDefinition;
-import com.ashfall.quests.model.QuestLink;
+import com.ashfall.quests.model.QuestExtras;
 import com.ashfall.quests.model.QuestTask;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,124 +18,170 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Dependency DAG evaluator for {@link QuestBook}.
+ * Evaluates which quests of a {@link QuestBook} are open, done and visible for a team.
  *
- * <p>Supports:
- * <ul>
- *   <li>Dependencies targeting Quest IDs, QuestLink IDs (resolved to linked quest), or Task IDs.</li>
- *   <li>AND semantics ({@code minRequiredDependencies == 0}): all non-optional dependencies must be satisfied.</li>
- *   <li>OR / N-of-M semantics ({@code minRequiredDependencies > 0}): at least N dependencies must be satisfied.</li>
- *   <li>Optional quests &amp; optional tasks.</li>
- *   <li>Visibility rules ({@code invisible}, {@code hideUntilDepsVisible}, {@code hideDetailsUntilStartable}).</li>
- *   <li>Cycle detection and topological ordering.</li>
- * </ul>
+ * <p>A dependency is the id of a quest, a quest link (which stands for its quest), a task or a whole chapter.
  */
 public final class DependencyGraph {
 
     private final QuestBook book;
-    private final Map<String, List<String>> dependentsByQuestId;
+    /** Quest or chapter id to the quests that depend on it, on one of its tasks or on a link to it. */
+    private final Map<String, List<String>> dependentsById;
+    private final boolean anyExclusion;
 
     public DependencyGraph(QuestBook book) {
         this.book = Objects.requireNonNull(book, "book");
         Map<String, Set<String>> rev = new LinkedHashMap<>();
+        boolean exclusion = false;
         for (QuestDefinition q : book.questsById().values()) {
+            exclusion |= q.extras().maxCompletableDependents() > 0;
             for (String depId : q.dependencies()) {
                 QuestDefinition target = book.resolveDependencyToQuest(depId);
-                if (target != null && !target.id().equals(q.id())) {
-                    rev.computeIfAbsent(target.id(), k -> new LinkedHashSet<>()).add(q.id());
+                String targetId = target != null ? target.id() : depId;
+                if (!targetId.equals(q.id())) {
+                    rev.computeIfAbsent(targetId, k -> new LinkedHashSet<>()).add(q.id());
                 }
             }
         }
+        this.anyExclusion = exclusion;
         Map<String, List<String>> immutable = new LinkedHashMap<>();
-        for (Map.Entry<String, Set<String>> e : rev.entrySet()) {
-            immutable.put(e.getKey(), List.copyOf(e.getValue()));
-        }
-        this.dependentsByQuestId = Collections.unmodifiableMap(immutable);
+        rev.forEach((id, dependents) -> immutable.put(id, List.copyOf(dependents)));
+        this.dependentsById = Collections.unmodifiableMap(immutable);
     }
 
     public QuestBook book() {
         return book;
     }
 
-    /**
-     * Evaluates whether a single dependency ID (quest ID, quest_link ID, or task ID) is satisfied.
-     */
     public boolean isDependencySatisfied(String depId, TeamQuestProgress progress) {
-        QuestDefinition directQuest = book.quest(depId);
-        if (directQuest != null) {
-            return progress.isQuestCompleted(directQuest.id());
-        }
-        QuestLink link = book.link(depId);
-        if (link != null) {
-            return progress.isQuestCompleted(link.linkedQuestId());
-        }
+        return isDependencySatisfied(depId, progress, false);
+    }
+
+    /** @param started true if it is enough that the dependency has been started */
+    private boolean isDependencySatisfied(String depId, TeamQuestProgress progress, boolean started) {
         QuestTask task = book.task(depId);
         if (task != null) {
-            if (progress.getTaskProgress(task.id()) >= task.maxProgress()) {
-                return true;
-            }
-            QuestDefinition owner = book.ownerQuestForTask(depId);
-            return owner != null && progress.isQuestCompleted(owner.id());
+            long done = progress.getTaskProgress(task.id());
+            return done >= task.maxProgress() || started && done > 0L
+                    || progress.isQuestCompleted(book.ownerQuestForTask(depId).id());
         }
-        // Unknown/external ID that wasn't archived: do not soft-lock progression
+        QuestDefinition quest = book.resolveDependencyToQuest(depId);
+        if (quest != null) {
+            return progress.isQuestCompleted(quest.id()) || started && isStarted(quest, progress);
+        }
+        ChapterDefinition chapter = book.chapterById(depId).orElse(null);
+        if (chapter != null) {
+            return isChapterCompleted(chapter, progress)
+                    || started && chapter.quests().stream()
+                    .anyMatch(q -> progress.isQuestCompleted(q.id()) || isStarted(q, progress));
+        }
+        // An id that no longer exists must not lock the quest for ever.
         return true;
     }
 
-    /**
-     * Returns true if the quest's dependency prerequisites are satisfied for {@code progress}.
-     */
+    private static boolean isStarted(QuestDefinition quest, TeamQuestProgress progress) {
+        return quest.tasks().stream().anyMatch(task -> progress.getTaskProgress(task.id()) > 0L);
+    }
+
+    /** A chapter is complete when all its quests are, apart from the optional ones. */
+    public boolean isChapterCompleted(ChapterDefinition chapter, TeamQuestProgress progress) {
+        boolean any = false;
+        for (QuestDefinition quest : chapter.quests()) {
+            if (!quest.optional()) {
+                any = true;
+                if (!progress.isQuestCompleted(quest.id())) {
+                    return false;
+                }
+            }
+        }
+        return any;
+    }
+
+    /** Returns true if what the quest depends on is done, as far as the quest asks for it. */
     public boolean areDependenciesMet(QuestDefinition quest, TeamQuestProgress progress) {
         List<String> deps = quest.dependencies();
         if (deps.isEmpty()) {
             return true;
         }
-        int minReq = quest.minRequiredDependencies();
+        int minReq = Math.min(quest.minRequiredDependencies(), deps.size());
         if (minReq > 0) {
-            int satisfied = 0;
-            for (String depId : deps) {
-                if (isDependencySatisfied(depId, progress)) {
-                    satisfied++;
-                    if (satisfied >= minReq) {
-                        return true;
-                    }
-                }
-            }
+            return deps.stream().filter(dep -> isDependencySatisfied(dep, progress)).limit(minReq).count() == minReq;
+        }
+        QuestExtras.DependencyRequirement requirement = quest.extras().dependencyRequirement();
+        boolean started = requirement.needsOnlyStarted();
+        return requirement.needsOnlyOne()
+                ? deps.stream().anyMatch(dep -> isDependencySatisfied(dep, progress, started))
+                : deps.stream().allMatch(dep -> isDependencySatisfied(dep, progress, started));
+    }
+
+    /**
+     * Returns true if the quest can no longer be done because the team chose another branch: a quest it depends on
+     * allows only a limited number of the quests behind it, and that many are complete.
+     */
+    public boolean isExcluded(QuestDefinition quest, TeamQuestProgress progress) {
+        return anyExclusion && isExcluded(quest, progress, new HashSet<>());
+    }
+
+    private boolean isExcluded(QuestDefinition quest, TeamQuestProgress progress, Set<String> visited) {
+        if (progress.isQuestCompleted(quest.id()) || !visited.add(quest.id())) {
             return false;
         }
-
-        // AND mode: all non-optional dependencies must be completed.
-        // If ALL dependencies are marked optional, at least one must be satisfied only if minReq > 0;
-        // otherwise standard FTB semantics treat optional dependency quests as non-blocking unless all are optional.
-        boolean hasRequired = false;
-        for (String depId : deps) {
-            QuestDefinition depQuest = book.resolveDependencyToQuest(depId);
-            boolean depIsOptional = depQuest != null && depQuest.optional();
-            if (!depIsOptional) {
-                hasRequired = true;
-                if (!isDependencySatisfied(depId, progress)) {
-                    return false;
-                }
+        for (String depId : quest.dependencies()) {
+            QuestDefinition parent = book.resolveDependencyToQuest(depId);
+            if (parent == null) {
+                continue;
             }
-        }
-        if (hasRequired) {
-            return true;
-        }
-        // All dependencies are optional quests: allow if any is satisfied or none exist
-        for (String depId : deps) {
-            if (isDependencySatisfied(depId, progress)) {
+            int limit = parent.extras().maxCompletableDependents();
+            if (limit > 0 && directDependents(parent.id()).stream()
+                    .filter(progress::isQuestCompleted).limit(limit).count() == limit) {
+                return true;
+            }
+            if (isExcluded(parent, progress, visited)) {
                 return true;
             }
         }
         return false;
     }
 
+    /** Returns true if the tasks of an unfinished quest may make progress now. */
+    public boolean canStart(QuestDefinition quest, TeamQuestProgress progress) {
+        if (progress.isQuestCompleted(quest.id()) || isExcluded(quest, progress)) {
+            return false;
+        }
+        String mode = quest.progressionMode();
+        if (mode == null) {
+            ChapterDefinition chapter = book.ownerChapter(quest.id());
+            mode = chapter != null ? chapter.progressionMode() : book.progressionMode();
+        }
+        return "flexible".equalsIgnoreCase(mode) || areDependenciesMet(quest, progress);
+    }
+
+    /** Returns true if this task may make progress now; with sequential tasks, only the first unfinished one may. */
+    public boolean canStart(QuestTask task, QuestDefinition quest, TeamQuestProgress progress) {
+        if (!canStart(quest, progress)) {
+            return false;
+        }
+        if (quest.extras().requireSequentialTasks()) {
+            for (QuestTask before : quest.tasks()) {
+                if (before.id().equals(task.id())) {
+                    break;
+                }
+                if (progress.getTaskProgress(before.id()) < before.maxProgress()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /**
-     * Returns true if every non-optional task of the quest has reached its target progress.
+     * Returns true if every non-optional task is done. A quest with only optional tasks needs one of them, a quest
+     * without tasks needs none.
      */
     public boolean areRequiredTasksCompleted(QuestDefinition quest, TeamQuestProgress progress) {
         List<QuestTask> tasks = quest.tasks();
         if (tasks.isEmpty()) {
-            return false;
+            return true;
         }
         boolean hasNonOptional = false;
         boolean anyOptionalDone = false;
@@ -159,7 +208,7 @@ public final class DependencyGraph {
         if (progress.isQuestCompleted(quest.id())) {
             return QuestState.COMPLETED;
         }
-        if (!areDependenciesMet(quest, progress)) {
+        if (!areDependenciesMet(quest, progress) || isExcluded(quest, progress)) {
             return QuestState.LOCKED;
         }
         for (QuestTask task : quest.tasks()) {
@@ -171,39 +220,61 @@ public final class DependencyGraph {
     }
 
     /**
-     * Evaluates whether a quest should be visible on the client canvas.
+     * Evaluates whether a quest is shown in its chapter.
      */
     public boolean isVisible(QuestDefinition quest, TeamQuestProgress progress) {
+        return isVisible(quest, progress, new HashMap<>());
+    }
+
+    private boolean isVisible(QuestDefinition quest, TeamQuestProgress progress, Map<String, Boolean> known) {
+        Boolean before = known.putIfAbsent(quest.id(), true);
+        if (before != null) {
+            return before;
+        }
+        boolean visible = computeVisible(quest, progress, known);
+        known.put(quest.id(), visible);
+        return visible;
+    }
+
+    private boolean computeVisible(QuestDefinition quest, TeamQuestProgress progress, Map<String, Boolean> known) {
         if (progress.isQuestCompleted(quest.id())) {
             return true;
         }
         if (quest.invisible()) {
-            return areDependenciesMet(quest, progress);
+            int needed = quest.extras().invisibleUntilTasks();
+            long done = quest.tasks().stream()
+                    .filter(task -> progress.getTaskProgress(task.id()) >= task.maxProgress()).count();
+            if (needed == 0 || done < needed) {
+                return false;
+            }
+        }
+        if (book.settings().hideExcludedQuests() && isExcluded(quest, progress)) {
+            return false;
+        }
+        if (quest.dependencies().isEmpty()) {
+            return true;
+        }
+        if (quest.extras().hideUntilDepsComplete() && !areDependenciesMet(quest, progress)) {
+            return false;
         }
         if (quest.hideUntilDepsVisible()) {
-            for (String depId : quest.dependencies()) {
-                QuestDefinition depQuest = book.resolveDependencyToQuest(depId);
-                if (depQuest != null && !isVisible(depQuest, progress)) {
-                    return false;
-                }
-            }
+            return quest.dependencies().stream().anyMatch(depId -> {
+                QuestDefinition dep = book.resolveDependencyToQuest(depId);
+                return dep == null || isVisible(dep, progress, known);
+            });
         }
         return true;
     }
 
     public boolean areDetailsVisible(QuestDefinition quest, TeamQuestProgress progress) {
-        if (!quest.hideDetailsUntilStartable()) {
-            return true;
-        }
-        QuestState state = evaluateState(quest, progress);
-        return state != QuestState.LOCKED;
+        return !quest.hideDetailsUntilStartable() || progress.isQuestCompleted(quest.id()) || canStart(quest, progress);
     }
 
     /**
-     * Returns quests that directly depend on {@code questId}.
+     * Returns quests that directly depend on a quest or chapter.
      */
-    public List<String> directDependents(String questId) {
-        return dependentsByQuestId.getOrDefault(questId, List.of());
+    public List<String> directDependents(String id) {
+        return dependentsById.getOrDefault(id, List.of());
     }
 
     /**

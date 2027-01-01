@@ -1,5 +1,7 @@
 package com.ashfall.quests.model;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -19,7 +21,9 @@ public record RewardTable(
         boolean hideTooltip,
         boolean useTitle,
         List<Entry> entries,
-        boolean placeholder
+        boolean placeholder,
+        double emptyWeight,
+        @Nullable QuestIcon icon
 ) {
     public RewardTable {
         Objects.requireNonNull(id, "id");
@@ -29,18 +33,38 @@ public record RewardTable(
             lootSize = 1;
         }
         entries = entries == null ? List.of() : List.copyOf(entries);
+        emptyWeight = Math.max(0.0, emptyWeight);
     }
 
+    public RewardTable(String id, String filename, String title, int lootSize, boolean hideTooltip, boolean useTitle,
+                       List<Entry> entries, boolean placeholder) {
+        this(id, filename, title, lootSize, hideTooltip, useTitle, entries, placeholder, 0.0, null);
+    }
+
+    public RewardTable withEntries(List<Entry> others) {
+        return new RewardTable(id, filename, title, lootSize, hideTooltip, useTitle, others, placeholder,
+                emptyWeight, icon);
+    }
+
+    /**
+     * @param weight chance compared with the other entries; 0 means the entry is given on every draw
+     * @param reward the full reward if the entry is not a plain item, else null
+     */
     public record Entry(
             double weight,
             String itemId,
             int count,
             int randomBonus,
-            Map<String, Object> components
+            Map<String, Object> components,
+            @Nullable QuestReward reward
     ) {
+        public Entry(double weight, String itemId, int count, int randomBonus, Map<String, Object> components) {
+            this(weight, itemId, count, randomBonus, components, null);
+        }
+
         public Entry {
             Objects.requireNonNull(itemId, "itemId");
-            if (weight <= 0.0) {
+            if (weight < 0.0 || Double.isNaN(weight)) {
                 weight = 1.0;
             }
             if (count < 1) {
@@ -58,32 +82,42 @@ public record RewardTable(
     }
 
     /**
-     * Rolls {@code lootSize} weighted entries from this table (or returns an empty list if placeholder/empty).
+     * Draws {@code rolls} weighted entries. Entries with weight 0 are added once; the empty weight draws nothing.
      */
     public List<Entry> roll(Random random, int rolls) {
         if (entries.isEmpty() || rolls <= 0) {
             return List.of();
         }
-        double totalWeight = 0.0;
+        List<Entry> picked = new ArrayList<>(rolls);
+        double totalWeight = emptyWeight;
         for (Entry e : entries) {
+            if (e.weight() == 0.0) {
+                picked.add(e);
+            }
             totalWeight += e.weight();
         }
         if (totalWeight <= 0.0) {
-            return List.of();
+            return picked;
         }
-        List<Entry> picked = new ArrayList<>(rolls);
         for (int i = 0; i < rolls; i++) {
-            double r = random.nextDouble() * totalWeight;
-            double acc = 0.0;
-            Entry chosen = entries.getLast();
+            double r = random.nextDouble() * totalWeight - emptyWeight;
+            if (r < 0.0) {
+                continue;
+            }
+            Entry chosen = null;
             for (Entry e : entries) {
-                acc += e.weight();
-                if (r < acc) {
-                    chosen = e;
+                if (e.weight() == 0.0) {
+                    continue;
+                }
+                chosen = e;
+                r -= e.weight();
+                if (r < 0.0) {
                     break;
                 }
             }
-            picked.add(chosen);
+            if (chosen != null) {
+                picked.add(chosen);
+            }
         }
         return picked;
     }
