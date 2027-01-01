@@ -49,6 +49,26 @@ final class GrowingBuffer implements AutoCloseable {
         RenderSystem.getDevice().createCommandEncoder().writeToBuffer(gpu.slice(0, cpu.remaining()), cpu);
     }
 
+    /** Sends a part of {@code data}, or all of it if the buffer was too small so far. */
+    void upload(int[] data, int from, int to) {
+        if (gpu.size() < data.length * 4L) {
+            from = 0;
+            to = data.length;
+        }
+        if (from >= to) {
+            return;
+        }
+        ByteBuffer out = staging((to - from) * 4);
+        out.asIntBuffer().put(data, from, to - from);
+        out.position((to - from) * 4);
+        if (to - from == data.length) {
+            upload();
+            return;
+        }
+        out.flip();
+        RenderSystem.getDevice().createCommandEncoder().writeToBuffer(gpu.slice(from * 4L, out.remaining()), out);
+    }
+
     GpuBuffer gpu() {
         return gpu;
     }

@@ -9,11 +9,13 @@ package com.ashfall.lod.render;
  * @param fluid      equal, non-zero numbers mean the same fluid
  * @param darkens    darkens the corners of the faces around it, as full blocks do with smooth lighting
  * @param darkened   whether its own faces get darker next to such blocks
+ * @param joins      reaches out to some of its neighbours, as the branches of Dynamic Trees do, see {@link BlockTable#joined}
+ * @param wide       reaches into the blocks beside it, as thick trunks do, see {@link BlockTable#beside}
  */
-record BakedBlock(Face[] faces, boolean occludes, boolean mergesSelf, int fluid, boolean darkens, boolean darkened) {
+record BakedBlock(Face[] faces, boolean occludes, boolean mergesSelf, int fluid, boolean darkens, boolean darkened, boolean joins, boolean wide) {
 
     static final int TILE = 16;
-    static final BakedBlock NOTHING = new BakedBlock(new Face[BlockFaces.COUNT], false, false, 0, false, false);
+    static final BakedBlock NOTHING = new BakedBlock(new Face[BlockFaces.COUNT], false, false, 0, false, false, false, false);
 
     /**
      * @param pixels   256 ARGB values, index {@code b * 16 + a}. On opaque faces alpha is the share of the biome tint

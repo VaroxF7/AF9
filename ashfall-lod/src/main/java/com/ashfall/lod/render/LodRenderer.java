@@ -3,6 +3,7 @@ package com.ashfall.lod.render;
 import com.ashfall.lod.api.LodConfig;
 import com.ashfall.lod.core.SectionKey;
 import com.ashfall.lod.world.LodWorkers;
+import com.ashfall.lod.world.LodVoxel;
 import com.ashfall.lod.world.LodWorld;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -452,13 +453,21 @@ final class LodRenderer implements AutoCloseable {
             return;
         }
         if (!newFaces.isEmpty()) {
+            // Blocks count up from 0 and their variants from the middle, so there are two places with something new.
+            int variants = LodVoxel.MAX_MODELS * BlockFaces.COUNT;
+            int[] from = {Integer.MAX_VALUE, Integer.MAX_VALUE};
+            int[] to = {0, 0};
             for (BlockTable.FaceEntry entry : newFaces) {
+                int part = entry.index() < variants ? 0 : 1;
+                from[part] = Math.min(from[part], entry.index());
+                to[part] = Math.max(to[part], entry.index() + 1);
                 if (entry.index() >= faceData.length) {
                     faceData = Arrays.copyOf(faceData, Math.max(entry.index() + 1, faceData.length * 2));
                 }
                 faceData[entry.index()] = entry.data();
             }
-            writeInts(faces, faceData);
+            faces.upload(faceData, from[0], to[0]);
+            faces.upload(faceData, from[1], to[1]);
         }
         if (!newFaces.isEmpty() || frame % TINT_REFRESH_FRAMES == 1) {
             // Repeated now and then, because some mods change biome colours over time.

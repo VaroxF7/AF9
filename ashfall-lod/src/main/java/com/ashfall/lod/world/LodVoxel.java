@@ -12,11 +12,16 @@ package com.ashfall.lod.world;
  *
  * The sky light is stored inverted so that open air under full daylight is exactly {@code 0}. A section that was never
  * stored therefore reads as open sky, which is what is above every surface. Opaque voxels carry no light.
+ *
+ * <p>Model ids from {@link #MAX_MODELS} on are never stored. The renderer uses them for blocks that look different next to
+ * certain neighbours.
  */
 public final class LodVoxel {
 
     public static final long OPEN_AIR = 0L;
-    public static final int MAX_MODELS = 1 << 16;
+    public static final int MAX_MODELS = 1 << 15;
+    /** How many ids there are above {@link #MAX_MODELS}. */
+    public static final int VARIANTS = 1 << 15;
     public static final int MAX_BIOMES = 1 << 12;
 
     private LodVoxel() {}

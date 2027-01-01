@@ -42,6 +42,14 @@ final class ColumnMesher implements MeshBuilder {
     private static final int DARK_SKIRT = 4;
     private static final long DARK_WALL = MERGE_PRESENT | (long) DARK_SKIRT << 36;
 
+    /**
+     * Mark in the working area on what lies in a lake or sea below the reach of daylight. The game draws the ground there, and
+     * through the surface one can look down to it, so it is no cave.
+     */
+    private static final long DEEP_WATER = 1L << 40;
+    /** The same mark next to light. */
+    private static final int DEEP = 1 << 8;
+
     private static final class Workspace {
         final long[] voxels = new long[P * P * P];
         final long[] slice = new long[S * S];
@@ -54,8 +62,13 @@ final class ColumnMesher implements MeshBuilder {
         /** Of the quads of the current section, in voxels. */
         int bottom;
         int top;
-        final short[] ground = new short[GROUND * GROUND];
-        final boolean[] groundKnown = new boolean[GROUND * GROUND];
+        /** By {@link BlockFaces} number. */
+        final int[] around = new int[BlockFaces.COUNT];
+        /** Places of blocks that look different next to certain neighbours, and how they look. */
+        int[] special = new int[512];
+        int specialCount;
+        /** Whether the lowest layer of the section above lies in deep water. */
+        final boolean[] deepAbove = new boolean[P * P];
     }
 
     private static final ThreadLocal<Workspace> WORKSPACE = ThreadLocal.withInitial(Workspace::new);
@@ -74,29 +87,34 @@ final class ColumnMesher implements MeshBuilder {
     public ColumnMesh build(int level, int x, int z, int variant) {
         Workspace work = WORKSPACE.get();
         work.allCount = 0;
-        Arrays.fill(work.ground, Horizon.NO_GROUND);
-        Arrays.fill(work.groundKnown, false);
-        int grounded = 0;
+        short[] ground = new short[GROUND * GROUND];
+        Arrays.fill(ground, Horizon.NO_GROUND);
         List<ColumnMesh.Section> sections = new ArrayList<>();
         long present = world.columnBlocks(level, x, z);
+        // The ground only reaches up to the first missing section, because that is open air.
+        int grounded = Long.numberOfTrailingZeros(~present);
         int base = world.baseSectionY(level);
+        int above = -1;
+        // Downwards, because daylight and the view into water come from above.
         while (present != 0) {
-            int bit = Long.numberOfTrailingZeros(present);
-            present &= present - 1;
+            int bit = 63 - Long.numberOfLeadingZeros(present);
+            present &= ~(1L << bit);
+            if (above != bit + 1) {
+                Arrays.fill(work.deepAbove, false);
+            }
+            above = bit;
             int first = work.allCount;
             buildSection(level, x, base + bit, z, bit == 0, variant, work);
             int bottom = (base + bit) * S << level;
-            if (bit == grounded) {
-                // Only as long as no section in between is missing. That would be open air.
-                raiseGround(work, bottom, level);
-                grounded++;
+            if (bit < grounded) {
+                raiseGround(work, bottom, level, ground);
             }
             if (work.allCount > first) {
                 sections.add(new ColumnMesh.Section(base + bit, first, bottom + (work.bottom << level), bottom + (work.top << level), work.counts.clone(), null));
             }
         }
         return new ColumnMesh(Arrays.copyOf(work.all, work.allCount * 2), Arrays.copyOf(work.allCorners, work.allCount), work.allCount,
-                sections.toArray(ColumnMesh.Section[]::new), work.ground.clone());
+                sections.reversed().toArray(ColumnMesh.Section[]::new), ground);
     }
 
     private static int at(int x, int y, int z) {
@@ -132,16 +150,116 @@ final class ColumnMesher implements MeshBuilder {
         }
     }
 
-    /**
-     * Finds how far up the ground of each part goes: to the lowest place that daylight reaches. What lies below is solid or a
-     * dark cave, so nobody looks through it. Under an arch or a floating island there is daylight, so these hide nothing.
-     */
-    private void raiseGround(Workspace work, int bottom, int level) {
-        int edge = S / GROUND;
-        for (int cell = 0; cell < GROUND * GROUND; cell++) {
-            if (work.groundKnown[cell]) {
+    /** Gives blocks that reach out to their neighbours the look they have next to these. */
+    private void join(Workspace work, boolean finest) {
+        long[] voxels = work.voxels;
+        work.specialCount = 0;
+        int last = 0;
+        BakedBlock block = BakedBlock.NOTHING;
+        for (int y = 0; y < S; y++) {
+            for (int z = -1; z <= S; z++) {
+                int row = at(-1, y, z);
+                for (int i = row; i < row + P; i++) {
+                    int model = LodVoxel.model(voxels[i]);
+                    if (model == 0) {
+                        continue;
+                    }
+                    if (model != last) {
+                        last = model;
+                        block = blocks.get(model);
+                    }
+                    if (block.joins()) {
+                        if (z >= 0 && z < S && i > row && i < row + P - 1) {
+                            for (int face = 0; face < BlockFaces.COUNT; face++) {
+                                long next = voxels[i + TOWARDS[face]];
+                                work.around[face] = next == BELOW_WORLD ? 0 : LodVoxel.model(next);
+                            }
+                            addSpecial(work, i, blocks.joined(model, work.around, !finest));
+                        }
+                    } else if (finest && block.wide()) {
+                        // In coarser levels the block is drawn so large that it is as wide as the real one.
+                        int x = i - row - 1;
+                        for (int dz = -1; dz <= 1; dz++) {
+                            for (int dx = -1; dx <= 1; dx++) {
+                                boolean inside = x + dx >= 0 && x + dx < S && z + dz >= 0 && z + dz < S;
+                                int beside = i + dx * STEP_X + dz * STEP_Z;
+                                if ((dx != 0 || dz != 0) && inside && LodVoxel.model(voxels[beside]) == 0) {
+                                    addSpecial(work, beside, blocks.beside(model, dx, dz));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Only now, so that every block was asked for its neighbours as they are.
+        for (int i = 0; i < work.specialCount; i += 2) {
+            int place = work.special[i];
+            voxels[place] = voxels[place] & ~0xFFFFL | work.special[i + 1];
+        }
+    }
+
+    private static void addSpecial(Workspace work, int place, int model) {
+        if (work.specialCount == work.special.length) {
+            work.special = Arrays.copyOf(work.special, work.special.length * 2);
+        }
+        work.special[work.specialCount++] = place;
+        work.special[work.specialCount++] = model;
+    }
+
+    /** Sets {@link #DEEP_WATER}, from the lit water downwards. */
+    private void markDeepWater(Workspace work) {
+        long[] voxels = work.voxels;
+        int top = at(-1, S, -1);
+        for (int i = 0; i < P * P; i++) {
+            if (work.deepAbove[i] && voxels[top + i] != BELOW_WORLD) {
+                voxels[top + i] |= DEEP_WATER;
+            }
+        }
+        for (int i = top - 1; i >= 0; i--) {
+            long voxel = voxels[i];
+            int model = LodVoxel.model(voxel);
+            if (model == 0 || voxel == BELOW_WORLD || LodVoxel.skyLight(voxel) > 0) {
                 continue;
             }
+            long over = voxels[i + STEP_Y];
+            BakedBlock block = blocks.get(model);
+            if (block.occludes()) {
+                continue;
+            }
+            if ((over & DEEP_WATER) == 0) {
+                int overModel = LodVoxel.model(over);
+                if (overModel == 0 || LodVoxel.skyLight(over) == 0) {
+                    continue;
+                }
+                BakedBlock overBlock = blocks.get(overModel);
+                // Plants and corals in the water are not water themselves.
+                if (overBlock.occludes() || overBlock.fluid() == 0 && block.fluid() == 0) {
+                    continue;
+                }
+            }
+            voxels[i] = voxel | DEEP_WATER;
+        }
+        int lowest = at(-1, 0, -1);
+        for (int i = 0; i < P * P; i++) {
+            work.deepAbove[i] = (voxels[lowest + i] & DEEP_WATER) != 0;
+        }
+    }
+
+    private static boolean isDeep(long voxel) {
+        return voxel != BELOW_WORLD && (voxel & DEEP_WATER) != 0;
+    }
+
+    /**
+     * Finds how far up the ground of each part goes: to the lowest place that daylight reaches, or the bottom of the water. What
+     * lies below is solid or a dark cave, so nobody looks through it. Under an arch or a floating island there is daylight, so
+     * these hide nothing.
+     *
+     * @param ground what was found in the sections above, still correct where this one is solid
+     */
+    private void raiseGround(Workspace work, int bottom, int level, short[] ground) {
+        int edge = S / GROUND;
+        for (int cell = 0; cell < GROUND * GROUND; cell++) {
             int left = cell % GROUND * edge;
             int back = cell / GROUND * edge;
             int y = 0;
@@ -152,20 +270,25 @@ final class ColumnMesher implements MeshBuilder {
                     for (int i = row; i < row + edge; i++) {
                         long voxel = work.voxels[i];
                         int model = LodVoxel.model(voxel);
-                        if (LodVoxel.skyLight(voxel) > 0 && (model == 0 || !blocks.get(model).occludes())) {
-                            work.groundKnown[cell] = true;
+                        if (isDeep(voxel) || LodVoxel.skyLight(voxel) > 0 && (model == 0 || !blocks.get(model).occludes())) {
                             break search;
                         }
                     }
                 }
             }
-            work.ground[cell] = (short) (bottom + (y << level));
+            if (y < S || ground[cell] == Horizon.NO_GROUND) {
+                ground[cell] = (short) (bottom + (y << level));
+            }
         }
     }
 
     private void buildSection(int level, int x, int y, int z, boolean lowest, int variant, Workspace work) {
         long[] voxels = work.voxels;
         load(level, x, y, z, lowest, voxels);
+        join(work, level == 0);
+        if (world.hasSkyLight()) {
+            markDeepWater(work);
+        }
         Arrays.fill(work.counts, 0);
         work.bottom = S;
         work.top = 0;
@@ -249,9 +372,9 @@ final class ColumnMesher implements MeshBuilder {
         int nextModel = next == BELOW_WORLD ? 0 : LodVoxel.model(next);
         BakedBlock block = model != 0 ? blocks.get(model) : BakedBlock.NOTHING;
         BakedBlock nextBlock = nextModel != 0 ? blocks.get(nextModel) : BakedBlock.NOTHING;
-        if (skipUnlit && (model == 0 || block.fluid() != 0) && LodVoxel.skyLight(voxel) == 0) {
-            // The end of the daylight inside a cave or deep water: close it with a dark lid.
-            boolean lit = next != BELOW_WORLD && !nextBlock.occludes() && LodVoxel.skyLight(next) > 0;
+        if (skipUnlit && (model == 0 || block.fluid() != 0) && LodVoxel.skyLight(voxel) == 0 && !isDeep(voxel)) {
+            // The end of the daylight inside a cave: close it with a dark lid.
+            boolean lit = next != BELOW_WORLD && !nextBlock.occludes() && (LodVoxel.skyLight(next) > 0 || isDeep(next));
             return lit ? MERGE_PRESENT : border ? DARK_WALL : 0;
         }
         BakedBlock.Face look = block.faces()[face];
@@ -271,7 +394,7 @@ final class ColumnMesher implements MeshBuilder {
                     return 0;
                 }
             } else {
-                light = LodVoxel.light(voxel);
+                light = lightOf(voxel);
             }
         } else if (block.mergesSelf() && (nextModel == model || block.fluid() != 0 && nextBlock.fluid() == block.fluid())) {
             // The sea has the same height at every detail level, see lod_terrain.vsh.
@@ -282,14 +405,15 @@ final class ColumnMesher implements MeshBuilder {
             if (LodVoxel.model(above) != 0 && blocks.get(LodVoxel.model(above)).fluid() != 0) {
                 return 0;
             }
-            light = LodVoxel.light(above);
+            light = lightOf(above);
             layer = FLUID_SKIRT;
         } else {
-            light = LodVoxel.light(next);
+            light = lightOf(next);
         }
         if (skipUnlit && light >> 4 == 0) {
             return border && !nextBlock.occludes() ? DARK_WALL : 0;
         }
+        light &= 0xFF;
         if (!world.hasSkyLight()) {
             light &= 15;
         }
@@ -334,10 +458,15 @@ final class ColumnMesher implements MeshBuilder {
             long above = voxels[index + up * STEP_Y];
             int model = LodVoxel.model(above);
             if (model == 0 || !blocks.get(model).occludes()) {
-                return LodVoxel.light(above);
+                return lightOf(above);
             }
         }
         return -1;
+    }
+
+    /** @return block light 4 | sky light 4 | {@link #DEEP}. Without the first four bits it is 0 in the dark of caves only */
+    private static int lightOf(long voxel) {
+        return LodVoxel.light(voxel) | (isDeep(voxel) ? DEEP : 0);
     }
 
     /** Levels out the darkness along the first axis, or along both, so that faces with the same average can be joined. */

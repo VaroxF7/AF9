@@ -1,5 +1,7 @@
 package com.ashfall.lod.render;
 
+import net.minecraft.core.Direction;
+
 /**
  * Face numbering of LOD quads and the two axes a face is spread over.
  *
@@ -24,7 +26,13 @@ final class BlockFaces {
     private static final int Y = 1;
     private static final int Z = 2;
 
+    private static final Direction[] DIRECTIONS = {Direction.UP, Direction.DOWN, Direction.SOUTH, Direction.NORTH, Direction.EAST, Direction.WEST};
+
     private BlockFaces() {}
+
+    static Direction direction(int face) {
+        return DIRECTIONS[face];
+    }
 
     static int axisNormal(int face) {
         return face <= DOWN ? Y : face <= NORTH ? Z : X;

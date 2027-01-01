@@ -52,6 +52,8 @@ final class BlockBaker {
     private static final Logger LOGGER = LoggerFactory.getLogger("ashfall_lod/blocks");
     private static final int T = BakedBlock.TILE;
     private static final int WHITE = 0xFFFFFFFF;
+    /** Models end a little before or behind the side of their block, which hides seams. */
+    private static final float SIDE_TOLERANCE = 1f / 128;
 
     private final BlockStateModelSet models;
     private final FluidStateModelSet fluids;
@@ -93,24 +95,145 @@ final class BlockBaker {
         }
     }
 
-    private BakedBlock bakeModel(BlockState state) {
-        BlockStateModel model = models.get(state);
-        Probe probe = new Probe(state);
+    /**
+     * Takes the picture of a block that reaches out to its neighbours.
+     *
+     * @param around by {@link BlockFaces} number: what stands there, {@code null} for something the block does not reach out to
+     * @param closed by {@link BlockFaces} number: whether the neighbour covers that end completely
+     */
+    BakedBlock bakeJoined(BlockState state, BlockState[] around, boolean[] closed) {
+        try {
+            Probe probe = new Probe(state, around);
+            List<BlockStateModelPart> parts = parts(state, probe);
+            Canvas[] sides = canvases();
+            for (BakedQuad quad : quads(parts)) {
+                for (int face = 0; face < sides.length; face++) {
+                    // The end of the part that reaches the neighbour belongs to the neighbour.
+                    if (!closed[face] && (around[face] == null || !liesOnSide(quad, face))) {
+                        draw(quad, state, probe, sides[face], face, 0, 0, false);
+                    }
+                }
+            }
+            return finish(state, parts, sides, false);
+        } catch (RuntimeException e) {
+            LOGGER.warn("The model of {} cannot be drawn next to {}", state, Arrays.toString(around), e);
+            return null;
+        }
+    }
+
+    /** Takes the picture of the part of a wide block that reaches into a block beside it. */
+    BakedBlock bakeBeside(BlockState state, int x, int z) {
+        try {
+            Probe probe = new Probe(state);
+            List<BlockStateModelPart> parts = parts(state, probe);
+            Canvas[] sides = canvases();
+            for (BakedQuad quad : quads(parts)) {
+                for (int face = 0; face < sides.length; face++) {
+                    draw(quad, state, probe, sides[face], face, x, z, true);
+                }
+            }
+            return finish(state, parts, sides, true);
+        } catch (RuntimeException e) {
+            LOGGER.warn("The sides of {} cannot be drawn", state, e);
+            return BakedBlock.NOTHING;
+        }
+    }
+
+    /**
+     * How far a block reaches out towards a neighbour.
+     *
+     * @param neighbour what stands at that side, air everywhere else
+     * @return half the width of the part that touches the side, in blocks; 0 if nothing does
+     */
+    float reach(BlockState state, int face, @Nullable BlockState neighbour) {
+        BlockState[] around = new BlockState[BlockFaces.COUNT];
+        around[face] = neighbour;
+        float reach = 0;
+        try {
+            int normal = BlockFaces.axisNormal(face);
+            float side = BlockFaces.positive(face) ? 1f : 0f;
+            for (BakedQuad quad : quads(parts(state, new Probe(state, around)))) {
+                for (int i = 0; i < 4; i++) {
+                    Vector3fc p = quad.position(i);
+                    if (Math.abs(p.get(normal) - side) < SIDE_TOLERANCE) {
+                        reach = Math.max(reach, Math.max(Math.abs(p.get(BlockFaces.axisA(face)) - 0.5f), Math.abs(p.get(BlockFaces.axisB(face)) - 0.5f)));
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            LOGGER.debug("The model of {} cannot be read next to {}", state, neighbour, e);
+            return 0;
+        }
+        return reach;
+    }
+
+    private boolean joins(BlockState state) {
+        for (int face = 0; face < BlockFaces.COUNT; face++) {
+            if (reach(state, face, null) == 0 && reach(state, face, state) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return whether a model is wider than its block, by more than the little that hides seams */
+    private static boolean isWide(List<BlockStateModelPart> parts) {
+        for (BakedQuad quad : quads(parts)) {
+            for (int i = 0; i < 4; i++) {
+                Vector3fc p = quad.position(i);
+                if (Math.abs(p.x() - 0.5f) > 0.5f + 1f / 32 || Math.abs(p.z() - 0.5f) > 0.5f + 1f / 32) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean liesOnSide(BakedQuad quad, int face) {
+        int normal = BlockFaces.axisNormal(face);
+        float side = BlockFaces.positive(face) ? 1f : 0f;
+        for (int i = 0; i < 4; i++) {
+            if (Math.abs(quad.position(i).get(normal) - side) >= SIDE_TOLERANCE) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private List<BlockStateModelPart> parts(BlockState state, Probe probe) {
         List<BlockStateModelPart> parts = new ArrayList<>();
-        model.collectParts(probe, BlockPos.ZERO, state, RandomSource.create(42L), parts);
+        models.get(state).collectParts(probe, BlockPos.ZERO, state, RandomSource.create(42L), parts);
+        return parts;
+    }
+
+    private static List<BakedQuad> quads(List<BlockStateModelPart> parts) {
+        List<BakedQuad> quads = new ArrayList<>();
+        for (BlockStateModelPart part : parts) {
+            for (Direction direction : Direction.values()) {
+                quads.addAll(part.getQuads(direction));
+            }
+            quads.addAll(part.getQuads(null));
+        }
+        return quads;
+    }
+
+    private static Canvas[] canvases() {
         Canvas[] sides = new Canvas[BlockFaces.COUNT];
         for (int face = 0; face < sides.length; face++) {
             sides[face] = new Canvas();
         }
+        return sides;
+    }
+
+    private BakedBlock bakeModel(BlockState state) {
+        Probe probe = new Probe(state);
+        List<BlockStateModelPart> parts = parts(state, probe);
+        Canvas[] sides = canvases();
         boolean drewAnything = false;
-        for (BlockStateModelPart part : parts) {
-            for (int i = 0; i <= 6; i++) {
-                for (BakedQuad quad : part.getQuads(i == 6 ? null : Direction.values()[i])) {
-                    drewAnything = true;
-                    for (int face = 0; face < sides.length; face++) {
-                        draw(quad, state, probe, sides[face], face);
-                    }
-                }
+        for (BakedQuad quad : quads(parts)) {
+            drewAnything = true;
+            for (int face = 0; face < sides.length; face++) {
+                draw(quad, state, probe, sides[face], face, 0, 0, false);
             }
         }
         boolean decoration = VoxelKind.of(state) == VoxelKind.DECORATION;
@@ -119,8 +242,16 @@ final class BlockBaker {
             if (decoration) {
                 return BakedBlock.NOTHING;
             }
-            drawBox(state, model.particleMaterial(probe, BlockPos.ZERO, state).sprite(), sides);
+            drawBox(state, models.get(state).particleMaterial(probe, BlockPos.ZERO, state).sprite(), sides);
         }
+        BakedBlock block = finish(state, parts, sides, false);
+        boolean wide = block.occludes() && isWide(parts);
+        boolean joins = !block.occludes() && drewAnything && !decoration && joins(state);
+        return joins || wide ? new BakedBlock(block.faces(), block.occludes(), block.mergesSelf(), 0, block.darkens(), block.darkened(), joins, wide) : block;
+    }
+
+    private BakedBlock finish(BlockState state, List<BlockStateModelPart> parts, Canvas[] sides, boolean mergesSelf) {
+        boolean decoration = VoxelKind.of(state) == VoxelKind.DECORATION;
         boolean leaves = state.getBlock() instanceof LeavesBlock;
         BakedBlock.Face[] faces = new BakedBlock.Face[BlockFaces.COUNT];
         boolean cube = true;
@@ -130,8 +261,8 @@ final class BlockBaker {
             cube &= faces[face] != null && faces[face].layer() == BlockFaces.LAYER_OPAQUE && faces[face].inset() == 0;
             seeThrough |= faces[face] != null && faces[face].layer() == BlockFaces.LAYER_TRANSLUCENT;
         }
-        return new BakedBlock(faces, cube, seeThrough || leaves || state.skipRendering(state, Direction.UP), 0,
-                state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 1f, !parts.isEmpty() && isDarkened(parts.getFirst(), state));
+        return new BakedBlock(faces, cube, mergesSelf || seeThrough || leaves || state.skipRendering(state, Direction.UP), 0,
+                state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) < 1f, !parts.isEmpty() && isDarkened(parts.getFirst(), state), false, false);
     }
 
     private static boolean isDarkened(BlockStateModelPart part, BlockState state) {
@@ -173,15 +304,20 @@ final class BlockBaker {
             faces[face] = new BakedBlock.Face(pixels, inset, translucent ? BlockFaces.LAYER_TRANSLUCENT : BlockFaces.LAYER_OPAQUE,
                     tint, true, 0);
         }
-        return new BakedBlock(faces, false, true, 1 + BuiltInRegistries.FLUID.getId(sourceOf(fluid)), false, false);
+        return new BakedBlock(faces, false, true, 1 + BuiltInRegistries.FLUID.getId(sourceOf(fluid)), false, false, false, false);
     }
 
     private static net.minecraft.world.level.material.Fluid sourceOf(FluidState fluid) {
         return fluid.getType() instanceof net.minecraft.world.level.material.FlowingFluid flowing ? flowing.getSource().getType() : fluid.getType();
     }
 
-    /** Draws a quad onto one side if it can be seen from there. */
-    private void draw(BakedQuad quad, BlockState state, Probe probe, Canvas canvas, int face) {
+    /**
+     * Draws a quad onto one side if it can be seen from there.
+     *
+     * @param x      how many blocks the picture is taken beside the block the quad belongs to, the same for {@code z}
+     * @param inside leaves out what is in front of or behind the block of the picture
+     */
+    private void draw(BakedQuad quad, BlockState state, Probe probe, Canvas canvas, int face, int x, int z, boolean inside) {
         Vector3fc p0 = quad.position0();
         Vector3f normal = new Vector3f(quad.position1()).sub(p0).cross(new Vector3f(quad.position2()).sub(p0));
         if (normal.lengthSquared() < 1.0E-10f) {
@@ -214,13 +350,14 @@ final class BlockBaker {
         float[] d = new float[4];
         float[] u = new float[4];
         float[] v = new float[4];
+        float[] away = {x, 0, z};
         float spanU = sprite.getU1() - sprite.getU0();
         float spanV = sprite.getV1() - sprite.getV0();
         for (int i = 0; i < 4; i++) {
             Vector3fc p = quad.position(i);
-            a[i] = p.get(BlockFaces.axisA(face)) * T;
-            b[i] = p.get(BlockFaces.axisB(face)) * T;
-            float along = p.get(BlockFaces.axisNormal(face));
+            a[i] = (p.get(BlockFaces.axisA(face)) - away[BlockFaces.axisA(face)]) * T;
+            b[i] = (p.get(BlockFaces.axisB(face)) - away[BlockFaces.axisB(face)]) * T;
+            float along = p.get(BlockFaces.axisNormal(face)) - away[BlockFaces.axisNormal(face)];
             d[i] = BlockFaces.positive(face) ? 1f - along : along;
             u[i] = (UVPair.unpackU(quad.packedUV(i)) - sprite.getU0()) / spanU;
             v[i] = (UVPair.unpackV(quad.packedUV(i)) - sprite.getV0()) / spanV;
@@ -256,7 +393,11 @@ final class BlockBaker {
                         continue;
                     }
                     int index = py * T + px;
-                    float depth = Math.max(0f, w0 * d[0] + w1 * d[i1] + w2 * d[i2]);
+                    float depth = w0 * d[0] + w1 * d[i1] + w2 * d[i2];
+                    if (inside && (depth < -SIDE_TOLERANCE || depth > 1 + SIDE_TOLERANCE)) {
+                        continue;
+                    }
+                    depth = Math.max(0f, depth);
                     if (depth > canvas.depth[index] + 1.0E-4f) {
                         continue;
                     }
@@ -414,13 +555,20 @@ final class BlockBaker {
         }
     }
 
-    /** A world of one block that notices which biome colour a block asks for. */
+    /** A world of one block, and of its neighbours if they matter, that notices which biome colour a block asks for. */
     private static final class Probe implements BlockAndTintGetter {
+        private static final BlockState[] ALONE = new BlockState[BlockFaces.COUNT];
         private final BlockState state;
+        private final BlockState[] around;
         private @Nullable ColorResolver resolver;
 
         Probe(BlockState state) {
+            this(state, ALONE);
+        }
+
+        Probe(BlockState state, BlockState[] around) {
             this.state = state;
+            this.around = around;
         }
 
         @Nullable ColorResolver takeResolver() {
@@ -452,7 +600,17 @@ final class BlockBaker {
 
         @Override
         public BlockState getBlockState(BlockPos pos) {
-            return pos.equals(BlockPos.ZERO) ? state : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            if (pos.equals(BlockPos.ZERO)) {
+                return state;
+            }
+            if (Math.abs(pos.getX()) + Math.abs(pos.getY()) + Math.abs(pos.getZ()) == 1) {
+                for (int face = 0; face < BlockFaces.COUNT; face++) {
+                    if (around[face] != null && BlockFaces.direction(face).getUnitVec3i().equals(pos)) {
+                        return around[face];
+                    }
+                }
+            }
+            return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         }
 
         @Override

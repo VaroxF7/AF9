@@ -163,7 +163,7 @@ final class PackMesher implements MeshBuilder {
         BakedBlock block = blocks.get(model);
         BakedBlock.Face side = block.faces()[face];
         BlockTable.PackFace picture = blocks.packFace(model, face);
-        int id = model == 0 ? -1 : look.blockId(palette.state(model));
+        int id = model == 0 ? -1 : look.blockId(blocks.state(model));
         int light = blockLight | skyLight << 4;
         float bright = side.shaded() ? shade[face] : 1f;
         int plain = color(-1, bright);
