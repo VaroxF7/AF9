@@ -1,0 +1,82 @@
+#version 460
+#extension GL_EXT_mesh_shader : require
+
+// Draws the faces that GpuCulling found, for graphics cards with mesh shaders. Each face is read once instead of once per corner.
+
+#include <minecraft:fog.glsl>
+#include <minecraft:globals.glsl>
+#include <minecraft:projection.glsl>
+#include <minecraft:sample_lightmap.glsl>
+#include <ashfall_lod:lod_face.glsl>
+
+// As in list_draws.comp
+#define FACES 32
+#define ROW 1024u
+
+layout(local_size_x = FACES) in;
+layout(triangles, max_vertices = FACES * 4, max_primitives = FACES * 2) out;
+
+struct Section {
+    ivec4 origin;
+    ivec4 unused;
+};
+
+// Place of the quad, and its section
+layout(std430) readonly buffer LodVisible { uvec2 visible[]; };
+layout(std430) readonly buffer LodSections { Section sections[]; };
+// See cull_common.glsl
+layout(std430) readonly buffer LodDraws { uint drawHead[8]; uint draws[]; };
+
+// See lod_terrain.vsh
+out gl_MeshPerVertexEXT {
+    invariant vec4 gl_Position;
+} gl_MeshVerticesEXT[];
+layout(location = 0) out float sphericalVertexDistance[];
+layout(location = 1) out float cylindricalVertexDistance[];
+layout(location = 2) perprimitiveEXT out vec3 faceLight[];
+layout(location = 3) out vec2 tileCoord[];
+layout(location = 4) perprimitiveEXT out vec4 biomeTint[];
+layout(location = 5) perprimitiveEXT out int tileIndex[];
+layout(location = 6) out vec3 insidePosition[];
+layout(location = 7) out vec2 inQuad[];
+layout(location = 8) perprimitiveEXT out vec4 cornerLight[];
+
+void main() {
+    uint first = (gl_WorkGroupID.y * ROW + gl_WorkGroupID.x) * uint(FACES);
+    uint at = uint(LIST * 16);
+    uint listed = draws[at + 13u];
+    uint count = first < listed ? min(listed - first, uint(FACES)) : 0u;
+    SetMeshOutputsEXT(count * 4u, count * 2u);
+    uint i = gl_LocalInvocationID.x;
+    if (i >= count) {
+        return;
+    }
+    uvec2 chosen = visible[draws[at + 12u] + first + i];
+    ivec4 origin = sections[chosen.y].origin;
+    Face face = readFace(int(chosen.x));
+    for (int c = 0; c < 4; c++) {
+        uint to = i * 4u + uint(c);
+        vec2 along = cornerOf(face, c);
+        vec3 relative = placeOf(face, along, origin);
+        vec3 position = fromCamera(face, along, relative);
+        gl_MeshVerticesEXT[to].gl_Position = ProjMat * (LodModelView * vec4(position, 1.0));
+        sphericalVertexDistance[to] = fog_spherical_distance(position);
+        cylindricalVertexDistance[to] = fog_cylindrical_distance(position);
+        insidePosition[to] = relative - face.normal * 0.05;
+        tileCoord[to] = along * face.size;
+        inQuad[to] = along;
+    }
+    // The same two triangles as the index buffer of the game makes.
+    uint corner = i * 4u;
+    gl_PrimitiveTriangleIndicesEXT[i * 2u] = uvec3(corner, corner + 1u, corner + 2u);
+    gl_PrimitiveTriangleIndicesEXT[i * 2u + 1u] = uvec3(corner + 2u, corner + 3u, corner);
+    vec3 light = lightOf(face);
+    vec4 tint = tintOf(face);
+    vec4 dark = cornerLightOf(face);
+    for (uint t = i * 2u; t < i * 2u + 2u; t++) {
+        faceLight[t] = light;
+        biomeTint[t] = tint;
+        tileIndex[t] = int(face.look & 0xFFFFu);
+        cornerLight[t] = dark;
+    }
+}

@@ -1,0 +1,52 @@
+#version 460
+#include "compute/cull_common.glsl"
+
+// Second step: how much comes before each block.
+
+layout(local_size_x = 256) in;
+
+shared uint sums[2][256];
+
+void main() {
+    uint i = gl_LocalInvocationID.x;
+    #ifdef QUADS
+    uint total = visibleGroups;
+    #else
+    uint total = Counts.x;
+    #endif
+    uint blocks = (total + BLOCK - 1) / BLOCK;
+    uint share = (blocks + 255) / 256;
+    uint first = i * share;
+    uint last = min(first + share, blocks);
+    uint value = 0;
+    for (uint block = first; block < last; block++) {
+        value += blocksBefore[block];
+    }
+    sums[0][i] = value;
+    int from = 0;
+    for (uint reach = 1; reach < 256; reach <<= 1) {
+        barrier();
+        sums[1 - from][i] = sums[from][i] + (i >= reach ? sums[from][i - reach] : 0);
+        from = 1 - from;
+    }
+    barrier();
+    uint running = sums[from][i] - value;
+    for (uint block = first; block < last; block++) {
+        uint own = blocksBefore[block];
+        blocksBefore[block] = running;
+        running += own;
+    }
+    if (i == 255) {
+        #ifdef QUADS
+        visibleQuads = running;
+        #else
+        visibleGroups = running;
+        groupsX = min(running, ROW);
+        groupsY = (running + ROW - 1) / ROW;
+        groupsZ = 1;
+        blocksX = (running + BLOCK - 1) / BLOCK;
+        blocksY = 1;
+        blocksZ = 1;
+        #endif
+    }
+}

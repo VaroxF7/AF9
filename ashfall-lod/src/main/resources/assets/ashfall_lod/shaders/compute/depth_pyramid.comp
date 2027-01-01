@@ -1,0 +1,49 @@
+#version 460
+
+// Makes four levels of the depth pyramid at once, see DepthPyramid. Depth is 1 close to the camera and 0 far away, so the
+// smallest number is the farthest.
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform sampler2D Source;
+layout(binding = 1, r32f) uniform writeonly image2D Level0;
+layout(binding = 2, r32f) uniform writeonly image2D Level1;
+layout(binding = 3, r32f) uniform writeonly image2D Level2;
+layout(binding = 4, r32f) uniform writeonly image2D Level3;
+
+shared float farthest[8][8];
+
+float load(ivec2 at) {
+    #ifndef FROM_LEVEL
+    // Nothing is there, so it must not count. The levels themselves are filled up to their edge, see DepthPyramid.
+    if (any(greaterThanEqual(at, textureSize(Source, 0)))) {
+        return 1.0;
+    }
+    #endif
+    return texelFetch(Source, at, 0).r;
+}
+
+void main() {
+    ivec2 to = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 at = ivec2(gl_LocalInvocationID.xy);
+    float value = min(min(load(to * 2), load(to * 2 + ivec2(1, 0))), min(load(to * 2 + ivec2(0, 1)), load(to * 2 + ivec2(1, 1))));
+    imageStore(Level0, to, vec4(value));
+    farthest[at.y][at.x] = value;
+    for (int level = 1; level < 4; level++) {
+        barrier();
+        int span = 1 << level;
+        int reach = span >> 1;
+        if ((at.x & span - 1) == 0 && (at.y & span - 1) == 0) {
+            value = min(min(farthest[at.y][at.x], farthest[at.y][at.x + reach]), min(farthest[at.y + reach][at.x], farthest[at.y + reach][at.x + reach]));
+            farthest[at.y][at.x] = value;
+            ivec2 target = to >> level;
+            if (level == 1) {
+                imageStore(Level1, target, vec4(value));
+            } else if (level == 2) {
+                imageStore(Level2, target, vec4(value));
+            } else {
+                imageStore(Level3, target, vec4(value));
+            }
+        }
+    }
+}

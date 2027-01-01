@@ -6,7 +6,7 @@ package com.ashfall.lod.render;
  * @param quads    two ints per quad, see {@link ColumnMesher}, or {@link PackMesher#QUAD_INTS} for shader packs
  * @param corners  darkness of the corners of each quad, see {@link ColumnMesher}. Empty for shader packs, whose vertices contain it
  * @param count    number of quads
- * @param sections the sections in {@code quads}, in order
+ * @param sections the sections that have quads, from the lowest to the highest
  * @param ground   for {@link #GROUND_CELLS} x {@link #GROUND_CELLS} parts of the column, z slowest: the height in blocks up to
  *                 which nobody can see through, see {@link Horizon}
  */

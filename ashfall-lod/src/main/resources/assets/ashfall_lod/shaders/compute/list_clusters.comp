@@ -1,0 +1,25 @@
+#version 460
+#include "compute/cull_common.glsl"
+
+// Writes the groups that are drawn one after the other, in the order of the runs.
+
+layout(local_size_x = 64) in;
+
+void main() {
+    uint index = gl_GlobalInvocationID.x;
+    if (index >= Counts.x) {
+        return;
+    }
+    uint bits = kept[index];
+    if (bits == 0) {
+        return;
+    }
+    uvec4 run = runs[index];
+    uint flag = (run.w & TRANSLUCENT) != 0 ? SEE_THROUGH : 0u;
+    uint to = sumBefore(index);
+    while (bits != 0) {
+        int next = findLSB(bits);
+        bits &= bits - 1;
+        visible[to++] = uvec2(run.x + next | flag, run.z);
+    }
+}

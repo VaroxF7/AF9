@@ -1,0 +1,31 @@
+#version 460
+#include "compute/cull_common.glsl"
+
+// Writes the quads that are drawn one after the other, in the order of the groups.
+
+layout(local_size_x = 64) in;
+
+void main() {
+    uint index = gl_WorkGroupID.y * ROW + gl_WorkGroupID.x;
+    if (index >= visibleGroups) {
+        return;
+    }
+    uint i = gl_LocalInvocationID.x;
+    uint low = kept[index * 2];
+    uint bits = i < 32 ? low : kept[index * 2 + 1];
+    uint bit = 1u << (i & 31);
+    if ((bits & bit) == 0) {
+        return;
+    }
+    uint to = sumBefore(index) + bitCount(bits & bit - 1) + (i < 32 ? 0 : bitCount(low));
+    uvec2 entry = visible[index];
+    uint from = clusters[entry.x & ~SEE_THROUGH].first + i;
+    #ifdef FOR_PACKS
+    for (uint n = 0; n < 5; n++) {
+        quadsOut[to * 5 + n] = quads[from * 5 + n];
+    }
+    #else
+    quadsOut[to * 2] = from;
+    quadsOut[to * 2 + 1] = entry.y;
+    #endif
+}
