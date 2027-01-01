@@ -8,6 +8,11 @@
     {
       "type": "mysticalagriculture:crop_enabled",
       "crop": "mysticalagriculture:blazing_crystal"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "powah:crystal_blazing"
     }
   ],
   "pattern": [

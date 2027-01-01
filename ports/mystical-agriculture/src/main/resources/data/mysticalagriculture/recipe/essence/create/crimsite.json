@@ -12,6 +12,11 @@
     {
       "type": "mysticalagriculture:crop_enabled",
       "crop": "mysticalagriculture:iron"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "create:crimsite"
     }
   ],
   "pattern": [

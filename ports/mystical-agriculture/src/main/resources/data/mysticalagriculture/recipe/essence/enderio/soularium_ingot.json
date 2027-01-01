@@ -8,6 +8,11 @@
     {
       "type": "mysticalagriculture:crop_enabled",
       "crop": "mysticalagriculture:soularium"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "enderio:soularium_ingot"
     }
   ],
   "pattern": [

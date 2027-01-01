@@ -8,6 +8,11 @@
     {
       "type": "neoforge:mod_loaded",
       "modid": "draconicevolution"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "draconicevolution:draconium_ore"
     }
   ],
   "ingredients": [

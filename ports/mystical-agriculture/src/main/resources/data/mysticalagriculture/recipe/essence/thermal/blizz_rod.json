@@ -8,6 +8,11 @@
     {
       "type": "mysticalagriculture:crop_enabled",
       "crop": "mysticalagriculture:blizz"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "thermal:blizz_rod"
     }
   ],
   "pattern": [

@@ -12,6 +12,11 @@
     {
       "type": "mysticalagriculture:crop_enabled",
       "crop": "mysticalagriculture:aquamarine"
+    },
+    {
+      "type": "neoforge:registered",
+      "registry": "minecraft:item",
+      "value": "astralsorcery:marble_raw"
     }
   ],
   "pattern": [
