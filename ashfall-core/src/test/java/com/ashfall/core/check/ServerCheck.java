@@ -1,5 +1,6 @@
 package com.ashfall.core.check;
 
+import com.ashfall.core.elevator.SpaceElevatorMachine;
 import com.ashfall.core.machine.OrbitalLithographyMachine;
 
 import com.gregtechceu.gtceu.api.machine.MetaMachine;
@@ -123,17 +124,12 @@ public final class ServerCheck {
         if (definition.getId().getPath().equals("orbital_lithography_station")) {
             MultiblockControllerMachine tower = build(level, definition, Direction.UP, new BlockPos(slot++ * SPACING, 200, 0), true);
             release(level, tower.getBlockPos());
-            int[][] box = {{999, 999, 999}, {-999, -999, -999}};
-            int count = 0;
-            for (BlockPos at : BlockPos.betweenClosed(tower.getBlockPos().offset(-60, -110, -60), tower.getBlockPos().offset(60, 110, 60))) {
-                if (level.getBlockState(at).isAir()) continue;
-                count++;
-                BlockPos off = at.subtract(tower.getBlockPos());
-                int[] o = {off.getX(), off.getY(), off.getZ()};
-                for (int i = 0; i < 3; i++) { box[0][i] = Math.min(box[0][i], o[i]); box[1][i] = Math.max(box[1][i], o[i]); }
-            }
-            LOGGER.info("INFO tower {} blocks {}", count, java.util.Arrays.deepToString(box));
             check("structure orbital array mk2", tower.isFormed(), why(tower));
+        }
+        if (definition.getId().getPath().equals("space_elevator")) {
+            MultiblockControllerMachine tower = build(level, definition, Direction.NORTH, new BlockPos(slot++ * SPACING, 100, 0), true);
+            release(level, tower.getBlockPos());
+            check("structure space elevator extended", tower.isFormed(), why(tower));
         }
     }
 
@@ -152,7 +148,8 @@ public final class ServerCheck {
         if (property != null && property.getPossibleValues().contains(facing)) state = state.setValue(property, facing);
         level.setBlock(at, state, Block.UPDATE_ALL);
         MultiblockControllerMachine controller = (MultiblockControllerMachine) MetaMachine.getMachine(level, at);
-        if (big) ((OrbitalLithographyMachine) controller).setExtended(true);
+        if (big && controller instanceof OrbitalLithographyMachine array) array.setExtended(true);
+        if (big && controller instanceof SpaceElevatorMachine elevator) elevator.setExtended(true);
         var player = FakePlayerFactory.getMinecraft(level);
         player.setGameMode(GameType.CREATIVE);
         AutobuildHelper.tryBuildStructure(level, player, ItemStack.EMPTY, new MultiblockSchemaInfo(definition), controller, false);

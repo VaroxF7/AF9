@@ -260,6 +260,10 @@ final class Scenarios {
                     .thenComparing(recipe -> recipe.id.toString())).orElse(null);
         }
 
+        static boolean allChances(GTRecipe recipe) {
+            return recipe.outputs.values().stream().flatMap(List::stream).allMatch(content -> content.chance() < content.maxChance());
+        }
+
         boolean suits(GTRecipe recipe) {
             return true;
         }
@@ -508,7 +512,11 @@ final class Scenarios {
             String now = machine.isFormed() + " " + state(machine);
             if (!now.equals(said)) history.append(age).append(": ").append(now).append("; ");
             said = now;
-            if (made.isEmpty() && age < 120) return false;
+            if (made.isEmpty() && age < 120) {
+                // a run of chances alone may bring nothing: again
+                if (age % 10 == 0 && machine.recipeLogic.isIdle() && allChances(recipe)) feed(machine, recipe);
+                return false;
+            }
             boolean ok = !made.isEmpty() || recipe.outputs.isEmpty() && (started || !RecipeHelper.matchRecipe(machine, recipe).isSuccess());
             ServerCheck.check("runs " + name, ok, recipe.id + " -> " + made + " " + (started ? "" : "(not seen working) ") + state(machine) + (ok ? "" : " " + history + refusal(machine, recipe)));
             return true;
