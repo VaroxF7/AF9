@@ -497,6 +497,16 @@ public class PerlinNoise implements NoiseGenerator {
     /**
      * S-curve function for value distribution for Perlin-1 noise function.
      */
+    /** A copy of the permutation table {@link #noise2} indexes (for the GPU kernel, which must read the very same table). */
+    public int[] gpuPermutation() {
+        return p.clone();
+    }
+
+    /** A copy of the 2D gradient table {@link #noise2} indexes (two floats per entry). */
+    public float[] gpuGradients2() {
+        return g2.clone();
+    }
+
     private float sCurve(float t) {
         return (t * t * (3 - 2 * t));
     }

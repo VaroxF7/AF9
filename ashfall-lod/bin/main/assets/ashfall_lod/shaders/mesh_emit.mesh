@@ -1,0 +1,68 @@
+#version 460 core
+#extension GL_EXT_mesh_shader : require
+#extension GL_GOOGLE_include_directive : require
+
+#include "common_lod.glsl"
+
+// Tier 1: VK_EXT_mesh_shader Mesh Shader — 32 lanes (Wave32), 1 quad per lane -> 128 verts / 64 tris.
+
+layout(local_size_x = 32, local_size_y = 1, local_size_z = 1) in;
+layout(triangles, max_vertices = 128, max_primitives = 64) out;
+
+layout(std430, set = 0, binding = 1) readonly buffer MeshletBuffer {
+    MeshletDesc meshlets[];
+};
+
+layout(std430, set = 0, binding = 2) readonly buffer QuadBuffer {
+    uvec2 packedQuads[];
+};
+
+layout(std430, set = 0, binding = 3) readonly buffer SectionMetaBuffer {
+    SectionMeta sections[];
+};
+
+struct TaskPayload {
+    uint visibleMeshlets[32];
+};
+
+taskPayloadSharedEXT TaskPayload payload;
+
+layout(location = 0) out vec3 vWorldPos[];
+layout(location = 1) out vec3 vNormal[];
+layout(location = 2) out vec2 vLocalUV[];
+layout(location = 3) flat out uvec4 vQuadMeta[]; // x=modelId, y=face, z=(blockLight|skyLight<<4), w=renderLayer
+
+void main() {
+    uint meshletIdx = payload.visibleMeshlets[gl_WorkGroupID.x];
+    MeshletDesc m = meshlets[meshletIdx];
+    SectionMeta sec = sections[m.meta.z];
+    uint quadCount = min(m.meta.y, 32u);
+
+    SetMeshOutputsEXT(quadCount * 4u, quadCount * 2u);
+
+    uint lane = gl_LocalInvocationIndex;
+    if (lane >= quadCount) {
+        return;
+    }
+
+    uvec2 rawQuad = packedQuads[m.meta.x + lane];
+    UnpackedQuad q = unpackQuad(rawQuad);
+    vec3 normal = faceNormal(q.face);
+    float voxelScale = float(sec.originAndScale.w);
+    uvec4 meta = uvec4(q.modelId, q.face, q.blockLight | (q.skyLight << 4u), q.renderLayer);
+
+    uint vBase = lane * 4u;
+    for (uint c = 0u; c < 4u; c++) {
+        vec2 localUv;
+        vec3 wp = computeQuadCornerWorld(q, c, sec.originAndScale.xyz, voxelScale, localUv);
+        gl_MeshVerticesEXT[vBase + c].gl_Position = uCam.viewProj * vec4(wp, 1.0);
+        vWorldPos[vBase + c] = wp;
+        vNormal[vBase + c] = normal;
+        vLocalUV[vBase + c] = localUv;
+        vQuadMeta[vBase + c] = meta;
+    }
+
+    uint pBase = lane * 2u;
+    gl_PrimitiveTriangleIndicesEXT[pBase + 0u] = uvec3(vBase + 0u, vBase + 1u, vBase + 2u);
+    gl_PrimitiveTriangleIndicesEXT[pBase + 1u] = uvec3(vBase + 0u, vBase + 2u, vBase + 3u);
+}

@@ -28,8 +28,8 @@ neoForge {
             gameDirectory = this.mkdir(this.file("runs/data"))
             // DataGen can be run by - "./gradlew :neoforge:runData" in Terminal.
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
+            // Only our own mod: Dynamic Trees' files belong in its own port.
             programArguments.addAll '--all',
-                    '--mod', 'dynamictrees',
                     '--mod', project.mod_id,
                     '--existing', mainResources.getAbsolutePath(),
                     '--output', genResources.getAbsolutePath()
@@ -69,10 +69,10 @@ neoForge {
         }
     }
     dependencies {
-        implementation "com.dtteam.dynamictrees:dynamictrees-neoforge-${project.minecraft_version}:${project.neoforge_dynamic_trees_version}"
+        implementation("com.dtteam.dynamictrees:dynamictrees-neoforge-${project.minecraft_version}:${project.neoforge_dynamic_trees_version}") { transitive = false }
 
         implementation "maven.modrinth:jade:TGzBmrcQ"
-        implementation "maven.modrinth:jei:dxwMsmOi"
+        compileOnly "maven.modrinth:jei:dxwMsmOi" // not at run time: it asks for mezz_config, which is not on modrinth
 
         implementation "maven.modrinth:glitchcore:ImBkxukA"
         implementation "maven.modrinth:serene-seasons:KMIZM9uv"

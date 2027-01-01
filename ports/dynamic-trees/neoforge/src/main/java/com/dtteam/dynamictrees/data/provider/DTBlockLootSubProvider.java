@@ -5,6 +5,7 @@ import com.dtteam.dynamictrees.block.fruit.Fruit;
 import com.dtteam.dynamictrees.block.leaves.LeavesProperties;
 import com.dtteam.dynamictrees.block.pod.Pod;
 import com.dtteam.dynamictrees.event.DataGenerationStreamEvent;
+import com.dtteam.dynamictrees.loot.DTLootParameterSets;
 import com.dtteam.dynamictrees.tree.species.Species;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -13,8 +14,10 @@ import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.fml.ModLoader;
 
 import java.util.HashMap;
@@ -24,13 +27,15 @@ import java.util.Set;
 public class DTBlockLootSubProvider extends BlockLootSubProvider {
     protected final HolderLookup.Provider registries;
     private final String modId;
+    private final ContextKeySet parameterSet;
     private final Map<ResourceKey<LootTable>, LootTable.Builder> map = new HashMap<>();
 
-    protected DTBlockLootSubProvider(LootTableSubProvider.Context context, HolderLookup.Provider registries, String modId) {
+    protected DTBlockLootSubProvider(LootTableSubProvider.Context context, HolderLookup.Provider registries, String modId, ContextKeySet parameterSet) {
         super(Set.of(), FeatureFlagSet.of(), context);
         this.registries = registries;
 
         this.modId = modId;
+        this.parameterSet = parameterSet;
     }
 
     @Override
@@ -52,7 +57,15 @@ public class DTBlockLootSubProvider extends BlockLootSubProvider {
         Pod.REGISTRY.dataGenerationStream(modId).forEach(this::addPodBlockTable);
 
         ModLoader.postEvent(new DataGenerationStreamEvent(this, modId, map, registries));
-        this.map.forEach((key, builder) -> this.output.accept(key, builder));
+        // the provider writes one parameter set on every table of an entry, so each entry only passes on its own tables
+        this.map.forEach((key, builder) -> {
+            if (parameterSetOf(builder) == this.parameterSet) this.output.accept(key, builder);
+        });
+    }
+
+    private static ContextKeySet parameterSetOf(LootTable.Builder builder) {
+        ContextKeySet set = builder.build().getParamSet();
+        return DTLootParameterSets.getRegisteredSets().containsValue(set) ? set : LootContextParamSets.BLOCK;
     }
 
     private void addVoluntaryTable(Species species) {

@@ -150,4 +150,47 @@ class StructureTerrainBlenderTest {
         // Far away the natural terrain is untouched.
         assertEquals(90, StructureTerrainBlender.blendColumn(80, 8, 90, -64, 319, regions).surfaceY());
     }
+
+    @Test
+    void villageSkirtRampsBackLikeAHillsideAndStaysInsideTheReferencedArea() {
+        // a village floor at 69 cut 20 blocks into a hill at 89
+        List<FootprintRegion> regions = List.of(new FootprintRegion(-3, 18, 70, 80, -3, 18, 70, AdjustmentMode.PLATEAU, false));
+        int prev = StructureTerrainBlender.blendColumn(18, 8, 89, -64, 319, regions).surfaceY();
+        assertEquals(69, prev);
+        int maxStep = 0;
+        for (int x = 19; x <= 18 + 40; x++) {
+            int y = StructureTerrainBlender.blendColumn(x, 8, 89, -64, 319, regions).surfaceY();
+            maxStep = Math.max(maxStep, Math.abs(y - prev));
+            assertTrue(y >= prev, "the ramp only climbs back to the hill");
+            prev = y;
+        }
+        assertEquals(89, prev, "the hill is untouched further out");
+        assertTrue(maxStep <= 2, "a hillside, not a cliff wall: steepest step " + maxStep);
+        // the skirt ends inside the area the generator references the village from (vanilla's 12 blocks plus the extra margin)
+        int reach = 18 + StructureTerrainBlender.VILLAGE_REACH - StructureTerrainBlender.VILLAGE_PAD;
+        assertEquals(89, StructureTerrainBlender.blendColumn(reach, 8, 89, -64, 319, regions).surfaceY());
+        assertTrue(StructureTerrainBlender.VILLAGE_REACH <= 12 + StructureTerrainBlender.VILLAGE_REFERENCE_MARGIN);
+        // and a filled hollow ramps down the same way
+        int fillPrev = 69;
+        for (int x = 19; x <= 18 + 40; x++) {
+            int y = StructureTerrainBlender.blendColumn(x, 8, 49, -64, 319, regions).surfaceY();
+            assertTrue(Math.abs(y - fillPrev) <= 2, "filled ground ramps down evenly at x " + x);
+            fillPrev = y;
+        }
+        assertEquals(49, fillPrev);
+    }
+
+    @Test
+    void rockRoofUnderVillagePiecesButNotUnderDeepOrBuriedStructures() {
+        FootprintRegion village = new FootprintRegion(0, 15, 70, 80, 0, 15, 70, AdjustmentMode.PLATEAU, false);
+        assertEquals(StructureTerrainBlender.STRUCTURE_CAVE_ROOF, StructureTerrainBlender.caveRoofDepth(8, 8, 69, List.of(village)));
+        int beside = StructureTerrainBlender.caveRoofDepth(19, 8, 69, List.of(village));
+        assertTrue(beside > 0 && beside < StructureTerrainBlender.STRUCTURE_CAVE_ROOF, "thins out beside the piece: " + beside);
+        assertEquals(0, StructureTerrainBlender.caveRoofDepth(15 + 9, 8, 69, List.of(village)));
+        // an Ancient City far under the ground and a buried stronghold keep the caves around them
+        FootprintRegion deep = new FootprintRegion(0, 15, -51, -30, 0, 15, -51, AdjustmentMode.BEARD_BOX, false);
+        assertEquals(0, StructureTerrainBlender.caveRoofDepth(8, 8, 90, List.of(deep)));
+        FootprintRegion buried = new FootprintRegion(0, 15, 40, 60, 0, 15, 40, AdjustmentMode.BURY, false);
+        assertEquals(0, StructureTerrainBlender.caveRoofDepth(8, 8, 70, List.of(buried)));
+    }
 }

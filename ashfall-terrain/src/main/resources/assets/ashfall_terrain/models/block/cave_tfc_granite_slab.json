@@ -1,1 +1,8 @@
-{"parent": "minecraft:block/slab", "textures": {"bottom": "ashfall_terrain:block/granite", "top": "ashfall_terrain:block/granite", "side": "ashfall_terrain:block/granite"}}
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "ashfall_terrain:block/granite",
+    "top": "ashfall_terrain:block/granite",
+    "side": "ashfall_terrain:block/granite"
+  }
+}

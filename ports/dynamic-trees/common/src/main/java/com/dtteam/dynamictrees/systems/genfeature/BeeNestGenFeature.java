@@ -71,7 +71,7 @@ public class BeeNestGenFeature extends GenFeature {
 
     protected double getWorldGenChanceFunction(LevelAccessor world, BlockPos pos) {
         // Default biome check chance function. Uses vanilla chances
-        Holder<Biome> biomeHolder = world.getUncachedBiome(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2);
+        Holder<Biome> biomeHolder = world.getUncachedBiome(pos.getX(), pos.getY(), pos.getZ());
         if (biomeHolder.is(DTBiomeTags.IS_BEE_NEST_GUARANTEED))
             return GUARANTEED_CHANCE;
 

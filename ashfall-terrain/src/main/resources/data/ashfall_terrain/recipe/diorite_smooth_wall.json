@@ -8,7 +8,7 @@
     "#": "ashfall_terrain:diorite_smooth"
   },
   "result": {
-    "id": "ashfall_terrain:diorite_smooth_wall",
-    "count": 6
+    "count": 6,
+    "id": "ashfall_terrain:diorite_smooth_wall"
   }
 }

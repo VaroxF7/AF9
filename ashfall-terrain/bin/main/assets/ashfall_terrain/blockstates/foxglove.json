@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "ashfall_terrain:block/foxglove_bottom"
+    },
+    "half=upper": {
+      "model": "ashfall_terrain:block/foxglove_top"
+    }
+  }
+}

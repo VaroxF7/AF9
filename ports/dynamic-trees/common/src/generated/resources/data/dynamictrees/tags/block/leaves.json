@@ -1,17 +1,17 @@
 {
   "values": [
-    "dynamictrees:acacia_leaves",
-    "dynamictrees:azalea_leaves",
-    "dynamictrees:birch_leaves",
+    "dynamictrees:jungle_leaves",
     "dynamictrees:cherry_leaves",
     "dynamictrees:dark_oak_leaves",
-    "dynamictrees:flowering_azalea_leaves",
-    "dynamictrees:jungle_leaves",
-    "dynamictrees:jungle_undergrowth_leaves",
-    "dynamictrees:mangrove_leaves",
-    "dynamictrees:oak_leaves",
-    "dynamictrees:oak_undergrowth_leaves",
+    "dynamictrees:spruce_leaves",
     "dynamictrees:pale_oak_leaves",
-    "dynamictrees:spruce_leaves"
+    "dynamictrees:oak_leaves",
+    "dynamictrees:birch_leaves",
+    "dynamictrees:mangrove_leaves",
+    "dynamictrees:azalea_leaves",
+    "dynamictrees:jungle_undergrowth_leaves",
+    "dynamictrees:acacia_leaves",
+    "dynamictrees:oak_undergrowth_leaves",
+    "dynamictrees:flowering_azalea_leaves"
   ]
 }

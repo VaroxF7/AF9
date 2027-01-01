@@ -9,7 +9,7 @@
     "#": "ashfall_terrain:schist_bricks"
   },
   "result": {
-    "id": "ashfall_terrain:schist_bricks_stairs",
-    "count": 4
+    "count": 4,
+    "id": "ashfall_terrain:schist_bricks_stairs"
   }
 }

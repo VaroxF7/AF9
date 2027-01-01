@@ -1,8 +1,7 @@
 {
   "parent": "dynamictrees:block/smartmodel/sapling",
-  "render_type": "minecraft:cutout_mipped",
   "textures": {
-    "leaves": "biomesoplenty:block/red_maple_leaves",
+    "leaves": "minecraft:block/red_poplar_leaves",
     "log": "biomesoplenty:block/maple_log"
   }
 }

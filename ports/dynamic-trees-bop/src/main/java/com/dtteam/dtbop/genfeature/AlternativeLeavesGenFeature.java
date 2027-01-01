@@ -12,7 +12,7 @@ import com.dtteam.dynamictrees.systems.nodemapper.FindEndsNode;
 import com.dtteam.dynamictrees.tree.species.Species;
 import com.dtteam.dynamictrees.api.voxmap.BlockPosBounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -28,7 +28,7 @@ public class AlternativeLeavesGenFeature extends GenFeature {
 
     public static final ConfigurationProperty<Block> ALT_LEAVES = ConfigurationProperty.block("alternative_leaves");
 
-    public AlternativeLeavesGenFeature(ResourceLocation registryName) {
+    public AlternativeLeavesGenFeature(Identifier registryName) {
         super(registryName);
     }
 
@@ -92,7 +92,7 @@ public class AlternativeLeavesGenFeature extends GenFeature {
             boolean isSet = false;
             List<BlockPos> posList = new LinkedList<>();
             for (BlockPos leafPosition : leafPositions) {
-                posList.add(new BlockPos(leafPosition));
+                posList.add(leafPosition.immutable());
             }
             if (posList.isEmpty()) {
                 return false;
@@ -116,11 +116,11 @@ public class AlternativeLeavesGenFeature extends GenFeature {
         if (originalLeaves != null && altLeaves != null) {
             if (worldgen || level.getRandom().nextFloat() < configuration.get(PLACE_CHANCE)) {
                 if (state.getBlock() == originalLeaves) {
-                    return altLeaves.properties.getDynamicLeavesState(state.getValue(LeavesBlock.DISTANCE));
+                    return altLeaves.getLeavesProperties().getDynamicLeavesState(state.getValue(LeavesBlock.DISTANCE));
                 }
             } else {
                 if (state.getBlock() == altLeaves) {
-                    return originalLeaves.properties.getDynamicLeavesState(state.getValue(LeavesBlock.DISTANCE));
+                    return originalLeaves.getLeavesProperties().getDynamicLeavesState(state.getValue(LeavesBlock.DISTANCE));
                 }
             }
         }

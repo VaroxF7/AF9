@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.block.branch;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.cell.Cell;
 import com.dtteam.dynamictrees.api.cell.CellNull;
@@ -171,24 +172,27 @@ public class BasicRootsBlock extends BranchBlock implements SimpleWaterloggedBlo
 
     @Override
     public int setRadius(LevelAccessor level, BlockPos pos, int radius, @org.jetbrains.annotations.Nullable Direction originDir, int flags) {
-        destroyMode = DynamicTrees.DestroyMode.SET_RADIUS;
-        BlockState currentState = level.getBlockState(pos);
-        boolean replacingWater = currentState.getFluidState() == Fluids.WATER.getSource();
-        boolean replacingGround = getAerialFamily().isAcceptableSoilForRootSystem(currentState);
-        boolean setWaterlogged = replacingWater && !replacingGround;
-        boolean isFullBlock = radius >= 8;
-        Layer layer;
-        if (currentState.hasProperty(LAYER)){
-            layer = currentState.getValue(LAYER);
-            if (layer == Layer.COVERED && isFullBlock){
-                layer = Layer.FILLED;
-            }
-        } else layer = replacingGround ? Layer.COVERED : Layer.EXPOSED;
-        level.setBlock(pos, getStateForRadius(radius)
-                        .setValue(LAYER, layer)
-                        .setValue(WATERLOGGED, setWaterlogged),
-                flags);
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.SET_RADIUS);
+        try {
+            BlockState currentState = level.getBlockState(pos);
+            boolean replacingWater = currentState.getFluidState() == Fluids.WATER.getSource();
+            boolean replacingGround = getAerialFamily().isAcceptableSoilForRootSystem(currentState);
+            boolean setWaterlogged = replacingWater && !replacingGround;
+            boolean isFullBlock = radius >= 8;
+            Layer layer;
+            if (currentState.hasProperty(LAYER)){
+                layer = currentState.getValue(LAYER);
+                if (layer == Layer.COVERED && isFullBlock){
+                    layer = Layer.FILLED;
+                }
+            } else layer = replacingGround ? Layer.COVERED : Layer.EXPOSED;
+            level.setBlock(pos, getStateForRadius(radius)
+                            .setValue(LAYER, layer)
+                            .setValue(WATERLOGGED, setWaterlogged),
+                    flags);
+        } finally {
+            setDestroyMode(previousMode);
+        }
         return radius;
     }
 
@@ -384,9 +388,12 @@ public class BasicRootsBlock extends BranchBlock implements SimpleWaterloggedBlo
         // Analyze only part of the tree beyond the break point and calculate its volume, then destroy the branches.
         final NetVolumeNode volumeSum = new NetVolumeNode();
         final RootsDestroyerNode destroyer = new RootsDestroyerNode(getAerialFamily());
-        destroyMode = DynamicTrees.DestroyMode.HARVEST;
-        this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(volumeSum, destroyer));
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.HARVEST);
+        try {
+            this.analyse(blockState, level, cutPos, wholeTree ? null : signal.localRootDir, new MapSignal(volumeSum, destroyer));
+        } finally {
+            setDestroyMode(previousMode);
+        }
 
         // Calculate main trunk height.
         int trunkHeight = 1;
@@ -633,7 +640,7 @@ public class BasicRootsBlock extends BranchBlock implements SimpleWaterloggedBlo
 
             // The new branch should be the square root of all the sums of the areas of the branches coming into it.
             // But it shouldn't be smaller than it's current size(prevents the instant slimming effect when chopping off branches)
-            signal.radius = Math.clamp((float) Math.sqrt(areaAccum) + speciesMangrove.getRootTapering(), getRadius(currBlockState), maxRadius);// WOW!
+            signal.radius = MathUtils.clamp((float) Math.sqrt(areaAccum) + speciesMangrove.getRootTapering(), getRadius(currBlockState), maxRadius);// WOW!
             int targetRadius = (int) Math.floor(signal.radius);
             //if the tree has pods then growth needs to cause updates, otherwise don't bother (for performance)
             int flags = theresPods ? 3 : 2;

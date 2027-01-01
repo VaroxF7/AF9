@@ -1,7 +1,10 @@
 {
-  "replace": false,
   "values": [
+    "ashfall_terrain:dry_tuft",
+    "ashfall_terrain:thorn_tuft",
+    "ashfall_terrain:gravel_layer",
     "ashfall_terrain:sand_layer",
-    "ashfall_terrain:red_sand_layer"
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:dune_sand_layer"
   ]
 }

@@ -65,7 +65,7 @@ neoForge {
     }
     dependencies {
         implementation "maven.modrinth:jade:TGzBmrcQ"
-        implementation "maven.modrinth:jei:dxwMsmOi"
+        compileOnly "maven.modrinth:jei:dxwMsmOi" // not at run time: it asks for mezz_config, which is not on modrinth
 
         implementation "maven.modrinth:glitchcore:ImBkxukA"
         implementation "maven.modrinth:serene-seasons:KMIZM9uv"

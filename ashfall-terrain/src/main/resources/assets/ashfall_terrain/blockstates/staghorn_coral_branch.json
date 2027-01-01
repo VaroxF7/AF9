@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "": {
+      "type": "dynamictrees:branch",
+      "family": "ashfall_terrain:staghorn_coral",
+      "textures": {
+        "bark": "ashfall_terrain:block/sea/staghorn_coral_stem",
+        "rings": "ashfall_terrain:block/sea/staghorn_coral_stem_end"
+      }
+    }
+  }
+}

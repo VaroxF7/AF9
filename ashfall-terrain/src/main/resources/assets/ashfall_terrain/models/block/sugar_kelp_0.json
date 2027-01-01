@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ashfall_terrain:block/sea/sugar_kelp_0",
+    "particle": "ashfall_terrain:block/sea/sugar_kelp_0"
+  }
+}

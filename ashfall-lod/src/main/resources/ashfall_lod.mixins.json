@@ -3,9 +3,19 @@
   "minVersion": "0.8.5",
   "package": "com.ashfall.lod.mixin",
   "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "NamedHolderSetInvoker",
+    "ServerChunkCacheMixin",
+    "ServerLifecycleHooksMixin",
+    "UtilMixin"
+  ],
   "client": [
-    "VulkanFeatureSetsMixin",
-    "Blaze3DVulkanBackendMixin"
+    "CameraMixin",
+    "ClientChunkCacheMixin",
+    "ClientLevelMixin",
+    "IrisFarMixin",
+    "IrisShaderInputMixin",
+    "SodiumChunkFadeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

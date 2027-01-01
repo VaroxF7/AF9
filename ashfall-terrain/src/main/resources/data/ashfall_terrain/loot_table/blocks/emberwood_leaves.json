@@ -1,0 +1,95 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "dynamictrees"
+    }
+  ],
+  "type": "dynamictrees:leaves_block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "ashfall_terrain:ember_leaves",
+              "condition": {
+                "type": "minecraft:any_of",
+                "terms": [
+                  {
+                    "type": "neoforge:can_item_perform_ability",
+                    "ability": "shears_dig"
+                  },
+                  "minecraft:tool/can_silk_touch"
+                ]
+              }
+            },
+            {
+              "type": "dynamictrees:seed_item",
+              "condition": {
+                "type": "minecraft:all_of",
+                "terms": [
+                  {
+                    "type": "minecraft:survives_explosion"
+                  },
+                  {
+                    "type": "minecraft:table_bonus",
+                    "enchantment": "minecraft:fortune",
+                    "chances": [
+                      0.03,
+                      0.05,
+                      0.07,
+                      0.09
+                    ]
+                  },
+                  {
+                    "type": "dynamictrees:seasonal_seed_drop_chance"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "condition": {
+            "type": "minecraft:table_bonus",
+            "enchantment": "minecraft:fortune",
+            "chances": [
+              0.02,
+              0.0222,
+              0.025,
+              0.0333,
+              0.1
+            ]
+          },
+          "modifier": {
+            "type": "minecraft:explosion_decay"
+          }
+        }
+      ],
+      "condition": {
+        "type": "minecraft:inverted",
+        "term": {
+          "type": "minecraft:any_of",
+          "terms": [
+            {
+              "type": "neoforge:can_item_perform_ability",
+              "ability": "shears_dig"
+            },
+            "minecraft:tool/can_silk_touch"
+          ]
+        }
+      }
+    }
+  ]
+}

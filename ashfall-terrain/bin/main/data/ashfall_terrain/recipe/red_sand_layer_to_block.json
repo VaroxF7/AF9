@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:red_sand_layer",
+    "ashfall_terrain:red_sand_layer"
+  ],
+  "result": {
+    "id": "minecraft:red_sand"
+  }
+}

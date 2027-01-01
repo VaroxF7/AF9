@@ -21,9 +21,8 @@ public class FoodSeed extends Seed {
 
     /**NeoForge Override*/ @SuppressWarnings("unused")
     public boolean canBeHurtBy(ItemStack stack, DamageSource source) {
-        if (source.is(DamageTypes.CACTUS))
-            return false;
-        return stack.canBeHurtBy(source);
+        // ItemStack.canBeHurtBy calls this method and then checks the damage resistance itself.
+        return !source.is(DamageTypes.CACTUS);
     }
 
 }

@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.block.branch;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.DynamicTrees;
 import com.dtteam.dynamictrees.api.cell.Cell;
 import com.dtteam.dynamictrees.api.cell.CellNull;
@@ -250,9 +251,12 @@ public class BasicBranchBlock extends BranchBlock implements SimpleWaterloggedBl
 
     @Override
     public int setRadius(LevelAccessor level, BlockPos pos, int radius, @Nullable Direction originDir, int flags) {
-        destroyMode = DynamicTrees.DestroyMode.SET_RADIUS;
-        level.setBlock(pos, getStateForRadius(radius, level.getBlockState(pos)), flags);
-        destroyMode = DynamicTrees.DestroyMode.SLOPPY;
+        final DynamicTrees.DestroyMode previousMode = setDestroyMode(DynamicTrees.DestroyMode.SET_RADIUS);
+        try {
+            level.setBlock(pos, getStateForRadius(radius, level.getBlockState(pos)), flags);
+        } finally {
+            setDestroyMode(previousMode);
+        }
         return radius;
     }
 
@@ -264,7 +268,7 @@ public class BasicBranchBlock extends BranchBlock implements SimpleWaterloggedBl
 
     @Override
     public BlockState getStateForRadius(int radius) {
-        return branchStates[Math.clamp(radius, 1, getMaxRadius())];
+        return branchStates[MathUtils.clamp(radius, 1, getMaxRadius())];
     }
 
     // Directionless probability grabber
@@ -355,7 +359,7 @@ public class BasicBranchBlock extends BranchBlock implements SimpleWaterloggedBl
 
             // The new branch should be the square root of all of the sums of the areas of the branches coming into it.
             // But it shouldn't be smaller than it's current size(prevents the instant slimming effect when chopping off branches)
-            signal.radius = Math.clamp((float) Math.sqrt(areaAccum) + species.getTapering(), getRadius(currBlockState), maxRadius);// WOW!
+            signal.radius = MathUtils.clamp((float) Math.sqrt(areaAccum) + species.getTapering(), getRadius(currBlockState), maxRadius);// WOW!
             int targetRadius = (int) Math.floor(signal.radius);
             //if the tree has pods then growth needs to cause updates, otherwise don't bother (for performance)
             int flags = theresPods ? 3 : 2;

@@ -1,0 +1,80 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "type": "ashfall_terrain:spread",
+        "model": "ashfall_terrain:block/rimed_frostrock"
+      }
+    },
+    {
+      "when": {
+        "north": "glacier"
+      },
+      "apply": {
+        "model": "ashfall_terrain:block/ice_edge_glacier"
+      }
+    },
+    {
+      "when": {
+        "north": "rime"
+      },
+      "apply": {
+        "model": "ashfall_terrain:block/ice_edge_rime"
+      }
+    },
+    {
+      "when": {
+        "east": "glacier"
+      },
+      "apply": {
+        "model": "ashfall_terrain:block/ice_edge_glacier_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "rime"
+      },
+      "apply": {
+        "model": "ashfall_terrain:block/ice_edge_rime_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "glacier"
+      },
+      "apply": {
+        "model": "ashfall_terrain:block/ice_edge_glacier",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "rime"
+      },
+      "apply": {
+        "model": "ashfall_terrain:block/ice_edge_rime",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "glacier"
+      },
+      "apply": {
+        "model": "ashfall_terrain:block/ice_edge_glacier_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "rime"
+      },
+      "apply": {
+        "model": "ashfall_terrain:block/ice_edge_rime_side",
+        "y": 270
+      }
+    }
+  ]
+}

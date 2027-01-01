@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.deserialization.math.operator;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.deserialization.math.MathContext;
 import com.google.gson.JsonParseException;
 import net.minecraft.util.Mth;
@@ -23,7 +24,7 @@ public class ClampOperator implements MathOperator {
 		double v = value.apply(mc);
 		double mn = min.apply(mc);
 		double mx = max.apply(mc);
-		return Math.clamp(v, mn, mx);
+		return MathUtils.clamp(v, mn, mx);
 	}
 
 }

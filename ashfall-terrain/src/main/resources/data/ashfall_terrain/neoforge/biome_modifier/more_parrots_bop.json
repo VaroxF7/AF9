@@ -1,0 +1,13 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#ashfall_terrain:boosted_spawns/parrot_bop",
+  "spawners": {
+    "type": "minecraft:parrot",
+    "count": {
+      "type": "minecraft:uniform",
+      "min_inclusive": 1,
+      "max_inclusive": 2
+    },
+    "weight": 20
+  }
+}

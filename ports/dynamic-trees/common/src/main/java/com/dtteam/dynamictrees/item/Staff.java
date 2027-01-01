@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.item;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.treedata.TreePart;
 import com.dtteam.dynamictrees.api.worldgen.LevelContext;
 import com.dtteam.dynamictrees.block.branch.BranchBlock;
@@ -193,7 +194,7 @@ public class Staff extends Item {
 
     /** NeoForge Override */
     public int getDamage(ItemStack itemStack) {
-        return Math.clamp(itemStack.getOrDefault(DataComponents.DAMAGE, 0), 0, itemStack.getMaxDamage());
+        return MathUtils.clamp(itemStack.getOrDefault(DataComponents.DAMAGE, 0), 0, itemStack.getMaxDamage());
     }
 
     /** NeoForge Override */

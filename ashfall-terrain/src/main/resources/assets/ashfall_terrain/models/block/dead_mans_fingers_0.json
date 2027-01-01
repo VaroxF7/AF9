@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ashfall_terrain:block/sea/dead_mans_fingers_cream",
+    "particle": "ashfall_terrain:block/sea/dead_mans_fingers_cream"
+  }
+}

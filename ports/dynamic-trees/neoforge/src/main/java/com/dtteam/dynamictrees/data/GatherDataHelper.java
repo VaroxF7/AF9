@@ -7,6 +7,7 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryDataLoader;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 
@@ -54,8 +55,13 @@ public final class GatherDataHelper {
         CompletableFuture<HolderLookup.Provider> lookupProvider = event.registries();
         var lootProvider = new DTLootTableProvider(modId, lookupProvider);
         var builder = new RegistrySetBuilder().add(Registries.LOOT_TABLE, lootProvider::run);
+        // the event hands out the world registries and the reloadable ones (loot tables) in one lookup; the first
+        // argument has to be without the latter, or every one of them would be there twice
+        CompletableFuture<HolderLookup.Provider> worldLookup = lookupProvider.thenApply(all -> HolderLookup.Provider.create(
+                all.listRegistries().filter(registry -> RegistryDataLoader.RELOADABLE_REGISTRIES.stream()
+                        .noneMatch(data -> data.key().equals(registry.key())))));
         event.addProvider(output -> DatapackBuiltinEntriesProvider.forReloadableLayer(
-                output, modId + " DT Loot Tables", lookupProvider, lookupProvider, builder, Set.of(modId)));
+                output, modId + " DT Loot Tables", worldLookup, lookupProvider, builder, Set.of(modId)));
     }
 
     public static void gatherLangData(final String modId, final GatherDataEvent.Client event, Registry<?>... registries){

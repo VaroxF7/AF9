@@ -417,41 +417,42 @@ public class HugeMushroomSpecies extends Species {
                 assert branch != null;
 
                 branch.analyse(treeState, level, treePos, null, signal);
-                BranchBlock.destroyMode = DynamicTrees.DestroyMode.IGNORE;
+                final DynamicTrees.DestroyMode previousMode = BranchBlock.setDestroyMode(DynamicTrees.DestroyMode.IGNORE);
+                try {
+                    for (BlockPos pos : blocksToDestroy) {
+                        final BlockState branchState = level.getBlockState(pos);
+                        final Optional<BranchBlock> branchBlock = TreeHelper.getBranchOpt(branchState);
 
-                for (BlockPos pos : blocksToDestroy) {
-                    final BlockState branchState = level.getBlockState(pos);
-                    final Optional<BranchBlock> branchBlock = TreeHelper.getBranchOpt(branchState);
+                        if (branchBlock.isEmpty()) continue;
 
-                    if (branchBlock.isEmpty()) continue;
+                        int radius = branchBlock.get().getRadius(branchState);
+                        final Family family = branchBlock.get().getFamily();
+                        final Species species = family.getCommonSpecies();
 
-                    int radius = branchBlock.get().getRadius(branchState);
-                    final Family family = branchBlock.get().getFamily();
-                    final Species species = family.getCommonSpecies();
+                        if (family.getPrimaryThickness() == radius) {
+                            species.getLeavesProperties().ifValid(leavesProperties -> {
+                                final SimpleVoxmap leafCluster = leavesProperties.getCellKit().getLeafCluster();
 
-                    if (family.getPrimaryThickness() == radius) {
-                        species.getLeavesProperties().ifValid(leavesProperties -> {
-                            final SimpleVoxmap leafCluster = leavesProperties.getCellKit().getLeafCluster();
-
-                            if (leafCluster != LeafClusters.NULL_MAP) {
-                                for (SimpleVoxmap.VoxmapCell cell : leafCluster.getAllNonZeroCells()) {
-                                    final BlockPos delPos = pos.offset(cell.getPos());
-                                    final BlockState leavesState = level.getBlockState(delPos);
-                                    if (TreeHelper.isLeaves(leavesState)) {
-                                        final DynamicLeavesBlock leavesBlock = (DynamicLeavesBlock) leavesState.getBlock();
-                                        if (leavesProperties.getFamily() == leavesBlock.getLeavesProperties().getFamily()) {
-                                            level.setBlock(delPos, Blocks.AIR.defaultBlockState(), 2);
+                                if (leafCluster != LeafClusters.NULL_MAP) {
+                                    for (SimpleVoxmap.VoxmapCell cell : leafCluster.getAllNonZeroCells()) {
+                                        final BlockPos delPos = pos.offset(cell.getPos());
+                                        final BlockState leavesState = level.getBlockState(delPos);
+                                        if (TreeHelper.isLeaves(leavesState)) {
+                                            final DynamicLeavesBlock leavesBlock = (DynamicLeavesBlock) leavesState.getBlock();
+                                            if (leavesProperties.getFamily() == leavesBlock.getLeavesProperties().getFamily()) {
+                                                level.setBlock(delPos, Blocks.AIR.defaultBlockState(), 2);
+                                            }
                                         }
                                     }
                                 }
-                            }
-                        });
+                            });
+                        }
+
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
                     }
-
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                } finally {
+                    BranchBlock.setDestroyMode(previousMode);
                 }
-
-                BranchBlock.destroyMode = DynamicTrees.DestroyMode.HARVEST;
             }
 
         };

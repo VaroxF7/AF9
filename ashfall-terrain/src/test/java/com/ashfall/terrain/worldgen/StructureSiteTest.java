@@ -11,7 +11,7 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import com.ashfall.terrain.config.AshfallConfig;
+import com.ashfall.terrain.config.TerraConfig;
 
 /**
  * Janne's worlds had almost no villages: nearly every village start was dropped by the site check. This measures how much
@@ -22,17 +22,17 @@ class StructureSiteTest {
     private static final int SEA = 63;
     private static final long[] SEEDS = {5807981371709050635L, 1L, 42L, -6370152904327196814L, 987654321L};
 
-    private static AshfallBiomeSource source;
-    private static AshfallChunkGenerator generator;
+    private static TerraBiomeSource source;
+    private static TerraChunkGenerator generator;
 
     @BeforeAll
     static void bootstrap() {
         SharedConstants.tryDetectVersion();
         TestBootstrap.bootStrap();
-        AshfallConfig.generateCaves = false;
+        TerraConfig.generateCaves = false;
         Registry<Biome> biomes = ColumnParityTest.moddedBiomes();
-        source = new AshfallBiomeSource(biomes, true);
-        generator = new AshfallChunkGenerator(source, ColumnParityTest.overworldSettings());
+        source = new TerraBiomeSource(biomes, true);
+        generator = new TerraChunkGenerator(source, TestBootstrap.settings());
     }
 
     @Test
@@ -45,7 +45,7 @@ class StructureSiteTest {
             for (int x = -3000; x <= 3000; x += 96) {
                 for (int z = -3000; z <= 3000; z += 96) {
                     // a structure chunk's centre: skip the ocean, the question is how much dry land is accepted
-                    if (AshfallColumns.rawHeight(source, x, z, SEA) < SEA + 3) {
+                    if (TerraColumns.rawHeight(source, x, z, SEA) < SEA + 3) {
                         continue;
                     }
                     land++;

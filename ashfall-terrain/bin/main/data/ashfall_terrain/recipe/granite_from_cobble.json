@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": "ashfall_terrain:granite_cobble",
+  "result": {
+    "id": "ashfall_terrain:granite"
+  },
+  "experience": 0.1,
+  "cookingtime": 200
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "ashfall_terrain:dacite_cobble",
+    "minecraft:vine"
+  ],
+  "result": {
+    "id": "ashfall_terrain:dacite_mossy_cobble"
+  }
+}

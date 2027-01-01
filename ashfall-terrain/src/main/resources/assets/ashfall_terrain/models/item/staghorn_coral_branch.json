@@ -1,0 +1,7 @@
+{
+  "parent": "dynamictrees:item/branch",
+  "textures": {
+    "bark": "ashfall_terrain:block/sea/staghorn_coral_stem",
+    "rings": "ashfall_terrain:block/sea/staghorn_coral_stem_end"
+  }
+}

@@ -1,13 +1,13 @@
 {
- "variants": {
-  "type=bottom": {
-   "model": "ashfall_terrain:block/cave_tfc_gneiss_slab"
-  },
-  "type=top": {
-   "model": "ashfall_terrain:block/cave_tfc_gneiss_slab_top"
-  },
-  "type=double": {
-   "model": "ashfall_terrain:block/gneiss"
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/cave_tfc_gneiss_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/cave_tfc_gneiss_slab_top"
+    },
+    "type=double": {
+      "model": "ashfall_terrain:block/gneiss"
+    }
   }
- }
 }

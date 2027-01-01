@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ashfall_terrain:giant_trumpets"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+          {
+            "type": "minecraft:survives_explosion"
+          },
+          {
+            "type": "minecraft:match_block",
+            "blocks": "ashfall_terrain:giant_trumpets",
+            "state": {
+              "east": "false",
+              "south": "false",
+              "half": "lower"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

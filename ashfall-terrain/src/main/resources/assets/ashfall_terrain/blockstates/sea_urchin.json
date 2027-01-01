@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "ashfall_terrain:block/sea_urchin"
+      },
+      {
+        "model": "ashfall_terrain:block/sea_urchin",
+        "y": 90
+      }
+    ]
+  }
+}

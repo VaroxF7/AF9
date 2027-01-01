@@ -1,0 +1,963 @@
+package com.ashfall.terrain.worldgen;
+
+import com.ashfall.terrain.config.TerraConfig;
+import com.ashfall.terrain.util.ContinentalNoise;
+import com.ashfall.terrain.util.NoiseGenerator;
+
+/**
+ * Shared heightfield maths for {@link TerraChunkGenerator} and {@link TerraBiomeSource}.
+ *
+ * <p>Terrain is built the way GT:NH's Terra builds it: a large-scale mountain mask selects ranges, and inside a
+ * range the height is made of ridged noise at several scales (so peaks, shoulders and spurs differ), on top of
+ * rolling hills whose roughness itself varies across the map, so flat plains sit next to hilly country.
+ * Rivers come from {@link TerraRivers}: a network that runs from springs to the sea. The terrain is only ever carved by
+ * them ({@link #carveValley}, {@link #carveChannel}), never raised.
+ */
+public final class TerraTerrain {
+
+    private TerraTerrain() {}
+
+    static float smooth(float edge0, float edge1, float x) {
+        float t = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    /** Quintic smoothstep: like {@link #smooth} but with zero first and second derivative at both ends. */
+    static float smoother(float edge0, float edge1, float x) {
+        float t = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
+        return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
+    }
+
+    static float lerp(float a, float b, float t) {
+        return a + (b - a) * t;
+    }
+
+    /** Domain-warped 2D coordinates reused by several features. */
+    static float warpX(NoiseGenerator n, int wx, int wz, float scale, float amp) {
+        return wx + n.noise2(wx * scale + 713.0f, wz * scale - 291.0f) * amp;
+    }
+
+    static float warpZ(NoiseGenerator n, int wx, int wz, float scale, float amp) {
+        return wz + n.noise2(wx * scale - 1337.0f, wz * scale + 4021.0f) * amp;
+    }
+
+    /** 0..1, how much a column belongs to a mountain range (shared with the biome source). */
+    public static float mountainMask(NoiseGenerator n, int wx, int wz) {
+        TerraColumnCache.Area area = TerraColumnCache.area(n, wx, wz);
+        if (area == null) return TerraMountains.mountainMask(n, wx, wz);
+        int at = TerraColumnCache.at(wx, wz);
+        float mask = area.mountainMask[at];
+        if (mask != mask) area.mountainMask[at] = mask = TerraMountains.mountainMask(n, wx, wz);
+        return mask;
+    }
+
+    /**
+     * The raw region noise of the Highland Savanna ({@link TerraHighlands}), about -1..1: its country is where this is above {@link #HIGHLAND_EDGE0}, the
+     * massifs stand toward its peaks. Domain-warped so boundaries meander naturally instead of forming straight lines.
+     */
+    static float highlandRegion(NoiseGenerator n, int wx, int wz) {
+        float cx = warpX(n, wx, wz, 0.0022f, 160.0f);
+        float cz = warpZ(n, wx, wz, 0.0022f, 160.0f);
+        cx += n.noise2(wx * 0.018f + 19.0f, wz * 0.018f - 43.0f) * 28.0f;
+        cz += n.noise2(wx * 0.018f - 71.0f, wz * 0.018f + 91.0f) * 28.0f;
+        return n.noise2(cx / 1250.0f + 300.0f, cz / 1250.0f - 700.0f);
+    }
+
+    /** The region noise over which the land around climbs to the plateau of the Highland Savanna. */
+    static final float HIGHLAND_EDGE0 = 0.13f, HIGHLAND_EDGE1 = 0.35f;
+
+    /** 0..1: how much of a Highland Savanna the climate allows: hot country only, so its savanna never meets cold or temperate land. */
+    static float highlandClimate(double temp) {
+        return smooth(0.26f, 0.38f, (float) temp);
+    }
+
+    /** 0..1: how much room the climate and the mountain ranges, which keep their own ground, leave the Highland Savanna. */
+    static float highlandRoom(NoiseGenerator n, int wx, int wz, double temp) {
+        float climate = highlandClimate(temp);
+        return climate <= 0.0f ? 0.0f : climate * (1.0f - smooth(0.02f, 0.45f, mountainMask(n, wx, wz)));
+    }
+
+    /** 0..1: how much a column belongs to the Highland Savanna (the terrain, the biome and the ground paint all follow this mask). */
+    public static float highlandMask(NoiseGenerator n, int wx, int wz, double temp) {
+        if (highlandClimate(temp) <= 0.0f) return 0.0f;
+        float inside = smooth(HIGHLAND_EDGE0, HIGHLAND_EDGE1, highlandRegion(n, wx, wz));
+        return inside <= 0.0f ? 0.0f : inside * highlandRoom(n, wx, wz, temp);
+    }
+
+    /** 0..1: how much a river opens into a pool here (wide, slow water with gravel islands). */
+    public static float riverPool(NoiseGenerator n, int wx, int wz) {
+        return smooth(0.5f, 0.8f, n.noise2(wx / 90.0f + 5.0f, wz / 90.0f + 31.0f) * 0.5f + 0.5f);
+    }
+
+    /**
+     * Depth of the water in the middle of the channel in blocks, 1 to 8: mostly shallow runs and riffles, with deeper
+     * holes and pools. Slow noise along the course plus the pool field, so it changes gradually and naturally.
+     */
+    static float riverMaxDepth(NoiseGenerator n, int wx, int wz) {
+        float t = n.noise2(wx / 95.0f + 29.0f, wz / 95.0f - 53.0f) * 0.5f + 0.5f;
+        float f = n.noise2(wx / 31.0f - 7.0f, wz / 31.0f + 11.0f) * 0.5f + 0.5f;
+        float d = 1.0f + 5.5f * (float) Math.pow(t, 1.5) + 1.5f * f + riverPool(n, wx, wz) * 2.0f;
+        return Math.max(1.0f, Math.min(8.0f, d));
+    }
+
+    /** 1 where a surface river runs (and the surface should be water), 0 elsewhere: on the banks, and where the river runs through a mountain. */
+    public static float riverChannel(NoiseGenerator n, ContinentalNoise continents, int wx, int wz) {
+        return riverChannel(TerraRivers.at(n, continents, wx, wz));
+    }
+
+    static float riverChannel(TerraRivers.Sample river) {
+        return river.bank() < 0.0f && river.tunnel() < 0.35f ? 1.0f : 0.0f;
+    }
+
+    /** 0..1: how much the mountain river cave opens into a wide vaulted chamber here (with natural stone pillars). */
+    public static float caveChamber(NoiseGenerator n, int wx, int wz) {
+        float macro = n.noise2(wx / 145.0f + 211.0f, wz / 145.0f - 389.0f) * 0.5f + 0.5f;
+        float mid = n.noise2(wx / 64.0f - 97.0f, wz / 64.0f + 151.0f) * 0.5f + 0.5f;
+        return smooth(0.22f, 0.78f, macro * 0.68f + mid * 0.32f);
+    }
+
+    /** Blocks added to the coast distance so the coastline has dents, bays and points (shared with the biome source). */
+    public static float coastRagged(NoiseGenerator n, int wx, int wz) {
+        // Real coasts differ in character: hard rock (headlands, sharp points, zigzag inlets) next to soft sandy stretches (long smooth arcs
+        // and pocket beaches). The regional cliff noise decides: it roughens the 46 and 15 block octaves and adds a spiky ridged octave on
+        // hard coasts and calms them on soft ones. The two big octaves (bays and headlands) stay as they were.
+        float rug = smooth(0.02f, 0.32f, cliffNoise(n, wx, wz));
+        float fine = 0.55f + 1.9f * rug;
+        float spike = 1.0f - Math.abs(n.noise2(wx / 29.0f + 61.0f, wz / 29.0f - 83.0f));
+        return n.noise2(wx / 420.0f - 53.0f, wz / 420.0f + 91.0f) * 42.0f
+                + n.noise2(wx / 150.0f + 31.0f, wz / 150.0f - 17.0f) * 24.0f
+                + n.noise2(wx / 46.0f - 7.0f, wz / 46.0f + 23.0f) * 12.0f * fine
+                + n.noise2(wx / 15.0f + 3.0f, wz / 15.0f - 41.0f) * 4.0f * fine
+                + (spike * spike - 0.5f) * 18.0f * rug
+                - coastNotch(n, wx, wz);
+    }
+
+    /**
+     * Blocks the coast is pushed to sea along narrow clefts: coves and inlets about 10 to 25 blocks wide that cut up to 20 blocks into the land
+     * from the shore, only along some stretches of coast (a regional mask) so most of the coast stays as it was. The clefts follow the ridges of a
+     * noise field (where its value is near zero), so they are thin, winding lines; only the part within 20 blocks of the shore matters, so they
+     * show as notches in the coastline and do not run inland. Mirrored in terrain_parts.cl (nov_coast_notch).
+     */
+    static float coastNotch(NoiseGenerator n, int wx, int wz) {
+        float line = 1.0f - Math.abs(n.noise2(wx / 52.0f + 19.0f, wz / 52.0f - 61.0f));
+        float where = smooth(-0.1f, 0.4f, n.noise2(wx / 300.0f - 13.0f, wz / 300.0f + 37.0f));
+        return 20.0f * smooth(0.86f, 0.96f, line) * where;
+    }
+
+    /** Distance from the coast in blocks where the biome changes from ocean to deep ocean: about 300, wandering by up to 120 so it is no straight line. */
+    public static float shallowOceanWidth(NoiseGenerator n, int wx, int wz) {
+        return 300.0f + n.noise2(wx / 420.0f + 131.0f, wz / 420.0f - 77.0f) * 90.0f + n.noise2(wx / 130.0f - 9.0f, wz / 130.0f + 45.0f) * 30.0f;
+    }
+
+    /** 0..1: how much mountain relief the distance from the coast allows (0 within 60 blocks, 1 from 800). */
+    public static float coastFade(float coastDist) {
+        return smooth(60.0f, 800.0f, coastDist);
+    }
+
+    /**
+     * {@link #coastFade(float)} at a column: in the Emerald Mountains region the ranges start to climb a bit nearer the water (full strength
+     * from about {@link TerraMountains#EMERALD_COAST_FULL} blocks instead of 800), so an Emerald range fills the heart of its landmass and is a
+     * huge range, not a small knot in the middle. Still nothing within 40 blocks of the coast and still under the build-up profile
+     * (TerraCoastBuildUpTest). The terrain, the slope limiter, the biome layer and the GPU kernels all use this.
+     */
+    public static float coastFade(NoiseGenerator n, int wx, int wz, float coastDist) {
+        float base = coastFade(coastDist);
+        if (base >= 1.0f || !TerraConfig.tectonicTerrain) return base;
+        float eg = TerraMountains.emeraldRegionWeight(n, wx, wz);
+        if (eg <= 0.0f) return base;
+        // squared: the tall rugged Emerald peaks must still build up gradually from the coast (TerraCoastBuildUpTest)
+        float em = smooth(TerraMountains.EMERALD_COAST_NEAR, TerraMountains.EMERALD_COAST_FULL, coastDist);
+        return lerp(base, em * em, eg);
+    }
+
+    /**
+     * The continent coast value at a (landmass-offset) position, softened. The field is built from priority-sampled cells and is not continuous
+     * where the winning cell changes: the value can jump by hundreds within a block or two, which made a straight cliff of up to 30 blocks on the
+     * sea floor, a straight wall where a mountain range meets the sea, and a hard line in the biomes along every such cell edge. Every column takes
+     * the average of its own value and a ring of eight samples 40 blocks out, so an edge becomes a ramp (a stair of small steps) over about 80 blocks.
+     * The weight of every sample is fixed, so the result is as continuous as the average of its parts, with no switch to trip over, and where the
+     * field is smooth it is unchanged (a symmetric average of a straight ramp is the ramp).
+     */
+    public static float continentValue(ContinentalNoise continents, int lx, int lz) {
+        if (CONTINENT_BLUR_OFF) return continents.getValue(lx, lz);
+        // The softened field is smooth over many blocks, so it is computed on a 16 block grid (each point costs nine samples of the continent field,
+        // whose point and island lookups are behind global locks) and interpolated bilinearly: a column costs four cached lookups instead of nine
+        // locked samples, which matters a lot when SeedGen workers and the chunk generator all ask at once.
+        int gx = Math.floorDiv(lx, GRID), gz = Math.floorDiv(lz, GRID);
+        float fx = (lx - gx * GRID) / (float) GRID, fz = (lz - gz * GRID) / (float) GRID;
+        float v00 = gridContinent(continents, gx, gz), v10 = gridContinent(continents, gx + 1, gz);
+        float v01 = gridContinent(continents, gx, gz + 1), v11 = gridContinent(continents, gx + 1, gz + 1);
+        return (v00 + (v10 - v00) * fx) * (1.0f - fz) + (v01 + (v11 - v01) * fx) * fz;
+    }
+
+    private static final boolean CONTINENT_BLUR_OFF = Boolean.getBoolean("terra.noblur");
+    private static final int GRID = 16;
+    private static final int CACHE = 8192; // per thread, direct mapped
+
+    private static final class GridCache {
+        ContinentalNoise owner;
+        final long[] keys = new long[CACHE];
+        final float[] vals = new float[CACHE];
+        final boolean[] used = new boolean[CACHE];
+    }
+
+    private static final ThreadLocal<GridCache> GRID_CACHE = ThreadLocal.withInitial(GridCache::new);
+
+    static float gridContinent(ContinentalNoise continents, int gx, int gz) {
+        GridCache c = GRID_CACHE.get();
+        if (c.owner != continents) { // another world or seed: forget everything
+            c.owner = continents;
+            java.util.Arrays.fill(c.used, false);
+        }
+        long key = ((long) gx << 32) ^ (gz & 0xFFFFFFFFL);
+        int slot = (int) ((key * 0x9E3779B97F4A7C15L) >>> 51) & (CACHE - 1);
+        if (c.used[slot] && c.keys[slot] == key) return c.vals[slot];
+        int lx = gx * GRID, lz = gz * GRID;
+        final int r = 40, d = 28; // 28 = 40 / sqrt 2
+        float sum = continents.getValue(lx, lz) * 2.0f
+                + continents.getValue(lx + r, lz) + continents.getValue(lx - r, lz) + continents.getValue(lx, lz + r) + continents.getValue(lx, lz - r)
+                + continents.getValue(lx + d, lz + d) + continents.getValue(lx - d, lz + d) + continents.getValue(lx + d, lz - d) + continents.getValue(lx - d, lz - d);
+        float v = sum / 10.0f;
+        c.used[slot] = true;
+        c.keys[slot] = key;
+        c.vals[slot] = v;
+        return v;
+    }
+
+    /** The coast distance the terrain and the biome layer use, positive inland: the continental coast with its dents, bays and archipelagos. */
+    public static float effectiveCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
+        TerraColumnCache.Area area = TerraColumnCache.area(n, wx, wz);
+        if (area == null) return effectiveCoastOf(n, continentCoast, wx, wz);
+        int at = TerraColumnCache.at(wx, wz);
+        long known = area.coast[at];
+        if ((int) (known >>> 32) == Float.floatToRawIntBits(continentCoast)) return Float.intBitsToFloat((int) known);
+        float coast = effectiveCoastOf(n, continentCoast, wx, wz);
+        area.coast[at] = TerraColumnCache.Area.coast(continentCoast, coast);
+        return coast;
+    }
+
+    private static float effectiveCoastOf(NoiseGenerator n, float continentCoast, int wx, int wz) {
+        // past SEA_DISTANCE_CAP blocks from any land the sea floor has reached its deepest: the distance stops there
+        return Math.max(mainlandCoast(n, continentCoast, wx, wz), -SEA_DISTANCE_CAP);
+    }
+
+    /**
+     * {@link #effectiveCoast} without its cap: the continent with its ragged edge, broken up into its archipelago ({@link TerraArchipelago}). The islands of the open sea are no part
+     * of it: they are landmasses of their own ({@link TerraIslands}), laid over the sea this distance describes.
+     */
+    static float mainlandCoast(NoiseGenerator n, float continentCoast, int wx, int wz) {
+        float coast = continentCoast + coastRagged(n, wx, wz);
+        return TerraConfig.archipelagoContinents ? TerraArchipelago.coast(n, coast, wx, wz, TerraConfig.sparseArchipelagoShare) : coast;
+    }
+
+    /** The farthest sea distance (blocks off land) that the archipelago coast keeps apart: the sea floor has reached its deepest by then. */
+    static final float SEA_DISTANCE_CAP = 520.0f;
+
+    /**
+     * 0..1: how much of the archipelago-island hills ({@link #computeHeight}) a land column gets, from its raw continent coast distance plus the
+     * ragged edge ({@code rc}). Plain continents: all of them off the continent ({@code rc < -24}), none on it; no land straddles that line there.
+     * Mega archipelago continents: the islands do straddle it, so the hills fade in from -24 to -144 instead of standing up as a step.
+     * {@link TerraIslandLife#isIslandColumn} follows the same weight.
+     */
+    static float islandHillWeight(float rc) {
+        if (TerraConfig.archipelagoContinents) return smooth(-24.0f, -144.0f, rc);
+        return rc < -24.0f ? 1.0f : 0.0f;
+    }
+
+    /** Computes the terrain surface height of a column. */
+    /** -1..1 regional noise choosing the coast type: high = wide sandy beach, low = stony or basalt shelf, between = plain shore. */
+    public static float shoreNoise(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 640.0f + 211.0f, wz / 640.0f - 97.0f) * 0.8f + n.noise2(wx / 190.0f - 33.0f, wz / 190.0f + 58.0f) * 0.25f;
+    }
+
+    /** Width in blocks of the beach or shore strip at this coast: 48..80 on plain shores, 80..150 on wide beaches. */
+    public static float beachWidth(NoiseGenerator n, int wx, int wz) {
+        float u = n.noise2(wx / 120.0f - 55.0f, wz / 120.0f + 14.0f) * 0.5f + 0.5f;
+        float wide = smooth(0.10f, 0.38f, shoreNoise(n, wx, wz));
+        float stony = stonyShore(n, wx, wz) ? 1.0f : 0.0f;
+        return lerp(lerp(48.0f + 32.0f * u, 80.0f + 70.0f * u, wide), 45.0f + 30.0f * u, stony);
+    }
+
+    /** True on stretches of coast that are a flat stony or basalt shelf rather than sand. */
+    public static boolean stonyShore(NoiseGenerator n, int wx, int wz) {
+        return shoreNoise(n, wx, wz) < -0.32f;
+    }
+
+    // ------------------------------------------------------------------ Sea cliffs and sand beaches (shared with biome_tree.cl, terrain_parts.cl, height.cl)
+
+    /** -1..1 regional noise: high = hard-rock coast with sea cliffs and headlands, low = soft coast (sand beaches and long arcs). */
+    public static float cliffNoise(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 980.0f + 503.0f, wz / 980.0f - 261.0f) * 0.8f + n.noise2(wx / 300.0f - 29.0f, wz / 300.0f + 77.0f) * 0.25f;
+    }
+
+    /**
+     * 0..1: how much a stretch of coast is a sea cliff coast (about a third of the coasts). Never on the basalt shelves (they have their own
+     * regional noise), the Rocky Ridges coast takes precedence over it where both would stand (the terrain multiplies by 1 - rocky).
+     */
+    public static float cliffStrength(NoiseGenerator n, int wx, int wz) {
+        float notStony = smooth(-0.30f, -0.15f, shoreNoise(n, wx, wz));
+        return smooth(0.10f, 0.34f, cliffNoise(n, wx, wz)) * notStony;
+    }
+
+    /** Height of the sea cliffs above the water in blocks (low bluffs of 5 to bold 27 block walls, changing along the coast). */
+    public static float cliffHeight(NoiseGenerator n, int wx, int wz) {
+        float u = n.noise2(wx / 340.0f + 17.0f, wz / 340.0f - 91.0f) * 0.5f + 0.5f;
+        return 5.0f + 22.0f * u * u;
+    }
+
+    /** Blocks over which the tableland above the cliffs falls back into the ordinary land: 40 to 85. */
+    public static float cliffWidth(NoiseGenerator n, int wx, int wz) {
+        return 40.0f + 45.0f * (n.noise2(wx / 210.0f - 71.0f, wz / 210.0f + 5.0f) * 0.5f + 0.5f);
+    }
+
+    /**
+     * The land of a sea cliff coast: the ground behind the cliffs is lifted into a coastal tableland (the lift dies away inland over
+     * {@code 3.5 x width}) and ends in a rough wall 6 to 12 blocks wide that drops to the water. Returns the new height.
+     */
+    public static float cliffLand(NoiseGenerator n, int wx, int wz, float coastDist, float landHeight, int seaLevel, float strength) {
+        float ch = cliffHeight(n, wx, wz);
+        float cw = cliffWidth(n, wx, wz);
+        float jit = n.noise2(wx / 11.0f + 7.0f, wz / 11.0f - 29.0f) * 2.6f + n.noise2(wx / 4.3f - 13.0f, wz / 4.3f + 41.0f) * 1.0f;
+        float cc = coastDist + jit;
+        float wallW = 6.0f + 6.0f * (n.noise2(wx / 90.0f + 43.0f, wz / 90.0f - 7.0f) * 0.5f + 0.5f);
+        float lift = ch * 0.85f * (1.0f - smooth(cw * 0.8f, cw * 3.5f, coastDist));
+        float raised = landHeight + lift
+                + n.noise2(wx / 17.0f - 3.0f, wz / 17.0f + 19.0f) * 0.9f * smooth(0.0f, wallW, cc);
+        float prof = (seaLevel + 0.4f) + (raised - (seaLevel + 0.4f)) * smoother(0.0f, wallW, cc);
+        return landHeight + (prof - landHeight) * strength;
+    }
+
+    /**
+     * Pillars of rock standing in the water off a cliff coast (sea stacks): height in blocks above the sea (0 where none). A blob noise field
+     * picks them, they stand 8 to 70 blocks off the cliffs and are tallest in the middle of a blob.
+     */
+    public static float cliffStack(NoiseGenerator n, int wx, int wz, float seaDist, float strength) {
+        if (strength <= 0.0f || seaDist < 8.0f || seaDist > 70.0f) return 0.0f;
+        float b = n.noise2(wx / 23.0f + 131.0f, wz / 23.0f - 47.0f) + n.noise2(wx / 9.0f - 5.0f, wz / 9.0f + 77.0f) * 0.25f;
+        float where = smooth(-0.15f, 0.25f, n.noise2(wx / 160.0f - 301.0f, wz / 160.0f + 17.0f));
+        float core = smooth(0.55f, 0.85f, b) * where * strength * smooth(8.0f, 16.0f, seaDist) * (1.0f - smooth(48.0f, 70.0f, seaDist));
+        if (core <= 0.0f) return 0.0f;
+        return core * (4.0f + 0.55f * cliffHeight(n, wx, wz));
+    }
+
+    /**
+     * A sand beach at a signed distance from the water (land side, {@code coastDist >= 0}): a beach face that rises 1.6 to 3.4 blocks above the sea
+     * over 14 to 40 blocks (steeper where the sand is coarse), a berm, and behind it low dunes that are higher in some regions. Returns the height
+     * above the sea level in blocks.
+     */
+    public static float beachProfile(NoiseGenerator n, int wx, int wz, float coastDist) {
+        float berm = 1.6f + 1.8f * (n.noise2(wx / 260.0f + 91.0f, wz / 260.0f - 43.0f) * 0.5f + 0.5f);
+        float slope = 0.07f + 0.07f * (n.noise2(wx / 330.0f - 17.0f, wz / 330.0f + 211.0f) * 0.5f + 0.5f);
+        float bermDist = berm / slope;
+        float face = berm * smoother(0.0f, bermDist, coastDist);
+        float duneAmp = 0.8f + 2.7f * smooth(0.05f, 0.45f, n.noise2(wx / 400.0f + 23.0f, wz / 400.0f - 157.0f));
+        float dunes = (n.noise2(wx / 17.0f + 5.0f, wz / 13.0f - 9.0f) * 0.5f + 0.5f) * duneAmp * smooth(bermDist, bermDist + 20.0f, coastDist);
+        return 0.3f + face + dunes + n.noise2(wx / 5.0f + 9.0f, wz / 5.0f - 3.0f) * 0.35f;
+    }
+
+    /** On a stony shelf: true where it is basalt formations rather than gravel and stone. */
+    public static boolean basaltShore(NoiseGenerator n, int wx, int wz) {
+        return n.noise2(wx / 420.0f - 301.0f, wz / 420.0f + 163.0f) > 0.05f;
+    }
+
+    // ------------------------------------------------------------------ Rocky Ridges: a skerry coast of glacially smoothed granite
+    // Everything here is a pure function of the terrain noise, the position and the climate temperature (cast to float, as the GPU kernel gets it),
+    // so the chunks, the biome layer, SeedGen and gpu/terrain_parts.cl + gpu/height.cl agree. Keep the kernel in step with any change.
+
+    /** How far out to sea (blocks) a rocky coast carries skerries and its rock shelf; the ordinary sea floor takes over beyond it. */
+    public static final float SKERRY_REACH = 96.0f;
+    /** The ice flow the whalebacks lie along: toward the south-east (bearing about 143 degrees, the NW-SE grain of the Turku archipelago). */
+    private static final float FLOW_X = 0.602f;
+    private static final float FLOW_Z = 0.799f;
+
+    /**
+     * 0..1: how much a stretch of coast is Rocky Ridges (the biome stands where this is above 0.5, the terrain blends in with it). Regional
+     * noise picks about a third of the coasts, and only seas that are the plain or the cold ocean carry it (climate temperature about -0.40 to
+     * 0.10): never frozen, lukewarm or warm seas.
+     */
+    public static float rockyRidgeStrength(NoiseGenerator n, int wx, int wz, double temp) {
+        float t = (float) temp;
+        float climate = smooth(-0.44f, -0.38f, t) * (1.0f - smooth(0.06f, 0.14f, t));
+        if (climate <= 0.0f) return 0.0f;
+        float region = n.noise2(wx / 760.0f + 911.0f, wz / 760.0f - 377.0f) * 0.8f
+                + n.noise2(wx / 240.0f - 61.0f, wz / 240.0f + 143.0f) * 0.2f;
+        return smooth(0.30f, 0.70f, smooth(0.0f, ROCKY_REGION_EDGE, region) * climate);
+    }
+
+    /** The regional noise reaches full Rocky Ridges at this value (half of it is the biome's edge). */
+    static final float ROCKY_REGION_EDGE = 0.26f;
+
+    /** How far inland (blocks) Rocky Ridges reach from the water: 48 to 100, changing along the coast. */
+    public static float rockyRidgeWidth(NoiseGenerator n, int wx, int wz) {
+        return 48.0f + 52.0f * (n.noise2(wx / 300.0f - 233.0f, wz / 300.0f + 71.0f) * 0.5f + 0.5f);
+    }
+
+    /** One knob field: twice as long along the ice flow ({@code a}) as across it ({@code b}). */
+    private static float rockyKnob(NoiseGenerator n, float a, float b) {
+        return n.noise2(a / 58.0f + 101.0f, b / 27.0f - 37.0f) * 0.75f + n.noise2(a / 22.0f - 11.0f, b / 12.0f + 59.0f) * 0.25f;
+    }
+
+    /**
+     * A joint crack: a thin, winding crack in the rock, 1 to 2 blocks across and up to 3 deep. It runs where a smooth noise field crosses zero, so
+     * it bends and branches like a real fracture (never a straight ruled line, never evenly spaced) and it is open only in segments. {@code u} and
+     * {@code v} are the rock's own coordinates (the field is stretched by {@code su} and {@code sv}), {@code salt} tells the sets apart. Returns how
+     * deep it cuts here.
+     */
+    private static float rockyCleft(NoiseGenerator n, float u, float v, float su, float sv, float salt) {
+        float f = n.noise2(u / su + salt, v / sv - salt) * 0.85f + n.noise2(u / 13.0f - salt, v / 17.0f + salt) * 0.15f;
+        float w = 0.03f + 0.025f * (n.noise2(u / 27.0f + salt * 0.5f, v / 31.0f - 9.0f) * 0.5f + 0.5f);
+        float d = Math.abs(f);
+        if (d >= w) return 0.0f;
+        float open = smooth(-0.1f, 0.25f, n.noise2(u / 41.0f + salt * 0.3f, v / 37.0f + 33.0f));
+        return (1.0f - d / w) * 3.0f * open;
+    }
+
+    /** The deepest crack of the two crack sets at the rock coordinates {@code a} (along the ice flow) and {@code b} (across it). */
+    static float rockyCracks(NoiseGenerator n, float a, float b) {
+        return Math.max(rockyCleft(n, a, b, 67.0f, 31.0f, 301.0f), rockyCleft(n, a * 0.64f + b * 0.77f, b * 0.64f - a * 0.77f, 44.0f, 58.0f, -517.0f));
+    }
+
+    /**
+     * Blocks of bare rock relief on a rocky coast, 0 to about 10: whalebacks (roches moutonnées) twice as long as wide, all lying along one ice
+     * flow that a broad warp bends by a few degrees from place to place. The knob field is read a second time upstream by its own height, which
+     * steepens the down-ice (lee) side into short steps and stretches the up-ice (stoss) side into a long smooth ramp. Two sets of winding
+     * cracks cut narrow clefts into it, where soil and pines collect.
+     */
+    public static float rockyRidgeRelief(NoiseGenerator n, int wx, int wz) {
+        float px = wx + n.noise2(wx / 310.0f + 5.0f, wz / 310.0f - 9.0f) * 34.0f;
+        float pz = wz + n.noise2(wx / 310.0f - 71.0f, wz / 310.0f + 3.0f) * 34.0f;
+        float a = px * FLOW_X + pz * FLOW_Z;
+        float b = pz * FLOW_X - px * FLOW_Z;
+        float g1 = rockyKnob(n, a, b);
+        float g = rockyKnob(n, a - 10.0f * g1, b);
+        float dome = Math.max(0.0f, Math.min(1.0f, (g + 0.12f) / 0.95f));
+        // half a smoothstep (flat at the foot, so the rock slides into the water at a gentle angle) and half a dome (round on top)
+        float shape = dome * dome * (1.5f - dome) + dome * (1.0f - 0.5f * dome);
+        float rel = shape * 9.5f
+                + n.noise2(a / 9.0f + 7.0f, b / 6.0f - 3.0f) * 0.9f * Math.min(1.0f, dome * 4.0f);
+        float cleft = rockyCracks(n, a, b);
+        rel -= cleft * Math.min(1.0f, rel / 3.0f);
+        return Math.max(0.0f, rel);
+    }
+
+    /**
+     * The ground of a rocky coast at a signed coast distance (positive inland): a rock platform that rises slowly inland and sinks slowly out to
+     * sea, with the whaleback relief on it. The two sides meet at the coastline (2.5 blocks under the water plus three quarters of the relief), so
+     * the waterline wanders between the knobs (coves and sounds between them) and the knobs further out stand up as skerries, lower and fewer the
+     * further out they are.
+     */
+    public static float rockyShore(NoiseGenerator n, int wx, int wz, float coastDist, int seaLevel) {
+        float rel = rockyRidgeRelief(n, wx, wz);
+        if (coastDist >= 0.0f) {
+            float base = seaLevel - 2.5f + Math.min(coastDist, 120.0f) * 0.06f;
+            return base + rel * (0.75f + 0.25f * smooth(0.0f, 60.0f, coastDist));
+        }
+        float d = -coastDist;
+        float base = seaLevel - 2.5f - d * 0.035f;
+        return base + rel * (0.75f - 0.30f * smooth(0.0f, SKERRY_REACH, d));
+    }
+
+    private static final int RELIEF_SIDE = 256; // per thread, direct mapped by the low bits: any 256 x 256 area fits without collisions
+
+    /** Per thread: the climate-independent parts of the mountain relief at positions already asked for. */
+    private static final class ReliefCache {
+        NoiseGenerator noise;
+        ContinentalNoise continents;
+        boolean tectonic, archipelago;
+        float sparseShare;
+        int style, offsetX, offsetZ;
+        final long[] keys = new long[RELIEF_SIDE * RELIEF_SIDE];
+        final boolean[] used = new boolean[RELIEF_SIDE * RELIEF_SIDE];
+        final float[] strength = new float[RELIEF_SIDE * RELIEF_SIDE];
+        final float[] parts = new float[RELIEF_SIDE * RELIEF_SIDE * TerraMountains.PARTS];
+
+        /** The slot of a position, filled; {@code strength[slot] <= 0} means no relief there. */
+        int slot(int x, int z) {
+            long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+            int slot = (x & (RELIEF_SIDE - 1)) * RELIEF_SIDE + (z & (RELIEF_SIDE - 1));
+            if (this.used[slot] && this.keys[slot] == key) return slot;
+            this.used[slot] = false;
+            float m = mountainMask(this.noise, x, z);
+            if (m > 0.0f && this.continents != null) {
+                m *= coastFade(this.noise, x, z, effectiveCoast(this.noise, continentValue(this.continents, x + this.offsetX, z + this.offsetZ), x, z));
+            }
+            if (m > 0.0f) TerraMountains.prepare(this.noise, x, z, m, this.parts, slot * TerraMountains.PARTS);
+            this.strength[slot] = m;
+            this.keys[slot] = key;
+            this.used[slot] = true;
+            return slot;
+        }
+    }
+
+    private static final ThreadLocal<ReliefCache> RELIEF_CACHE = ThreadLocal.withInitial(ReliefCache::new);
+
+    /** This thread's relief cache, emptied when the world or a setting the relief depends on is another one than before. */
+    private static ReliefCache reliefCache(NoiseGenerator noise, ContinentalNoise continents) {
+        ReliefCache c = RELIEF_CACHE.get();
+        if (c.noise != noise || c.continents != continents || c.tectonic != TerraConfig.tectonicTerrain || c.style != TerraTectonics.style
+                || c.offsetX != TerraConfig.landmassOffsetX || c.offsetZ != TerraConfig.landmassOffsetZ
+                || c.archipelago != TerraConfig.archipelagoContinents || c.sparseShare != TerraConfig.sparseArchipelagoShare) {
+            c.noise = noise;
+            c.continents = continents;
+            c.tectonic = TerraConfig.tectonicTerrain;
+            c.style = TerraTectonics.style;
+            c.offsetX = TerraConfig.landmassOffsetX;
+            c.offsetZ = TerraConfig.landmassOffsetZ;
+            c.archipelago = TerraConfig.archipelagoContinents;
+            c.sparseShare = TerraConfig.sparseArchipelagoShare;
+            java.util.Arrays.fill(c.used, false);
+        }
+        return c;
+    }
+
+    /** Mountain relief at one column, including the range mask and the coast fade (0 outside the ranges). */
+    private static float mountainReliefAt(ReliefCache cache, int x, int z, float flat, double temp, double rain) {
+        int slot = cache.slot(x, z);
+        return cache.strength[slot] > 0.0f ? TerraMountains.finish(cache.parts, slot * TerraMountains.PARTS, flat, temp, rain) : 0.0f;
+    }
+
+    /** Ring radii of the slope limiter and the rise (blocks per block of radius) a column may stand above the ring's average. */
+    private static final int[] RING_R = {6, 16, 40};
+    private static final float[] RING_S = {0.45f, 0.40f, 0.35f};
+    private static final int RING_N = 12;
+    /** Width (blocks) over which the limiter's ceiling blends in, so it never leaves a crease. */
+    private static final float SMIN_K = 8.0f;
+
+    /** The ring radii and sample count of the slope limiter, for the GPU kernel header (which must use the very same tables). */
+    static int[] RING_R_VALUES() {
+        return RING_R.clone();
+    }
+
+    static int RING_N_VALUE() {
+        return RING_N;
+    }
+
+    /** Polynomial smooth minimum: min(a, b), rounded over a band of width k where the two are close. */
+    static float smin(float a, float b, float k) {
+        float h = Math.max(k - Math.abs(a - b), 0.0f) / k;
+        return Math.min(a, b) - h * h * k * 0.25f;
+    }
+
+    /**
+     * Mountain relief with cliffs and lone pillars cut down: a column may stand at most a set height above the average relief of a ring of
+     * twelve samples around it (6, 16 and 40 blocks out), and the ceiling blends in smoothly. The average is a blur of the relief, so the
+     * ceiling is a smooth surface and the result has no copies of the terrain in it. (The earlier limiter took the minimum over single
+     * probes, "neighbour plus slope times distance": every probe is the relief shifted by its offset, so the flanks became shifted copies of
+     * the foothill outline stacked up the slope, the staircase and sawtooth ridges, and whole massifs sank by up to 40 blocks.) Broad even
+     * slopes are left alone (a straight ramp equals its ring average). Pure function of the noise and the position, so the chunk generator and
+     * SeedGen LODs agree.
+     */
+    static float limitedMountainElevation(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, float mountains,
+            float flat, double temp, double rain) {
+        ReliefCache cache = reliefCache(noise, continents);
+        int own = cache.slot(wx, wz);
+        // a caller may pass a strength of its own (tests, tools); the cache only answers for the position's real one
+        float e = mountains > 0.0f && cache.strength[own] == mountains
+                ? TerraMountains.finish(cache.parts, own * TerraMountains.PARTS, flat, temp, rain)
+                : TerraMountains.mountainElevation(noise, wx, wz, mountains, flat, temp, rain);
+        // the Emerald Mountains keep their knife-edge crests: their columns may stand much higher above the rings
+        float sharp = 1.0f + TerraMountains.EMERALD_CREST_ALLOWANCE * TerraMountains.emeraldWeight(noise, wx, wz, temp)
+                + TerraMountains.RUBY_CREST_ALLOWANCE * TerraMountains.rubyWeight(noise, wx, wz, temp);
+        float ceil = Float.MAX_VALUE;
+        for (int k = 0; k < RING_R.length; k++) {
+            int r = RING_R[k];
+            float allow = RING_S[k] * r * sharp;
+            if (e + SMIN_K <= allow) continue; // the ring average is never below 0, so this ring cannot reach the column
+            float sum = 0.0f;
+            for (int j = 0; j < RING_N; j++) {
+                double ang = (j + 0.5 * k) * (2.0 * Math.PI / RING_N); // each ring turned half a step against the last
+                sum += mountainReliefAt(cache, wx + (int) Math.round(Math.cos(ang) * r), wz + (int) Math.round(Math.sin(ang) * r), flat, temp, rain);
+            }
+            float c = sum / RING_N + allow;
+            ceil = ceil == Float.MAX_VALUE ? c : smin(ceil, c, SMIN_K);
+        }
+        return ceil == Float.MAX_VALUE ? e : Math.max(0.0f, smin(e, ceil, SMIN_K));
+    }
+
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel) {
+        return computeHeight(noise, continents, wx, wz, seaLevel, 0.0f);
+    }
+
+    /**
+     * @param flat 0..1 flatness requested by the biome layer (smoothly interpolated, so there are no seams):
+     *             flat biomes such as Terralith's shrublands and valleys damp the hills and the swell
+     */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat) {
+        double approxTemp = noise.noise2(wx / 900.0f, wz / 900.0f);
+        double approxRain = noise.noise2((wx + 12345.0f) / 800.0f, (wz - 54321.0f) / 800.0f);
+        return computeHeight(noise, continents, wx, wz, seaLevel, flat, approxTemp, approxRain);
+    }
+
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, double temp, double rain) {
+        return computeHeight(noise, continents, wx, wz, seaLevel, flat, 0.0f, 0.0f, temp, rain);
+    }
+
+    /**
+     * @param lowland 0..1 requested by the biome layer for swamps, marshes and floodplains: the ground sits just above the water table
+     *                (a metre or two over sea level) instead of riding the broad swell, so wetlands are low, not on a hill
+     */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, double temp, double rain) {
+        return computeHeight(noise, continents, wx, wz, seaLevel, flat, lowland, 0.0f, temp, rain);
+    }
+
+    /**
+     * @param flooded 0..1 requested by the biome layer for mangrove swamps: the ground lies under shallow water (one to three blocks) with mud banks and
+     *                islets just above it, so the trees stand in the water and the biome is not a dry forest
+     */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, double temp, double rain) {
+        return Math.round(computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, 0.0f, temp, rain));
+    }
+
+    /** As above with {@code dunes}: 0..1 requested by the biome layer for deserts (see {@link #duneHeight}). */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, float dunes, double temp, double rain) {
+        return Math.round(computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, terraced, dunes, temp, rain));
+    }
+
+    /** As above with {@code terraced}: 0..1 requested by the biome layer for Sand Swept Savanna (see {@link #sandTerraceHeight}). */
+    public static int computeHeight(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, double temp, double rain) {
+        return Math.round(computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, terraced, temp, rain));
+    }
+
+    /**
+     * Sand Swept Savanna ground: the land is pulled onto broad flat sandy shelves, 3 to 4.5 blocks apart, joined by short risers, the way wind and
+     * water cut a dry country into steps. The edges of the shelves wander (a warp of about 1.6 blocks of height at 70 and 23 block scales), so the
+     * risers wind and are no contour lines. Nothing happens within a few blocks of the water, where the coast blend takes over.
+     * Mirrored line for line in height.cl.
+     */
+    static float sandTerraceHeight(NoiseGenerator noise, int wx, int wz, int seaLevel, float landHeight, float terraced) {
+        float rel = landHeight - seaLevel;
+        float stepH = 3.0f + 1.5f * (noise.noise2(wx / 310.0f + 211.0f, wz / 310.0f - 77.0f) * 0.5f + 0.5f);
+        float warp = noise.noise2(wx / 70.0f + 9.0f, wz / 70.0f - 31.0f) * 1.6f + noise.noise2(wx / 23.0f - 4.0f, wz / 23.0f + 17.0f) * 0.5f;
+        float q = (rel + warp) / stepH;
+        float fl = (float) Math.floor(q);
+        float shelf = (fl + smooth(0.70f, 0.94f, q - fl)) * stepH - warp;
+        float k = terraced * smooth(2.0f, 7.0f, rel);
+        return lerp(landHeight, seaLevel + shelf, 0.9f * k);
+    }
+
+    /**
+     * The ground height of a column before it is rounded to a whole block. {@link #computeHeight} is exactly {@code Math.round} of this, so
+     * the fraction says where inside its block the real surface lies: the smooth snow and sand layers use it to follow the ground instead of
+     * the staircase of whole blocks.
+     */
+    public static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, double temp, double rain) {
+        return computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, 0.0f, temp, rain);
+    }
+
+    public static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, double temp, double rain) {
+        return computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, terraced, 0.0f, temp, rain);
+    }
+
+    /**
+     * Smooth dune country (deserts): long, wind-stretched, domain-warped dune bodies of up to about 19 blocks, with soft crest lines. One pure
+     * function of position and the seed noise, so it is also in the GPU kernel (height.cl), line for line. {@code dunes} is 0..1 from the biome layer.
+     */
+    static float duneHeight(NoiseGenerator noise, int wx, int wz, int seaLevel, float landHeight, float dunes) {
+        float rel = landHeight - seaLevel;
+        float k = dunes * smooth(2.0f, 6.0f, rel);
+        float x = wx + noise.noise2(wx / 210.0f + 3.0f, wz / 210.0f - 8.0f) * 70.0f;
+        float z = wz + noise.noise2(wx / 210.0f - 41.0f, wz / 210.0f + 17.0f) * 70.0f;
+        float big = noise.noise2(x / 300.0f + 7.0f, z / 140.0f - 13.0f);
+        float mid = noise.noise2(x / 120.0f - 29.0f, z / 60.0f + 5.0f);
+        float body = smooth(-0.45f, 0.5f, big * 0.8f + mid * 0.2f);
+        float crest = 1.0f - Math.abs(noise.noise2(x / 95.0f + 11.0f, z / 48.0f - 3.0f));
+        float h = seaLevel + 5.0f + body * 14.0f + crest * crest * 3.0f * body;
+        return lerp(landHeight, h, 0.95f * k);
+    }
+
+    /** The sea floor of a column at a coast distance below 0: the shore's shallows, and behind them the landscape of the ocean ({@link TerraOcean}). */
+    static float seaFloor(NoiseGenerator noise, int wx, int wz, int seaLevel, float coastDist, double temp) {
+        float rocky = rockyRidgeStrength(noise, wx, wz, temp);
+        float d = -coastDist;
+        // The shore's own shallows run out over the first blocks (no wall at the water's edge); behind them lies the landscape of the ocean this
+        // climate belongs to (TerraOcean). The distance is warped by two slow waves, so the lines of equal depth wind and are no copy of the
+        // coast; they are too gentle to fold it back.
+        float ragged = noise.noise2(wx / 260.0f + 303.0f, wz / 260.0f - 211.0f) * 40.0f
+                + noise.noise2(wx / 95.0f - 71.0f, wz / 95.0f + 19.0f) * 8.0f;
+        float cliff = cliffStrength(noise, wx, wz) * (1.0f - rocky);
+        // Bold coasts: the sea floor falls away up to twice as fast as on a soft coast
+        float reach = d * (1.0f + cliff);
+        float dn = Math.max(0.0f, reach + ragged * smooth(0.0f, 80.0f, d));
+        float shallow = 0.6f + Math.min(3.0f, reach * 0.12f);
+        float depth = lerp(shallow, TerraOcean.depth(noise, wx, wz, dn, (float) temp), smoother(6.0f, 78.0f, dn));
+        float floor = seaLevel - depth
+                + noise.noise2(wx / 9.0f + 5.0f, wz / 9.0f - 2.0f) * 0.6f * (1.0f - smooth(16.0f, 48.0f, d));
+        // Soft coasts: long sand bars parallel to the beach 28 to 52 blocks out, cut by gaps (rip channels) so they are no wall
+        float barZone = smooth(18.0f, 34.0f, d) * (1.0f - smooth(40.0f, 64.0f, d));
+        float barGap = smooth(-0.2f, 0.3f, noise.noise2(wx / 70.0f + 41.0f, wz / 70.0f - 13.0f));
+        floor += 1.4f * barZone * barGap * (1.0f - cliff);
+        if (cliff > 0.0f) {
+            // a small wave-cut platform at the cliff foot, and stacks standing in the water
+            float plat = seaLevel - 1.3f - 0.06f * d + noise.noise2(wx / 6.0f + 23.0f, wz / 6.0f - 3.0f) * 0.4f;
+            float platW = 1.0f - smooth(8.0f, 22.0f, d);
+            floor = lerp(floor, lerp(floor, Math.max(floor, plat), platW), cliff);
+            float stack = cliffStack(noise, wx, wz, d, cliff);
+            if (stack > 0.0f) floor = Math.max(floor, seaLevel - 1.5f + stack);
+        }
+        if (rocky > 0.0f && d < SKERRY_REACH) {
+            // the skerry belt fades into the ordinary sea floor over its last 50 blocks
+            floor = lerp(floor, rockyShore(noise, wx, wz, coastDist, seaLevel), rocky * (1.0f - smooth(60.0f, SKERRY_REACH, d)));
+        }
+        return floor;
+    }
+
+    public static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, float dunes, double temp, double rain) {
+        return computeHeightF(noise, continents, wx, wz, seaLevel, flat, lowland, flooded, terraced, dunes, temp, rain, null);
+    }
+
+    /** As above near a landmass of the Arctic ({@code arctic}, null elsewhere): the ordinary land withdraws from it ({@link TerraArctic#retreat}). */
+    static float computeHeightF(NoiseGenerator noise, ContinentalNoise continents, int wx, int wz, int seaLevel,
+            float flat, float lowland, float flooded, float terraced, float dunes, double temp, double rain, TerraArctic.Site arctic) {
+        float coastEff = Float.MAX_VALUE;
+        if (continents != null) {
+            coastEff = effectiveCoast(noise, continentValue(continents, wx + TerraConfig.landmassOffsetX, wz + TerraConfig.landmassOffsetZ), wx, wz);
+            if (arctic != null) coastEff = TerraArctic.retreat(noise, arctic, wx, wz, coastEff);
+            if (coastEff < 0.0f) {
+                // a river's bed runs on over the shallows and ends on the sea floor
+                float floor = seaFloor(noise, wx, wz, seaLevel, coastEff, temp);
+                return carveMouth(floor, TerraRivers.at(noise, continents, wx, wz), riverMaxDepth(noise, wx, wz), coastEff, seaLevel);
+            }
+        }
+        // Warp the sampling position so ridges and hills do not line up along straight axes
+        float fx = warpX(noise, wx, wz, 0.0011f, 120.0f);
+        float fz = warpZ(noise, wx, wz, 0.0011f, 120.0f);
+
+        // Roughness mask: 0 = open plains, 1 = broken hill country
+        float roughness = smooth(-0.35f, 0.45f, noise.noise2(wx / 900.0f + 17.0f, wz / 900.0f - 91.0f)) * (1.0f - flat);
+
+        // Rolling hills (fBm over three scales)
+        float hills = noise.noise2(fx / 250.0f, fz / 250.0f) * 12.0f
+                + noise.noise2(fx / 88.0f, fz / 88.0f) * 5.5f
+                + noise.noise2(fx / 30.0f, fz / 30.0f) * 2.2f
+                + noise.noise2(fx / 14.0f, fz / 14.0f) * 0.25f;
+        float baseline = (noise.noise2(wx / 1500.0f, wz / 1500.0f) + 1.0f) * 0.5f * 14.0f; // 0..14 broad swell
+        float landHeight = seaLevel + 4.0f + baseline * lerp(1.0f, 0.35f, flat)
+                + hills * lerp(0.45f, 1.45f, roughness) * lerp(1.0f, 0.4f, flat);
+
+        // Fine terracing of open land: gentle two-block steps, strongest on flat ground
+        float flatness = 1.0f - smooth(0.2f, 0.9f, roughness);
+        float terr = (landHeight - seaLevel) / 2.0f;
+        float tFrac = terr - (float) Math.floor(terr);
+        float stepped = ((float) Math.floor(terr) + smooth(0.25f, 0.75f, tFrac)) * 2.0f + seaLevel;
+        landHeight = lerp(landHeight, stepped, (TerraConfig.tectonicTerrain ? 0.0f : 0.45f) * flatness * (1.0f - lowland) * (1.0f - smooth(0.1f, 0.4f, mountainMask(noise, wx, wz))));
+
+        // Many small ponds in low open ground
+        float pondNoise = noise.noise2(wx / 52.0f + 411.0f, wz / 52.0f - 173.0f)
+                + noise.noise2(wx / 19.0f - 53.0f, wz / 19.0f + 29.0f) * 0.12f;
+        float pond = smooth(0.50f, 0.68f, pondNoise) * (1.0f - smooth(seaLevel + 3.0f, seaLevel + 6.0f, landHeight)); // only on ground about at the water table: higher up a half-strength pull made dry pits
+        if (pond > 0.0f) {
+            float basin = seaLevel - 2.0f - pond * 1.5f;
+            landHeight = lerp(landHeight, Math.min(landHeight, basin), pond);
+        }
+
+        // Wetland biomes lie low: pulled to just above the water table, with a little noise so it is not a billiard table
+        if (lowland > 0.0f) {
+            // nearly level: a wide plateau with at most a rare half-block drift, so wetlands do not turn into grass terraces with dirt risers
+            float table = seaLevel + 1.5f + noise.noise2(wx / 90.0f - 3.0f, wz / 90.0f + 12.0f) * 0.45f;
+            landHeight = lerp(landHeight, Math.min(landHeight, table), lowland * 0.9f);
+        }
+
+        // Mangrove swamp: a mosaic of shallow pools (water one to three blocks deep) and mud banks a block or so above the water, with the
+        // channels between them winding. The shore blend and the river code below leave it flooded.
+        float floodedFloor = 0.0f;
+        if (flooded > 0.0f) {
+            float bankMask = smooth(0.66f, 0.80f, noise.noise2(wx / 30.0f + 311.0f, wz / 30.0f - 129.0f) * 0.5f + 0.5f
+                    + noise.noise2(wx / 11.0f - 7.0f, wz / 11.0f + 23.0f) * 0.07f);
+            float bed = seaLevel - 2.4f + noise.noise2(wx / 70.0f + 5.0f, wz / 70.0f - 31.0f) * 0.9f + noise.noise2(wx / 9.0f, wz / 9.0f) * 0.3f;
+            float bankTop = seaLevel + 0.4f + (noise.noise2(wx / 16.0f - 3.0f, wz / 16.0f + 9.0f) * 0.5f + 0.5f) * 0.7f;
+            floodedFloor = lerp(bed, bankTop, bankMask);
+            landHeight = lerp(landHeight, floodedFloor, smooth(0.0f, 0.3f, flooded)); // full strength from a third through the blend, so the swamp is under water to its edge
+        }
+
+        // Sand Swept Savanna: broad sandy shelves with short winding risers (after the flooded floor, before the ranges, rivers and the coast)
+        if (terraced > 0.0f) {
+            landHeight = sandTerraceHeight(noise, wx, wz, seaLevel, landHeight, terraced);
+        }
+
+        // Deserts: smooth dune bodies replace the rolling land (before the ranges, rivers and the coast, like the terracing above)
+        if (dunes > 0.0f) {
+            landHeight = duneHeight(noise, wx, wz, seaLevel, landHeight, dunes);
+        }
+
+        // Mountain ranges: multi-archetype procedural massif system (TerraMountains)
+        // Standing rule: terrain builds up gradually from the sea. Mountain strength fades in with the distance from the coast
+        // (nothing within ~60 blocks, full strength from ~800), so beaches give way to plains and foothills before the peaks.
+        float mountains = mountainMask(noise, wx, wz) * coastFade(noise, wx, wz, coastEff);
+        // Hill country (Minecraft 1.18+ style rolling land with ridge and valley lines): between the plains and the big ranges, away from the
+        // coast, damped by the biome layer's flatness and wetlands, and left to the ranges where they rise. Added after the terracing and the
+        // wetland pull so it is smooth, and before the ranges, valleys and rivers, which cut and carve through it.
+        if (TerraConfig.tectonicTerrain) {
+            float hill = TerraTectonics.hillRelief(noise, wx, wz);
+            if (hill > 0.0f) {
+                float damp = (1.0f - flat) * (1.0f - lowland) * smooth(40.0f, 420.0f, coastEff) * (1.0f - 0.85f * smooth(0.10f, 0.45f, mountains));
+                landHeight += hill * damp;
+            }
+        }
+        if (mountains > 0.0f) {
+            landHeight += limitedMountainElevation(noise, continents, wx, wz, mountains, flat, temp, rain);
+        }
+
+        // Terraced rocky hillsides and cliff ledges (Conquest-style): on mountain flanks the height is pulled toward
+        // 5..8 block shelves, so slopes read as stepped rock walls with grassy ledges instead of one smooth ramp.
+        if (mountains > 0.05f) {
+            float rel = landHeight - seaLevel;
+            float stepH = 5.0f + 3.0f * (noise.noise2(wx / 260.0f + 61.0f, wz / 260.0f - 17.0f) * 0.5f + 0.5f);
+            float q = rel / stepH;
+            float fl = (float) Math.floor(q);
+            float shelf = (fl + smooth(0.55f, 0.95f, q - fl)) * stepH;
+            float mid = smooth(14.0f, 30.0f, rel) * (1.0f - smooth(50.0f, 85.0f, rel));
+            landHeight = lerp(landHeight, seaLevel + shelf, (TerraConfig.tectonicTerrain ? 0.0f : 0.28f) * mid * smooth(0.05f, 0.45f, mountains));
+        }
+
+        // The Highland Savanna replaces the rolling land, blended at its edges
+        TerraRivers.Sample river = TerraRivers.at(noise, continents, wx, wz);
+        if (highlandClimate(temp) > 0.0f) {
+            float region = highlandRegion(noise, wx, wz);
+            float inside = smooth(HIGHLAND_EDGE0, HIGHLAND_EDGE1, region);
+            float room = inside <= 0.0f ? 0.0f : highlandRoom(noise, wx, wz, temp);
+            if (room > 0.0f) {
+                landHeight = lerp(landHeight, seaLevel + TerraHighlands.height(noise, wx, wz, region * room, coastEff, river.bank(), null), inside * room);
+            }
+        }
+
+        // Rivers: a valley with a flat floor on open land; a river that meets a mountain runs on through it as a cave (TerraColumns.carveMountainRiver)
+        float closed = closedGround(river.bank(), river.tunnel(), landHeight, smooth(0.16f, 0.38f, mountains), seaLevel);
+        landHeight = lerp(landHeight, carveValley(noise, wx, wz, landHeight, river.bank(), river.half(), seaLevel), 1.0f - closed);
+
+        if (continents != null) {
+            // Ragged coast (dents, bays, points) plus archipelagos of islands scattered over the open ocean
+            float coastDist = coastEff;
+            // Rocky Ridges coasts: granite whalebacks instead of a beach on land, skerries and a rock shelf out to sea (blended by the strength)
+            float rocky = rockyRidgeStrength(noise, wx, wz, temp);
+            // Coast types by noise (shared with the biome source and SeedGen): wide spread-out sandy beaches in some stretches,
+            // plain narrow shores elsewhere, and stony or basalt shelves that sit flat and a little above the water
+            float beachWidth = beachWidth(noise, wx, wz);
+            if (coastDist < beachWidth) {
+                float t = coastDist / beachWidth;
+                t = t * t * (3.0f - 2.0f * t);
+                float shoreHeight;
+                if (stonyShore(noise, wx, wz)) {
+                    float shelf = 2.4f + 2.2f * (noise.noise2(wx / 60.0f + 5.0f, wz / 60.0f - 77.0f) * 0.5f + 0.5f);
+                    shoreHeight = seaLevel + shelf + noise.noise2(wx / 9.0f, wz / 9.0f) * 0.5f; // flat plateau with a few steps
+                    t = smooth(0.35f, 1.0f, coastDist / beachWidth); // the shelf holds its height before it climbs into the land
+                } else {
+                    shoreHeight = seaLevel + beachProfile(noise, wx, wz, coastDist);
+                    t = smooth(0.35f, 1.0f, coastDist / beachWidth); // the beach face, berm and dunes hold before the land takes over
+                }
+                float inland = lerp(Math.max(landHeight, shoreHeight), landHeight, flooded);
+                landHeight = shoreHeight * (1.0f - t) + inland * t;
+            }
+            float cliffS = cliffStrength(noise, wx, wz) * (1.0f - rocky);
+            if (cliffS > 0.0f && coastDist < cliffWidth(noise, wx, wz) * 3.5f) {
+                landHeight = cliffLand(noise, wx, wz, coastDist, landHeight, seaLevel, cliffS);
+            }
+            if (rocky > 0.0f) {
+                // Rocky Ridges: the whalebacks hold their own height over the first half of the band, then hand over to the land behind (the
+                // beach version of it, so the inner edge meets the ordinary coast terrain without a step)
+                float width = rockyRidgeWidth(noise, wx, wz);
+                if (coastDist < width) {
+                    float shore = rockyShore(noise, wx, wz, coastDist, seaLevel);
+                    float t = smooth(0.45f, 1.0f, coastDist / width);
+                    landHeight = lerp(landHeight, lerp(shore, landHeight, t), rocky);
+                }
+            }
+
+            // Archipelago islands (land that is not part of a continent) get hills of their own: gentle rolling ones everywhere inland, rising
+            // from the beach (nothing within 30 blocks of the water), and some taller ones on the big islands, whose inland distance gets large.
+            float islandHills = coastDist > 0.0f
+                    ? islandHillWeight(continents.getValue(wx + TerraConfig.landmassOffsetX, wz + TerraConfig.landmassOffsetZ) + coastRagged(noise, wx, wz))
+                    : 0.0f;
+            if (islandHills > 0.0f) {
+                float ramp = smooth(4.0f, 50.0f, coastDist);
+                float rolling = (noise.noise2(fx / 75.0f + 21.0f, fz / 75.0f - 9.0f) * 0.5f + 0.5f) * 9.0f
+                        + noise.noise2(wx / 28.0f - 5.0f, wz / 28.0f + 13.0f) * 2.5f;
+                float big = smooth(110.0f, 320.0f, coastDist);
+                float tall = (noise.noise2(fx / 120.0f - 77.0f, fz / 120.0f + 31.0f) * 0.5f + 0.5f) * 16.0f;
+                landHeight += islandHills * (ramp * Math.max(0.0f, rolling) + ramp * big * tall);
+            }
+        }
+        landHeight = lerp(landHeight, carveChannel(landHeight, riverMaxDepth(noise, wx, wz), river.bank(), river.half(), river.bend(), seaLevel), 1.0f - closed);
+
+        if (TerraConfig.tectonicTerrain) {
+            // A smooth slope rounded to whole blocks makes long parallel straight rows of steps. A little fine noise (about one block, a few
+            // blocks across) breaks them into the uneven stair of natural ground; the water line and the shore are left alone, and the big ranges keep
+            // most of their clean layered rock (the jitter is 60% weaker on them, and its fine part, the 7 and 3 block waves that cut a steep flank
+            // into chunky saw teeth, is 80% weaker still: only the broad 16 block waviness is left there).
+            float w = smooth(seaLevel + 2.0f, seaLevel + 6.0f, landHeight);
+            if (w > 0.0f) {
+                float fine = 0.12f * (1.0f - 0.8f * smooth(0.10f, 0.50f, mountains)); // fine 7/3 block waves nearly off: they made lone 1-block bumps on plains
+                float jit = noise.noise2(wx / 16.0f + 5.0f, wz / 16.0f - 41.0f) * 0.30f
+                        + (noise.noise2(wx / 7.0f + 211.0f, wz / 7.0f - 83.0f) * 0.60f
+                        + noise.noise2(wx / 3.1f - 17.0f, wz / 3.1f + 59.0f) * 0.35f) * fine;
+                landHeight += w * jit * (1.0f - 0.6f * smooth(0.10f, 0.50f, mountains)) * (1.0f - 0.85f * terraced); // the Sand Swept shelves stay flat
+            }
+        }
+        return landHeight;
+    }
+
+
+    /**
+     * 0..1: how much of the ground stays closed over and beside a river that runs through a mountain ({@code tunnel}); only where the ground is high enough
+     * for a roof, so a low saddle on the way is an open gorge. Away from the channel a range ({@code range}) keeps its flank also beside an open river.
+     */
+    static float closedGround(float bank, float tunnel, float landHeight, float range, int seaLevel) {
+        float over = smooth(0.05f, 0.9f, tunnel) * smooth(seaLevel + 20.0f, seaLevel + 34.0f, landHeight);
+        return lerp(over, Math.max(over, range), smooth(4.0f, 60.0f, bank));
+    }
+
+    /**
+     * The valley of a river: the land beside it is worn down to a floodplain of one to a few channel widths, with a backwater here and there well off the
+     * banks, and rises in long slopes to the land around. Never raises ground.
+     */
+    static float carveValley(NoiseGenerator n, int wx, int wz, float landHeight, float bank, float half, int seaLevel) {
+        if (bank >= TerraRivers.REACH) return landHeight;
+        float broad = smooth(-0.4f, 0.6f, n.noise2(wx / 700.0f + 3.0f, wz / 700.0f - 29.0f));
+        float plain = 5.0f + Math.min(12.0f, half) * (0.8f + 3.7f * broad);
+        float out = Math.max(0.0f, bank);
+        float floor = seaLevel + 1.3f + n.noise2(wx / 40.0f + 7.0f, wz / 40.0f - 3.0f) * 0.7f + Math.min(1.0f, out / plain) * 2.4f;
+        // backwaters: old loops of the river, only on broad floodplains and never against the channel
+        float wet = smooth(0.74f, 0.86f, n.noise2(wx / 36.0f - 91.0f, wz / 36.0f + 57.0f) * 0.5f + 0.5f)
+                * smooth(9.0f, 16.0f, bank) * (1.0f - smooth(0.6f * plain, plain, bank));
+        floor = lerp(floor, seaLevel - 1.6f, wet);
+        float wall = Math.max(40.0f, Math.min(250.0f, (landHeight - floor) * 2.4f)); // long enough that valley sides are slopes, not cliffs
+        return Math.min(landHeight, lerp(floor, landHeight, smooth(plain, plain + wall, out)));
+    }
+
+    /** Depth of a river bed under the water line: deepest in the middle, moved toward the outside of a bend, a shallow bar on the inside. */
+    static float bedDepth(float maxDepth, float bank, float half, float bend) {
+        if (bank >= 0.0f) return 0.0f;
+        float deepest = Math.min(maxDepth, 1.0f + half * 0.6f) * (1.0f + 0.4f * bend);
+        float r = Math.max(0.0f, 1.0f + bank / half);
+        return 0.55f + deepest * (1.0f - (float) Math.pow(r, 1.7));
+    }
+
+    /**
+     * The channel and its banks, cut into the ground as it is. Where the ground already lies deeper (a pond, a swamp, another river, a bay) it stays as it
+     * is: a river bed is never laid into deeper water.
+     */
+    static float carveChannel(float landHeight, float maxDepth, float bank, float half, float bend, int seaLevel) {
+        if (bank < 0.0f) return Math.min(landHeight, seaLevel - bedDepth(maxDepth, bank, half, bend));
+        if (landHeight <= seaLevel) return landHeight;
+        // the bank rises into the land: the higher the land, the longer the slope, steeper where the river undercuts it on the outside of a bend
+        float reach = Math.max(5.0f, Math.min(250.0f, (landHeight - seaLevel) * 2.4f)) * (1.0f - 0.3f * bend);
+        float u = Math.min(1.0f, bank / reach);
+        u = u * u * u * (u * (u * 6.0f - 15.0f) + 10.0f);
+        return lerp(seaLevel, landHeight, u);
+    }
+
+    /** The river bed on the sea floor in front of a mouth: it runs out over the first 110 blocks. */
+    static float carveMouth(float seaFloor, TerraRivers.Sample river, float maxDepth, float coastDist, int seaLevel) {
+        if (river.bank() >= 0.0f) return seaFloor;
+        float bed = seaLevel - bedDepth(maxDepth, river.bank(), river.half(), river.bend());
+        return bed >= seaFloor ? seaFloor : lerp(bed, seaFloor, smooth(20.0f, 110.0f, -coastDist));
+    }
+}

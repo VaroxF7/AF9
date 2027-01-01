@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "minecraft:dead_tube_coral_block"
+  },
+  "result": {
+    "count": 6,
+    "id": "ashfall_terrain:dead_tube_coral_block_slab"
+  }
+}

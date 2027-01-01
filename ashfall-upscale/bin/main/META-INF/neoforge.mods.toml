@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="[13,)"
+license="MIT"
+
+[[mods]]
+modId="ashfall_upscale"
+version="0.1.0"
+displayName="Ashfall Upscale"
+authors="Ashfall Team"
+description='''Unified Vulkan Upscaler HAL for Ashfall on Minecraft 26.4 NeoForge - AMD FidelityFX SDK 2.x (FSR 3.1 / FSR 4 ML) and NVIDIA Streamline (DLSS SR / DLAA) via Java 25 FFM.'''
+
+[[mixins]]
+config="ashfall_upscale.mixins.json"
+
+[[dependencies.ashfall_upscale]]
+modId="neoforge"
+type="required"
+versionRange="[26.4.0.0-beta,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.ashfall_upscale]]
+modId="minecraft"
+type="required"
+versionRange="[26.4,26.5)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.ashfall_upscale]]
+modId="ashfall_lod"
+type="optional"
+versionRange="*"
+ordering="AFTER"
+side="CLIENT"
+
+[modproperties.ashfall_upscale]
+"sodium:config_api_user" = "com.ashfall.upscale.ui.AshfallUpscaleSodiumConfig"

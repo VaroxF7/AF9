@@ -1,13 +1,13 @@
 {
- "variants": {
-  "type=bottom": {
-   "model": "ashfall_terrain:block/cave_tfc_slate_slab"
-  },
-  "type=top": {
-   "model": "ashfall_terrain:block/cave_tfc_slate_slab_top"
-  },
-  "type=double": {
-   "model": "ashfall_terrain:block/slate"
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/cave_tfc_slate_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/cave_tfc_slate_slab_top"
+    },
+    "type=double": {
+      "model": "ashfall_terrain:block/slate"
+    }
   }
- }
 }

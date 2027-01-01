@@ -1,17 +1,5 @@
 [
   {
-    "_comment1": "Rivers and oceans have no trees but we set a default density and chance for addons to use.",
-    "_comment2": "When adding trees to these biomes in an addon/treepack, always keep density at [1] and chance at 1.",
-    "select": {
-      "tags_or": ["#minecraft:is_river", "#minecraft:is_ocean", "#minecraft:is_beach"]
-    },
-    "apply": {
-      "species" : "null",
-      "density": "noise()",
-      "chance": 1.0
-    }
-  },
-  {
     "_comment": "Default for a forest, which generates a birch tree 1/5 of the time.",
     "select": {
       "name": "minecraft:.*",
@@ -206,7 +194,7 @@
     },
     "apply": {
       "species": "spruce",
-      "chance": 0.04
+      "chance": 0.06
     }
   },
   {

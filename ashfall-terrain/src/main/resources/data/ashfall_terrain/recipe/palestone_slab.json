@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "ashfall_terrain:palestone"
+  },
+  "result": {
+    "count": 6,
+    "id": "ashfall_terrain:palestone_slab"
+  }
+}

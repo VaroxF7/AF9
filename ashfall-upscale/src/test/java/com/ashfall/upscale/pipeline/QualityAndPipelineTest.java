@@ -138,7 +138,7 @@ class QualityAndPipelineTest {
                     0x10L, 0x20L, 0x30L, 0x40L, 0, 0, 0x50L, 1, 0, 0x60L,
                     VulkanDeviceHandles.VENDOR_AMD, 0x7550, "AMD Radeon RX 9070 XT", false
             );
-            manager.onVulkanDeviceCreated(rx9070xt, null);
+            manager.onVulkanDeviceCreated(rx9070xt);
             manager.onWindowResize(5120, 1440);
 
             assertFalse(manager.isDlssVisible(), "DLSS must be hidden on AMD RX 9070 XT");

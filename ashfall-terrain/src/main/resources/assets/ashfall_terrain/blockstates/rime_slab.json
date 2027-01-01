@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "type=bottom": {
+      "type": "ashfall_terrain:spread",
+      "model": "ashfall_terrain:block/rime_slab"
+    },
+    "type=top": {
+      "type": "ashfall_terrain:spread",
+      "model": "ashfall_terrain:block/rime_slab_top"
+    },
+    "type=double": {
+      "type": "ashfall_terrain:spread",
+      "model": "ashfall_terrain:block/rime"
+    }
+  }
+}

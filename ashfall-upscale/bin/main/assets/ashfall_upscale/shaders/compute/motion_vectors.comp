@@ -1,0 +1,92 @@
+#version 460
+#extension GL_GOOGLE_include_directive : enable
+
+// Clean-room Ashfall Upscale 2D Motion Vector Compute Shader (Vulkan / Reverse-Z)
+// Computes screen-space pixel velocity (R16G16_SFLOAT) from fused Vanilla + Ashfall-LOD
+// Reverse-Z depth (1.0 = near, 0.0 = far) using unjittered currInvViewProj & prevViewProj.
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D uDepthTex;
+layout(set = 0, binding = 1, rg16f) uniform writeonly image2D uOutMotionVectors;
+
+struct EntityVelocityEntry {
+    vec4 boundsMinAndId;    // xyz = world AABB min, w = floatBitsToUint(entityId)
+    vec4 boundsMaxAndFlags; // xyz = world AABB max, w = flags (bit 0 = active)
+    vec4 velocityWorld;     // xyz = prevPos - currPos (world units / frame), w = padding
+};
+
+layout(std430, set = 0, binding = 2) readonly buffer EntityVelocityBuffer {
+    uint entityCount;
+    uint _pad0;
+    uint _pad1;
+    uint _pad2;
+    EntityVelocityEntry entities[];
+} uEntityVelocities;
+
+layout(push_constant) uniform MotionVectorParams {
+    mat4 currInvViewProj;   // Unjittered inverse(currProj * currView)
+    mat4 prevViewProj;      // Unjittered prevProj * prevView
+    uvec2 renderSize;       // Render width, height
+    uint flags;             // bit 0 = reverseZ, bit 1 = outputPixelSpace (else UV delta), bit 2 = useEntityVelocities
+    float farDepthEpsilon;  // Sky/far threshold (default 1e-6 for Reverse-Z)
+} pc;
+
+vec3 reconstructWorldPos(vec2 uv, float depth) {
+    // Vulkan NDC: x in [-1, 1], y in [-1, 1] (top = -1, bottom = +1), z in [0, 1]
+    vec4 clipPos = vec4(uv * 2.0 - 1.0, depth, 1.0);
+    vec4 worldPos = pc.currInvViewProj * clipPos;
+    return worldPos.xyz / max(abs(worldPos.w), 1e-7) * sign(worldPos.w);
+}
+
+vec3 lookupDynamicEntityOffset(vec3 worldPos) {
+    if ((pc.flags & 4u) == 0u || uEntityVelocities.entityCount == 0u) {
+        return vec3(0.0);
+    }
+    uint count = min(uEntityVelocities.entityCount, 512u);
+    for (uint i = 0u; i < count; ++i) {
+        vec3 bMin = uEntityVelocities.entities[i].boundsMinAndId.xyz;
+        vec3 bMax = uEntityVelocities.entities[i].boundsMaxAndFlags.xyz;
+        if (all(greaterThanEqual(worldPos, bMin)) && all(lessThanEqual(worldPos, bMax))) {
+            return uEntityVelocities.entities[i].velocityWorld.xyz;
+        }
+    }
+    return vec3(0.0);
+}
+
+void main() {
+    uvec2 pixel = gl_GlobalInvocationID.xy;
+    if (pixel.x >= pc.renderSize.x || pixel.y >= pc.renderSize.y) {
+        return;
+    }
+
+    vec2 invSize = 1.0 / vec2(pc.renderSize);
+    vec2 currUv = (vec2(pixel) + 0.5) * invSize;
+    float depth = texelFetch(uDepthTex, ivec2(pixel), 0).r;
+
+    bool isReverseZ = (pc.flags & 1u) != 0u;
+    bool isSky = isReverseZ ? (depth <= pc.farDepthEpsilon) : (depth >= (1.0 - pc.farDepthEpsilon));
+
+    // For sky pixels, project a distant direction point using only rotational reprojection
+    float sampleDepth = isSky ? (isReverseZ ? 1e-5 : 0.99999) : depth;
+    vec3 worldPos = reconstructWorldPos(currUv, sampleDepth);
+
+    // For dynamic entities (mobs, players, projectiles), shift to their previous-frame world position
+    if (!isSky) {
+        worldPos += lookupDynamicEntityOffset(worldPos);
+    }
+
+    vec4 prevClip = pc.prevViewProj * vec4(worldPos, 1.0);
+    vec2 motion = vec2(0.0);
+    if (abs(prevClip.w) > 1e-7) {
+        vec2 prevNdc = prevClip.xy / prevClip.w;
+        vec2 prevUv = prevNdc * 0.5 + 0.5;
+        // Velocity convention: prevUv - currUv (points from current pixel to previous frame sample)
+        motion = prevUv - currUv;
+        if ((pc.flags & 2u) != 0u) {
+            motion *= vec2(pc.renderSize);
+        }
+    }
+
+    imageStore(uOutMotionVectors, ivec2(pixel), vec4(motion, 0.0, 0.0));
+}

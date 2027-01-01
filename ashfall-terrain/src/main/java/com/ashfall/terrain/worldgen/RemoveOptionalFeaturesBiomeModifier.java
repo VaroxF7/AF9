@@ -11,18 +11,17 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.GenerationStep.Decoration;
 import net.neoforged.neoforge.common.world.BiomeGenerationSettingsBuilder;
 import net.neoforged.neoforge.common.world.BiomeModifier;
 import net.neoforged.neoforge.common.world.ModifiableBiomeInfo.BiomeInfo.Builder;
-
-import com.ashfall.terrain.AshfallTerrainMod;
+import com.ashfall.terrain.TerraMod;
 
 /**
- * NeoForge BiomeModifier that removes placed features by {@link Identifier} without creating
+ * Biome modifier that removes placed features by {@link Identifier} without creating
  * registry references, so optional mod features (like {@code terrainslabs:slab_feature_placed})
  * can be stripped cleanly without crashing when the target mod is not installed.
  */
@@ -53,7 +52,7 @@ public record RemoveOptionalFeaturesBiomeModifier(
                     .apply(builder, RemoveOptionalFeaturesBiomeModifier::new));
 
     @Override
-    public void modify(RegistryAccess registries, Holder<Biome> biome, Phase phase, Builder builder) {
+    public void modify(net.minecraft.core.RegistryAccess registries, Holder<Biome> biome, Phase phase, Builder builder) {
         if (phase != Phase.REMOVE || !this.biomes.contains(biome)) {
             return;
         }
@@ -66,6 +65,6 @@ public record RemoveOptionalFeaturesBiomeModifier(
 
     @Override
     public MapCodec<? extends BiomeModifier> codec() {
-        return AshfallTerrainMod.REMOVE_OPTIONAL_FEATURES_MODIFIER.get();
+        return TerraMod.REMOVE_OPTIONAL_FEATURES_MODIFIER.get();
     }
 }

@@ -1,0 +1,20 @@
+{
+  "id": "ashfall_seasons:boreal",
+  "biomes": [
+    "minecraft:taiga",
+    "minecraft:old_growth_pine_taiga",
+    "minecraft:old_growth_spruce_taiga",
+    "minecraft:snowy_taiga",
+    "minecraft:snowy_plains"
+  ],
+  "winterTempDelta": -0.55,
+  "summerTempDelta": 0.20,
+  "winterSnowlineDrop": 56.0,
+  "summerSnowlineRise": 18.0,
+  "springCropMultiplier": 0.90,
+  "summerCropMultiplier": 1.10,
+  "autumnCropMultiplier": 0.70,
+  "winterCropMultiplier": 0.15,
+  "autumnFoliageRgb": 9803332,
+  "winterFoliageRgb": 7374212
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ashfall_terrain:block/sea/glass_sponge_1",
+    "particle": "ashfall_terrain:block/sea/glass_sponge_1"
+  }
+}

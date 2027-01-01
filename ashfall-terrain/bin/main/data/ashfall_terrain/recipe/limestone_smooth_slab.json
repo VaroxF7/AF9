@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": "ashfall_terrain:limestone_smooth"
+  },
+  "result": {
+    "id": "ashfall_terrain:limestone_smooth_slab",
+    "count": 6
+  }
+}

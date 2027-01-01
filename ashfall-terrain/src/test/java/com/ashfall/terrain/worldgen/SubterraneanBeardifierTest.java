@@ -10,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.level.chunk.PalettedContainerFactory;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -52,18 +51,14 @@ class SubterraneanBeardifierTest {
                 .hasPrecipitation(true)
                 .temperature(0.8f)
                 .downfall(0.4f)
-                .specialEffects(new BiomeSpecialEffects.Builder().waterColor(0).build())
+                .specialEffects(new BiomeSpecialEffects.Builder()
+                        .waterColor(0).build())
                 .mobSpawnSettings(MobSpawnSettings.EMPTY)
                 .generationSettings(BiomeGenerationSettings.EMPTY)
                 .build();
         biomeRegistry.register(Biomes.PLAINS, plains, RegistrationInfo.BUILT_IN);
         biomeRegistry.freeze();
-        return new ProtoChunk(
-                new ChunkPos(0, 0),
-                UpgradeData.EMPTY,
-                LevelHeightAccessor.create(MIN_Y, HEIGHT),
-                PalettedContainerFactory.create(biomeRegistry),
-                null);
+        return TestBootstrap.chunk(new ChunkPos(0, 0), MIN_Y, HEIGHT, biomeRegistry);
     }
 
     @Test
@@ -93,7 +88,7 @@ class SubterraneanBeardifierTest {
         rigids.add(new Beardifier.Rigid(cityRoom, TerrainAdjustment.BEARD_BOX, 0));
 
         SubterraneanBeardifier.Context ctx = new SubterraneanBeardifier.Context(
-                new Beardifier(List.copyOf(rigids), List.of(), cityRoom.inflatedBy(Beardifier.BEARD_KERNEL_RADIUS)),
+                new SubterraneanBeardifier.Beard(rigids, List.of()),
                 List.of(new SubterraneanBeardifier.ClearBox(
                         cityRoom.minX(), cityRoom.maxX(), cityRoom.minY(), cityRoom.maxY(),
                         cityRoom.minZ(), cityRoom.maxZ())),
@@ -135,7 +130,7 @@ class SubterraneanBeardifierTest {
         rigids.add(new Beardifier.Rigid(upperBridge, TerrainAdjustment.BEARD_BOX, 0));
 
         SubterraneanBeardifier.Context ctx = new SubterraneanBeardifier.Context(
-                new Beardifier(List.copyOf(rigids), List.of(), new BoundingBox(2, -51, 2, 13, -34, 13).inflatedBy(Beardifier.BEARD_KERNEL_RADIUS)),
+                new SubterraneanBeardifier.Beard(rigids, List.of()),
                 List.of(
                         new SubterraneanBeardifier.ClearBox(
                                 street.minX(), street.maxX(), street.minY(), street.maxY(),

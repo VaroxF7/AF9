@@ -1,6 +1,7 @@
 package com.ashfall.upscale.ui;
 
 import com.ashfall.upscale.UpscaleConfig;
+import com.ashfall.upscale.dlss.StreamlineVulkanBootstrap;
 import com.ashfall.upscale.pipeline.UpscaleQuality;
 import com.ashfall.upscale.pipeline.UpscalerManager;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
@@ -42,7 +43,7 @@ public final class AshfallUpscaleSodiumConfig implements ConfigEntryPoint {
                                 .setName(Component.literal("Vulkan Upscaler"))
                                 .addOption(builder.createEnumOption(id("upscale.backend"), UpscaleConfig.BackendPreference.class)
                                         .setName(Component.literal("Backend"))
-                                        .setTooltip(Component.literal("Selects AMD FidelityFX (FSR 4 ML / 3.1), NVIDIA Streamline (DLSS on RTX; requires Streamline DLLs in natives/), Vulkan Fallback, or Off."))
+                                        .setTooltip(v -> Component.literal("Selects AMD FidelityFX (FSR 4 ML / 3.1), NVIDIA DLSS, Vulkan Fallback, or Off. " + dlssStatus()))
                                         .setAllowedValuesProvider(state -> {
                                             Set<UpscaleConfig.BackendPreference> allowed = EnumSet.allOf(UpscaleConfig.BackendPreference.class);
                                             if (!UpscalerManager.get().isDlssVisible()) {
@@ -64,8 +65,8 @@ public final class AshfallUpscaleSodiumConfig implements ConfigEntryPoint {
                                         .setStorageHandler(saveHandler)
                                         .setBinding(UpscaleConfig::setQualityPreset, UpscaleConfig::qualityPreset))
                                 .addOption(builder.createBooleanOption(id("upscale.fsr4_ml"))
-                                        .setName(Component.literal("Allow FSR 4 ML Upgrade"))
-                                        .setTooltip(Component.literal("Allows AMD FidelityFX SDK 2.x driver-signed upgrade to FSR 4 ML on RDNA 4 GPUs (e.g. RX 9070 XT)."))
+                                        .setName(Component.literal("Use FSR 4 (ML)"))
+                                        .setTooltip(Component.literal("Uses FSR 4 on GPUs that support it, such as the RX 9070 XT. FSR 4 is built into this mod: you do not need the FSR upgrade switch in AMD Software, and Minecraft does not have to be listed there. Off uses FSR 3.1."))
                                         .setDefaultValue(true)
                                         .setImpact(OptionImpact.LOW)
                                         .setStorageHandler(saveHandler)
@@ -91,7 +92,7 @@ public final class AshfallUpscaleSodiumConfig implements ConfigEntryPoint {
                                                 () -> Math.round(UpscaleConfig.rcasSharpness() * 100.0f)))
                                 .addOption(builder.createBooleanOption(id("upscale.reactive_mask"))
                                         .setName(Component.literal("Reactive Mask"))
-                                        .setTooltip(Component.literal("Generates an R8_UNORM reactive mask for water, foliage, and particles to prevent temporal ghosting."))
+                                        .setTooltip(Component.literal("Not connected yet, has no effect. FSR 4 does not need it."))
                                         .setDefaultValue(true)
                                         .setImpact(OptionImpact.LOW)
                                         .setStorageHandler(saveHandler)
@@ -116,5 +117,10 @@ public final class AshfallUpscaleSodiumConfig implements ConfigEntryPoint {
 
     private static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath("ashfall_upscale", path);
+    }
+
+    private static String dlssStatus() {
+        StreamlineVulkanBootstrap streamline = StreamlineVulkanBootstrap.get();
+        return streamline.ownsPresent() ? "DLSS is available." : "DLSS is not available: " + streamline.status() + ".";
     }
 }

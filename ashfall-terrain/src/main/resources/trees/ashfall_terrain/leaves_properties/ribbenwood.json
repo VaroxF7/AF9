@@ -1,0 +1,5 @@
+{
+  "primitive_leaves": "ashfall_terrain:ribben_leaves",
+  "cell_kit": "dynamictrees:acacia",
+  "smother": 2
+}

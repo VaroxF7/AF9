@@ -6,7 +6,7 @@ import com.dtteam.dynamictrees.tree.family.Family;
 import com.dtteam.dynamictreesplus.DynamicTreesPlus;
 import com.dtteam.dynamictreesplus.block.CactusBranchBlock;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -21,7 +21,7 @@ public class CactusFamily extends Family {
     @Override
     public BlockBehaviour.Properties defaultBranchProperties() {
         return super.defaultBranchProperties()
-                .sound(SoundType.WOOL)
+                .sound(BlockSoundSets.WOOL)
                 .mapColor(MapColor.PLANT);
     }
 

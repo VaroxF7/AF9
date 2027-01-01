@@ -1,1 +1,8 @@
-{"parent": "minecraft:block/slab_top", "textures": {"bottom": "ashfall_terrain:block/conglomerate", "top": "ashfall_terrain:block/conglomerate", "side": "ashfall_terrain:block/conglomerate"}}
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "ashfall_terrain:block/conglomerate",
+    "top": "ashfall_terrain:block/conglomerate",
+    "side": "ashfall_terrain:block/conglomerate"
+  }
+}

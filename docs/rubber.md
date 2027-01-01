@@ -62,6 +62,7 @@ on natural logs never appears either.
 
 ## 6. Rubber trees in the world (Dynamic Trees)
 GT's own `gtceu:rubber_tree` world feature is switched off (`novigen/.../data/gtceu/forge/biome_modifier/rubber_tree.json`, `forge:none`).
+On 26.4 GregTech 8 has a second one for swamps (`gtceu:rubber_tree_swamp`); Terra switches off both (`ashfall-terrain/.../data/gtceu/neoforge/biome_modifier/`). The addon `rubberdt` has no 26.4 version in the pack yet, so 26.4 worlds have no rubber trees until it is ported.
 The rubber tree is the Dynamic Trees addon **GregTech Rubber Tree for Dynamic Trees** (mod id `rubberdt`, MIT, by Restor, Modrinth `rubber-tree-for-dynamic-trees`,
 needs Dynamic Trees and GTCEu): species `rubberdt:rubber` on GT's rubber log, leaves and sapling, 1 tree in 16 in the vanilla jungles.
 `af9-core/src/main/resources/trees/af9/world_gen/default.json` adds it (only if the addon is loaded) to BOP rainforest, tropics and fungal jungle and to other

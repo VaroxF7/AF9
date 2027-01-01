@@ -1,13 +1,13 @@
 {
- "variants": {
-  "type=bottom": {
-   "model": "ashfall_terrain:block/cave_calcite_slab"
-  },
-  "type=top": {
-   "model": "ashfall_terrain:block/cave_calcite_slab_top"
-  },
-  "type=double": {
-   "model": "minecraft:block/calcite"
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/cave_calcite_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/cave_calcite_slab_top"
+    },
+    "type=double": {
+      "model": "minecraft:block/calcite"
+    }
   }
- }
 }

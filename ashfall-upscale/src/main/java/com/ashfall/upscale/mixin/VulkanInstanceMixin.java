@@ -10,8 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 
 /**
@@ -44,13 +42,6 @@ public abstract class VulkanInstanceMixin {
         if (!bootstrap.initializeEarly(UpscalerManager.defaultNativeSearchDirs())) {
             return;
         }
-        try {
-            Set<String> available = this.getSupportedInstanceExtensions();
-            List<String> merged = bootstrap.mergeSupportedInstanceExtensions(
-                    new ArrayList<>(this.enabledExtensions), available);
-            this.enabledExtensions.addAll(merged);
-        } catch (Throwable ignored) {
-            // Never disrupt Blaze3D Vulkan instance startup
-        }
+        this.enabledExtensions.addAll(bootstrap.instanceExtensions(this.getSupportedInstanceExtensions()));
     }
 }

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "ashfall_terrain:dark_red_rock"
+  },
+  "result": {
+    "count": 6,
+    "id": "ashfall_terrain:dark_red_rock_wall"
+  }
+}

@@ -1,6 +1,8 @@
 {
   "block.dynamictreesplus.cactus_branch": "Cactus",
+  "item.dynamictreesplus.cactus_branch": "Cactus",
   "block.dynamictreesplus.mushroom_branch": "Mushroom",
+  "item.dynamictreesplus.mushroom_branch": "Mushroom",
 
   "species.dynamictreesplus.saguaro_cactus": "Saguaro Cactus",
   "species.dynamictreesplus.pillar_cactus": "Pillar Cactus",

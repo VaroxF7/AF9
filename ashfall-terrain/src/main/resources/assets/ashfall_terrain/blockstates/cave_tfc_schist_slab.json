@@ -1,13 +1,13 @@
 {
- "variants": {
-  "type=bottom": {
-   "model": "ashfall_terrain:block/cave_tfc_schist_slab"
-  },
-  "type=top": {
-   "model": "ashfall_terrain:block/cave_tfc_schist_slab_top"
-  },
-  "type=double": {
-   "model": "ashfall_terrain:block/schist"
+  "variants": {
+    "type=bottom": {
+      "model": "ashfall_terrain:block/cave_tfc_schist_slab"
+    },
+    "type=top": {
+      "model": "ashfall_terrain:block/cave_tfc_schist_slab_top"
+    },
+    "type=double": {
+      "model": "ashfall_terrain:block/schist"
+    }
   }
- }
 }

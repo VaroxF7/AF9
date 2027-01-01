@@ -1,6 +1,6 @@
 package com.ashfall.terrain.util;
 
-import com.ashfall.terrain.config.AshfallConfig;
+import com.ashfall.terrain.config.TerraConfig;
 
 /**
  * A continent distance field built from priority-sampled Voronoi cells. Land occupies the area around a cell's feature
@@ -16,7 +16,23 @@ public class ContinentalNoise {
     /** Matches the legacy small-biome footprint so individual taint patches keep their familiar size. */
     public static final double TAINTED_LAND_RADIUS = 75D;
     private static final int POISSON_ROUNDS = 8;
-    private static final double WARP_SCALE = 3600D;
+    /**
+     * The sea in blocks between the coasts of two continents that the separation aims for. At least 1500 blocks must stay open between the
+     * outermost islands of two continents (ContinentGapTest). The archipelago ({@code TerraArchipelago}) lets land reach at most
+     * {@code OUTER_REACH} blocks out to sea from a coast and the ragged coast moves it out by 45 more at most places. The aim lies well above
+     * 1500 because the coast distances are estimated from the local slope of the field and each coast draws back by a part of the shortfall only.
+     * It works together with the spacing of the continents ({@code TerraConfig.minimumOceanWidth}) and the warp: a longer or weaker warp
+     * stretches the sea less. Measured on 23 seeds with the default settings, the next continent is 2480 blocks away on average, 1536 at least.
+     */
+    public static final double MIN_CONTINENT_GAP = 2550D + 2D * (130D + 45D);
+    /** Most sea the small open-sea islands keep to a continent and to each other, so a wide ocean between continents still has islands in it. */
+    private static final double MAX_ISLAND_CLEARANCE = 450D;
+    /**
+     * Largest field change per block the separation trusts. The domain warp stretches the field by about 4 at most; where the warp folds over itself
+     * the measured slope runs to 100, and extrapolating it would claim a coast a few dozen blocks away and cut the continent in two.
+     */
+    private static final double MAX_FIELD_SLOPE = 4D;
+    private static final double WARP_SCALE = 6400D;
     private static final double WARP_STRENGTH = 1800D;
     // Calibrated against preview-sized samples of the eight-round point field. This converts the second moment of
     // continent radii into approximate land coverage before overlapping continents begin to merge.
@@ -53,6 +69,20 @@ public class ContinentalNoise {
         @Override
         protected double[] initialValue() {
             return new double[5];
+        }
+    };
+    private final ThreadLocal<double[]> continentFields = new ThreadLocal<double[]>() {
+
+        @Override
+        protected double[] initialValue() {
+            return new double[8];
+        }
+    };
+    private final ThreadLocal<double[]> warpSamples = new ThreadLocal<double[]>() {
+
+        @Override
+        protected double[] initialValue() {
+            return new double[4];
         }
     };
     private final ThreadLocal<LandformSample> landformSamples = new ThreadLocal<LandformSample>() {
@@ -115,21 +145,21 @@ public class ContinentalNoise {
     public ContinentalNoise(long seed) {
         this.seed = seed;
         minimumContinentWidth = Math
-                .min(AshfallConfig.minimumContinentWidth, AshfallConfig.maximumContinentWidth);
+                .min(TerraConfig.minimumContinentWidth, TerraConfig.maximumContinentWidth);
         double maximumContinentWidth = Math
-                .max(AshfallConfig.minimumContinentWidth, AshfallConfig.maximumContinentWidth);
-        minimumIslandWidth = Math.min(AshfallConfig.minimumIslandWidth, AshfallConfig.maximumIslandWidth);
-        maximumIslandWidth = Math.max(AshfallConfig.minimumIslandWidth, AshfallConfig.maximumIslandWidth);
+                .max(TerraConfig.minimumContinentWidth, TerraConfig.maximumContinentWidth);
+        minimumIslandWidth = Math.min(TerraConfig.minimumIslandWidth, TerraConfig.maximumIslandWidth);
+        maximumIslandWidth = Math.max(TerraConfig.minimumIslandWidth, TerraConfig.maximumIslandWidth);
         islandWidthRange = maximumIslandWidth - minimumIslandWidth;
         continentWidthRange = maximumContinentWidth - minimumContinentWidth;
         double averageContinentWidth = (minimumContinentWidth + maximumContinentWidth) * 0.5D;
-        voronoiRadius = averageContinentWidth + AshfallConfig.averageOceanWidth;
+        voronoiRadius = averageContinentWidth + TerraConfig.averageOceanWidth;
         continentDilation = continentDilation(
                 minimumContinentWidth,
                 maximumContinentWidth,
                 voronoiRadius,
-                AshfallConfig.minimumOceanWidth,
-                AshfallConfig.maximumOceanFraction);
+                TerraConfig.minimumOceanWidth,
+                TerraConfig.maximumOceanFraction);
         warpScale = WARP_SCALE;
         warpStrength = WARP_STRENGTH;
         warpX = new PerlinNoise(seed ^ 0x243F6A8885A308D3L);
@@ -137,16 +167,16 @@ public class ContinentalNoise {
         // Prevent the largest two continents from overlapping; later rounds fill the remaining holes.
         points = new PoissonPointNoise(
                 seed,
-                maximumContinentWidth * 2D + AshfallConfig.minimumOceanWidth,
+                maximumContinentWidth * 2D + TerraConfig.minimumOceanWidth,
                 POISSON_ROUNDS);
         islands = new IslandPointNoise(
                 seed ^ 0xA4093822299F31D0L,
                 points,
                 maximumContinentWidth,
-                AshfallConfig.minimumIslandWidth,
-                AshfallConfig.maximumIslandWidth,
-                AshfallConfig.minimumOceanWidth,
-                AshfallConfig.islandPlacementChance);
+                TerraConfig.minimumIslandWidth,
+                TerraConfig.maximumIslandWidth,
+                Math.min(MAX_ISLAND_CLEARANCE, TerraConfig.minimumOceanWidth),
+                TerraConfig.generateSeaIslands ? 0.0F : TerraConfig.islandPlacementChance); // the islands of the open sea are landmasses of their own (TerraIslands)
         continentVolcanoes = new ContinentLandmarkNoise(
                 seed,
                 seed ^ CONTINENT_VOLCANO_SEED_SALT,
@@ -154,7 +184,7 @@ public class ContinentalNoise {
                 minimumContinentWidth,
                 maximumContinentWidth,
                 voronoiRadius,
-                AshfallConfig.averageLandmarksPerTypeAndContinent,
+                TerraConfig.averageLandmarksPerTypeAndContinent,
                 VOLCANO_ISLAND_RADIUS);
         continentLavaCaves = new ContinentLandmarkNoise(
                 seed,
@@ -163,7 +193,7 @@ public class ContinentalNoise {
                 minimumContinentWidth,
                 maximumContinentWidth,
                 voronoiRadius,
-                AshfallConfig.averageLandmarksPerTypeAndContinent,
+                TerraConfig.averageLandmarksPerTypeAndContinent,
                 LAVA_CAVE_INFLUENCE_RADIUS);
         continentTaintedLand = new ContinentLandmarkNoise(
                 seed,
@@ -172,7 +202,7 @@ public class ContinentalNoise {
                 minimumContinentWidth,
                 maximumContinentWidth,
                 voronoiRadius,
-                AshfallConfig.averageTaintedLandPerContinent,
+                TerraConfig.averageTaintedLandPerContinent,
                 TAINTED_LAND_RADIUS);
 
         double[] origin = new double[5];
@@ -184,6 +214,88 @@ public class ContinentalNoise {
     /** Returns distance from the shore in blocks: positive on land and negative at sea. */
     public float getValue(int x, int y) {
         return sampleLandform(x, y).value;
+    }
+
+    /** The point tables of a rectangle of query cells (inclusive), for the GPU continent kernel; see {@code continent.cl}. */
+    public static final class GpuTables {
+        public final int cellX0, cellZ0, nx, nz;
+        /** Start of each cell's points (in points, three doubles each), with one extra entry at the end. */
+        public final int[] continentOffsets, islandOffsets;
+        public final double[] continents, islands;
+
+        GpuTables(int cellX0, int cellZ0, int nx, int nz, int[] continentOffsets, double[] continents, int[] islandOffsets, double[] islands) {
+            this.cellX0 = cellX0;
+            this.cellZ0 = cellZ0;
+            this.nx = nx;
+            this.nz = nz;
+            this.continentOffsets = continentOffsets;
+            this.continents = continents;
+            this.islandOffsets = islandOffsets;
+            this.islands = islands;
+        }
+    }
+
+    /** Size of the query cells of the point fields, in blocks of the warped plane. */
+    public double gpuCellSize() {
+        return points.getCellSize();
+    }
+
+    /** warpScale, warpStrength, offsetX, offsetY, cellSize, maximumIslandWidth, minimum gap between continents, steepest field slope: what the kernel needs besides the tables. */
+    public double[] gpuParams() {
+        return new double[] { warpScale, warpStrength, offsetX, offsetY, points.getCellSize(), maximumIslandWidth, MIN_CONTINENT_GAP, MAX_FIELD_SLOPE };
+    }
+
+    /** The largest distance the domain warp moves a position, in blocks (twice the strength times the noise's bound, with slack). */
+    public double gpuWarpReach() {
+        return warpStrength * 2D * 1.5D + 16D;
+    }
+
+    public PerlinNoise gpuWarpX() {
+        return (PerlinNoise) warpX;
+    }
+
+    public PerlinNoise gpuWarpY() {
+        return (PerlinNoise) warpY;
+    }
+
+    /** The point tables for query cells {@code cellX0..cellX1} by {@code cellZ0..cellZ1}, as the CPU path's own region lookups give them. */
+    public GpuTables gpuTables(int cellX0, int cellZ0, int cellX1, int cellZ1) {
+        int nx = cellX1 - cellX0 + 1, nz = cellZ1 - cellZ0 + 1;
+        int[] contOff = new int[nx * nz + 1], islOff = new int[nx * nz + 1];
+        java.util.ArrayList<double[]> conts = new java.util.ArrayList<>(), isls = new java.util.ArrayList<>();
+        for (int cz = 0; cz < nz; cz++) {
+            for (int cx = 0; cx < nx; cx++) {
+                int cell = cz * nx + cx;
+                double[] c = points.regionTable(cellX0 + cx, cellZ0 + cz, continentRadii);
+                double[] i = islands.regionTable(cellX0 + cx, cellZ0 + cz);
+                conts.add(c);
+                isls.add(i);
+                contOff[cell + 1] = contOff[cell] + c.length / 3;
+                islOff[cell + 1] = islOff[cell] + i.length / 3;
+            }
+        }
+        return new GpuTables(cellX0, cellZ0, nx, nz, contOff, flatten(conts, contOff[nx * nz]), islOff, flatten(isls, islOff[nx * nz]));
+    }
+
+    private static double[] flatten(java.util.List<double[]> parts, int points) {
+        double[] all = new double[points * 3];
+        int at = 0;
+        for (double[] part : parts) {
+            System.arraycopy(part, 0, all, at, part.length);
+            at += part.length;
+        }
+        return all;
+    }
+
+    /** Like {@link #getValue}, for the continents alone: the small open-sea islands are left out. */
+    public float getContinentValue(int x, int y) {
+        return sampleLandform(x, y).continent;
+    }
+
+    /** Returns the seed coordinates of the nearest continent, packed as two signed integers: the same for every column of one continent. */
+    public long getContinentSeedCoordinates(int x, int y) {
+        LandformSample sample = sampleLandform(x, y);
+        return (long) sample.continentSeedX << 32 | sample.continentSeedZ & 0xffffffffL;
     }
 
     /** True when this land coordinate belongs to the smaller island field rather than a continent. */
@@ -238,6 +350,52 @@ public class ContinentalNoise {
         return center;
     }
 
+    /**
+     * The continent field (largest of radius - distance over the points near the position, in the warped plane) with every two continents drawn
+     * apart to at least {@link #MIN_CONTINENT_GAP} blocks of sea between their coasts. A field value is a distance to a coast in the warped plane,
+     * and the warp stretches or squeezes that by up to a factor of two or so, so the distance in blocks is the value over the field's slope per block
+     * (a finite difference of the same two fields over a few blocks). Where the sea between the two coasts, in blocks, falls short, both coasts
+     * draw back by half the shortfall: the field of the nearer one drops by that many blocks' worth. The shift is symmetric in the two fields (so it
+     * is continuous where the nearer continent changes), zero wherever there is room, and below one block per block.
+     */
+    private double separatedContinent(int x, int y, double wx, double wz) {
+        double[] f = continentFields.get();
+        points.sampleMaxFieldTwo(wx, wz, continentRadii, f);
+        double first = f[0];
+        double second = f[4];
+        if (!(second > Double.NEGATIVE_INFINITY)) return first;
+        // cheap exit: with first + second below this the two coasts are far apart whatever the warp does
+        if (first + second < -MIN_CONTINENT_GAP * 3D) return first;
+        double h = 8D;
+        double[] shifted = warpSamples.get();
+        warp(x + h, y, shifted, 0);
+        warp(x, y + h, shifted, 2);
+        double slope1 = slope(f[1], f[2], f[3], first, wx, wz, shifted);
+        double slope2 = slope(f[5], f[6], f[7], second, wx, wz, shifted);
+        // blocks out to the coast, never negative: deep inside a continent the coast is behind it, which says nothing about the sea beyond
+        double blocks1 = Math.max(0D, -first / slope1);
+        double blocks2 = Math.max(0D, -second / slope2);
+        double shortfall = MIN_CONTINENT_GAP * .5D - (blocks1 + blocks2) * .5D;
+        if (shortfall <= 0D) return first;
+        return first - shortfall * (slope1 + slope2) * .5D;
+    }
+
+    /** Blocks-to-field slope of one continent's field: how fast radius - distance changes per block step at the position. */
+    private double slope(double cx, double cz, double radius, double value, double wx, double wz, double[] shifted) {
+        double dx = radius - Math.hypot(shifted[0] + offsetX - cx, shifted[1] + offsetY - cz) - value;
+        double dz = radius - Math.hypot(shifted[2] + offsetX - cx, shifted[3] + offsetY - cz) - value;
+        return Math.min(MAX_FIELD_SLOPE, Math.max(.25D, Math.hypot(dx, dz) / 8D));
+    }
+
+    private void warp(double x, double y, double[] out, int at) {
+        double noiseX = x / warpScale;
+        double noiseY = y / warpScale;
+        out[at] = x + warpX.noise2((float) noiseX, (float) noiseY) * warpStrength
+                + warpX.noise2((float) (noiseX * 2D), (float) (noiseY * 2D)) * warpStrength;
+        out[at + 1] = y + warpY.noise2((float) noiseX, (float) noiseY) * warpStrength
+                + warpY.noise2((float) (noiseX * 2D), (float) (noiseY * 2D)) * warpStrength;
+    }
+
     private LandformSample sampleLandform(int x, int y) {
         LandformSample result = landformSamples.get();
         if (result.valid && result.x == x && result.y == y) return result;
@@ -250,7 +408,11 @@ public class ContinentalNoise {
         double warpedY = y + warpY.noise2((float) noiseX, (float) noiseY) * warpStrength
                 + warpY.noise2((float) (noiseX * 2D), (float) (noiseY * 2D)) * warpStrength;
         points.sample(warpedX + offsetX, warpedY + offsetY, sample);
-        double continent = continentField(sample[0], (int) sample[1], (int) sample[2]);
+        double continent = separatedContinent(x, y, warpedX + offsetX, warpedY + offsetY);
+        double[] fields = continentFields.get();
+        result.continent = (float) continent;
+        result.continentSeedX = (int) Math.round(fields[1]);
+        result.continentSeedZ = (int) Math.round(fields[2]);
 
         result.x = x;
         result.y = y;
@@ -273,7 +435,7 @@ public class ContinentalNoise {
         result.lavaCaveLocalX = 0f;
         result.lavaCaveLocalZ = 0f;
         result.taintedLand = false;
-        if (continent >= 0D && AshfallConfig.averageLandmarksPerTypeAndContinent > 0f) {
+        if (continent >= 0D && TerraConfig.averageLandmarksPerTypeAndContinent > 0f) {
             double[] volcano = continentVolcanoSamples.get();
             continentVolcanoes.sample(warpedX + offsetX, warpedY + offsetY, volcano);
             if (Double.isFinite(volcano[0])) {
@@ -313,8 +475,8 @@ public class ContinentalNoise {
                 }
             }
         }
-        if (continent >= 0D && AshfallConfig.perContinentTaintedLand
-                && AshfallConfig.averageTaintedLandPerContinent > 0f) {
+        if (continent >= 0D && TerraConfig.perContinentTaintedLand
+                && TerraConfig.averageTaintedLandPerContinent > 0f) {
             double[] taintedLand = continentTaintedLandSamples.get();
             continentTaintedLand.sample(warpedX + offsetX, warpedY + offsetY, taintedLand);
             if (Double.isFinite(taintedLand[0])) {
@@ -342,7 +504,7 @@ public class ContinentalNoise {
             result.islandLocalZ = (float) (y - center[3]);
             result.volcano = getIslandSizeTier(result.islandWidth) == 1
                     && random01(result.islandSeedX, result.islandSeedZ, 17)
-                            < AshfallConfig.largeIslandVolcanoChance;
+                            < TerraConfig.largeIslandVolcanoChance;
             if (result.volcano) {
                 result.volcanoIsland = true;
                 result.volcanoKey = (long) result.islandSeedX << 32 | result.islandSeedZ & 0xffffffffL;
@@ -353,10 +515,14 @@ public class ContinentalNoise {
         return result;
     }
 
-    private double continentField(double distance, int cellX, int cellY) {
-        double width = minimumContinentWidth + random01(cellX, cellY, 0) * continentWidthRange;
-        return Math.min(voronoiRadius, width) + continentDilation - distance;
-    }
+    private final PoissonPointNoise.RadiusFunction continentRadii = new PoissonPointNoise.RadiusFunction() {
+
+        @Override
+        public double radius(int cellX, int cellY) {
+            double width = minimumContinentWidth + random01(cellX, cellY, 0) * continentWidthRange;
+            return Math.min(voronoiRadius, width) + continentDilation;
+        }
+    };
 
     private static double continentDilation(double minimumWidth, double maximumWidth, double radiusLimit,
             double minimumOceanWidth, double oceanLimit) {
@@ -489,6 +655,9 @@ public class ContinentalNoise {
         private int y;
         private boolean valid;
         private float value;
+        private float continent;
+        private int continentSeedX;
+        private int continentSeedZ;
         private boolean island;
         private double islandWidth;
         private int islandSeedX;

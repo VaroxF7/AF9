@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/leaves",
+  "textures": {
+    "all": "ashfall_terrain:block/ribben/ember_leaves"
+  }
+}

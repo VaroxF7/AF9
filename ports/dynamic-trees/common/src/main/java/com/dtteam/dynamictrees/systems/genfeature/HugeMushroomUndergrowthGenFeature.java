@@ -1,5 +1,6 @@
 package com.dtteam.dynamictrees.systems.genfeature;
 
+import com.dtteam.dynamictrees.utility.MathUtils;
 import com.dtteam.dynamictrees.api.configuration.ConfigurationProperty;
 import com.dtteam.dynamictrees.systems.genfeature.context.FullGenerationContext;
 import com.dtteam.dynamictrees.systems.genfeature.context.PostGenerationContext;
@@ -73,7 +74,7 @@ public class HugeMushroomUndergrowthGenFeature extends HugeMushroomGenFeature {
             if (ChunkTreeHelper.canCheckSurroundings(level, mushPos, 3)) {
                 int maxHeight = lowest.getY() - mushPos.getY();
                 if (maxHeight >= 2) {
-                    int height = Math.min(Math.clamp(rand.nextInt(maxHeight) + 3, 3, maxHeight), maxHeightBase+maxHeightVar - 1);
+                    int height = Math.min(MathUtils.clamp(rand.nextInt(maxHeight) + 3, 3, maxHeight), maxHeightBase+maxHeightVar - 1);
 
                     if (this.setHeight(height).generateMushrooms(configuration, new FullGenerationContext(
                             context.level(),
