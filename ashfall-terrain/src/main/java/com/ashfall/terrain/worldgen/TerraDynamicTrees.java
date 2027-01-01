@@ -101,6 +101,7 @@ final class TerraDynamicTrees {
             int tz,
             BlockState ground,
             TerraTrees.TreeKind fallbackKind,
+            int radius,
             RandomSource rand
     ) {
         if (!isAvailable()) {
@@ -146,7 +147,6 @@ final class TerraDynamicTrees {
                 return false;
             }
 
-            int radius = 3 + rand.nextInt(3);
             // the tree takes its shape from the level's random: tie it to the place, so it does not depend on what was generated before
             TerraWorldgenContext.seedRandomAt(level, level.getSeed(), tx, tz);
             Direction facing = Direction.Plane.HORIZONTAL.getRandomDirection(rand);

@@ -1,6 +1,8 @@
 package com.ashfall.terrain.worldgen;
 
 import com.ashfall.terrain.util.GameBlocks;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
@@ -47,20 +49,19 @@ public final class TerraTrees {
         return t * t * (3.0f - 2.0f * t);
     }
 
-    public static void populateChunk(
-            WorldGenLevel level,
-            ChunkPos chunkPos,
-            TerraBiomeSource biomeSource,
-            int seaLevel,
-            RandomSource rand
-    ) {
-        int minX = chunkPos.getMinBlockX();
-        int minZ = chunkPos.getMinBlockZ();
-        NoiseGenerator noise = biomeSource.getTerrainNoise();
+    /** Places for a tree that a chunk rolls; most of them are not used, see {@link #treeSpots}. */
+    private static final int SLOTS = 6;
+    /** Radius of the circle of ground a tree gets for itself, from the first and up to the second. */
+    private static final int SMALLEST = 3, LARGEST = 5;
+    /** Trees a chunk is meant to try, and the places it has to roll for it, because some of them lie too close to another one. */
+    private static final float[] TRIES = {0.0f, 0.09f, 0.225f, 0.45f, 0.9f, 1.35f, 1.9f, 2.9f, 3.83f, 4.5f};
+    private static final float[] ROLLS = {0.0f, 0.095f, 0.245f, 0.535f, 1.4f, 1.8f, 1.93f, 2.2f, 2.45f, 2.6f};
 
-        // Determine regional grove density around chunk center
-        int centerX = minX + 8;
-        int centerZ = minZ + 8;
+    /** How many trees the land around a chunk's centre asks for: the biome, more of them along rivers, and groves and clearings. */
+    private static float treesToTry(TerraBiomeSource biomeSource, int chunkX, int chunkZ) {
+        NoiseGenerator noise = biomeSource.getTerrainNoise();
+        int centerX = (chunkX << 4) + 8;
+        int centerZ = (chunkZ << 4) + 8;
         Holder<Biome> centerBiome = biomeSource.getBiomeAtBlock(centerX, centerZ);
         float baseDensity = biomeTreeDensity(centerBiome);
 
@@ -71,27 +72,80 @@ public final class TerraTrees {
                 baseDensity = Math.min(0.75f, baseDensity + 0.08f);
             }
         }
-
         if (baseDensity <= 0.005f) {
-            return;
+            return 0.0f;
         }
 
         float grove = noise.noise2(centerX / 135.0f + 51.0f, centerZ / 135.0f - 87.0f);
         float cluster = noise.noise2(centerX / 30.0f - 13.0f, centerZ / 30.0f + 41.0f);
         float clearing = smooth(-0.05f, 0.60f, grove * 0.65f + cluster * 0.35f);
         if (TerraHotSprings.is(centerBiome)) clearing = Math.max(clearing, 0.55f); // no wide clearings: the springs are the open places
-        float effectiveDensity = baseDensity * (0.05f + 0.95f * clearing);
+        return baseDensity * (0.05f + 0.95f * clearing) * 4.5f;
+    }
 
-        float expectedTrees = effectiveDensity * 4.5f;
-        int attempts = (int) expectedTrees + (rand.nextFloat() < (expectedTrees - (int) expectedTrees) ? 1 : 0);
+    /** The places {x, z, rank, radius} a chunk rolls for its trees, anywhere in it. */
+    private static List<int[]> rolledSpots(TerraBiomeSource biomeSource, long seed, int chunkX, int chunkZ) {
+        float tries = treesToTry(biomeSource, chunkX, chunkZ);
+        if (tries <= 0.0f) return List.of();
+        int k = 1;
+        while (k < TRIES.length - 1 && TRIES[k] < tries) k++;
+        float share = clamp01((tries - TRIES[k - 1]) / (TRIES[k] - TRIES[k - 1]));
+        float chance = (ROLLS[k - 1] + (ROLLS[k] - ROLLS[k - 1]) * share) / SLOTS;
+        List<int[]> spots = new ArrayList<>(SLOTS);
+        for (int slot = 0; slot < SLOTS; slot++) {
+            long roll = TerraWorldgenContext.mix(seed, chunkX, chunkZ, 0x7472656573L + slot * 0x9E3779B97F4A7C15L);
+            if ((roll >>> 40) / (float) (1 << 24) >= chance) continue;
+            spots.add(new int[] {(chunkX << 4) + (int) (roll & 15), (chunkZ << 4) + (int) (roll >>> 4 & 15), (int) (roll >>> 8), SMALLEST + (int) ((roll >>> 9 & 0xFFFF) % (LARGEST - SMALLEST + 1))});
+        }
+        return spots;
+    }
+
+    /**
+     * Where the trees of a chunk may stand. They used to stand in the middle six blocks of every chunk, one in each, which from above was a grid of trees sixteen
+     * blocks apart (Janne, 2027-01-01). Now every chunk rolls places anywhere in it, each with a circle of ground of its own as in Dynamic Trees' forests, and of two whose
+     * circles overlap the one with the lower rank gives way, also to a place of the next chunk. All of it follows from the seed and the place, so it does not matter which chunk is made first.
+     */
+    static List<int[]> treeSpots(TerraBiomeSource biomeSource, long seed, int chunkX, int chunkZ) {
+        List<int[]> own = rolledSpots(biomeSource, seed, chunkX, chunkZ);
+        if (own.isEmpty()) return own;
+        List<int[]> around = new ArrayList<>(own);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (dx != 0 || dz != 0) around.addAll(rolledSpots(biomeSource, seed, chunkX + dx, chunkZ + dz));
+            }
+        }
+        List<int[]> spots = new ArrayList<>(own.size());
+        for (int[] spot : own) {
+            boolean first = true;
+            for (int[] other : around) {
+                int dx = other[0] - spot[0], dz = other[1] - spot[1], apart = other[3] + spot[3];
+                if (other != spot && dx * dx + dz * dz < apart * apart && ranksBefore(other, spot)) {
+                    first = false;
+                    break;
+                }
+            }
+            if (first) spots.add(spot);
+        }
+        return spots;
+    }
+
+    private static boolean ranksBefore(int[] a, int[] b) {
+        if (a[2] != b[2]) return a[2] > b[2];
+        return a[0] != b[0] ? a[0] > b[0] : a[1] > b[1];
+    }
+
+    public static void populateChunk(
+            WorldGenLevel level,
+            ChunkPos chunkPos,
+            TerraBiomeSource biomeSource,
+            int seaLevel
+    ) {
+        List<int[]> spots = treeSpots(biomeSource, level.getSeed(), chunkPos.x(), chunkPos.z());
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-        for (int i = 0; i < attempts; i++) {
-            // Dynamic Trees clip branches and leaves at the safe chunk bounds, leaving bare trunks with a lopsided
-            // canopy hanging off one side. Keep their trunks in the chunk centre so full canopies fit inside.
-            boolean dyn = TerraDynamicTrees.isAvailable();
-            int tx = dyn ? minX + 5 + rand.nextInt(6) : minX + 3 + rand.nextInt(10);
-            int tz = dyn ? minZ + 5 + rand.nextInt(6) : minZ + 3 + rand.nextInt(10);
+        for (int[] spot : spots) {
+            int tx = spot[0], tz = spot[1];
+            RandomSource rand = RandomSource.create(TerraWorldgenContext.mix(level.getSeed(), tx, tz, 0x73706F74L)); // a tree depends on its place alone
             int ty = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, tx, tz);
             boolean wading = false;
             if (ty <= seaLevel + 1) {
@@ -163,7 +217,7 @@ public final class TerraTrees {
                 continue;
             }
 
-            // Guarantee traversable spacing between trunks (5 blocks clearance for DynamicTrees canopies)
+            // The places keep their distance from each other; this is for trees of Dynamic Trees' own forests next to this one (5 blocks clearance)
             if (hasNearbyTrunk(level, chunkPos, tx, ty, tz, 5, pos)) {
                 continue;
             }
@@ -196,7 +250,7 @@ public final class TerraTrees {
             int baseY = ty - snowDepth;
             boolean placed = true;
             if (TerraDynamicTrees.isAvailable()) {
-                placed = TerraDynamicTrees.tryPlaceTree(level, chunkPos, biome, tx, baseY, tz, ground, kind, rand);
+                placed = TerraDynamicTrees.tryPlaceTree(level, chunkPos, biome, tx, baseY, tz, ground, kind, spot[3], rand);
             } else {
                 placeTree(level, chunkPos, tx, baseY, tz, kind, rand, pos);
             }
@@ -360,12 +414,12 @@ public final class TerraTrees {
     /**
      * Dynamic Trees grow "carefully" during worldgen: the moment a branch would touch another tree's branch (or a solid
      * block) the whole growth stops, leaving a bare trunk with a stub arm sticking out sideways and no leaves. So keep
-     * the whole crown volume (6 blocks around, 24 up) free of other trunks, branches and roots before planting.
+     * the middle of the crown volume (3 blocks around, 24 up) free of other trunks, branches and roots before planting.
      */
     private static boolean hasBranchConflict(
             WorldGenLevel level, ChunkPos center, int tx, int ty, int tz, BlockPos.MutableBlockPos pos
     ) {
-        final int r = 6;
+        final int r = 3; // the circles of this class' trees do not overlap, so this is for other trees; a wider look would depend on which chunk is made first
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 if (!inRegion(center, tx + dx, tz + dz)) continue;
