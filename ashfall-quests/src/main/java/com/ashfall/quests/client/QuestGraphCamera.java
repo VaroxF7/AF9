@@ -1,6 +1,7 @@
 package com.ashfall.quests.client;
 
 import com.ashfall.quests.model.ChapterDefinition;
+import com.ashfall.quests.model.ChapterImage;
 import com.ashfall.quests.model.QuestDefinition;
 import com.ashfall.quests.model.QuestLink;
 
@@ -117,6 +118,14 @@ public final class QuestGraphCamera {
     /** Shows a whole chapter, as far as the smallest zoom allows. */
     public void fitChapter(ChapterDefinition chapter, int viewportW, int viewportH) {
         double[] box = bounds(chapter);
+        for (ChapterImage image : chapter.images()) {
+            double left = image.alignToCorner() ? image.x() : image.x() - image.width() / 2;
+            double top = image.alignToCorner() ? image.y() : image.y() - image.height() / 2;
+            box[0] = Math.min(box[0], left);
+            box[1] = Math.max(box[1], left + image.width());
+            box[2] = Math.min(box[2], top);
+            box[3] = Math.max(box[3], top + image.height());
+        }
         double spanX = Math.max(4.0, box[1] - box[0] + 3.0);
         double spanY = Math.max(4.0, box[3] - box[2] + 3.0);
         double fitZoom = Math.min(viewportW * 0.95 / (spanX * BASE_GRID_PIXELS),

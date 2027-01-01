@@ -89,6 +89,7 @@ public final class QuestProgressEngine {
     private final List<Consumer<ProgressDelta>> deltaListeners = new CopyOnWriteArrayList<>();
     private final Random random;
     private volatile List<QuestDefinition> questsWithoutTasks = List.of();
+    private volatile Predicate<String> itemExists = itemId -> true;
 
     public QuestProgressEngine(QuestBook book, TeamRegistry teamRegistry) {
         this(book, teamRegistry, new Random());
@@ -101,6 +102,11 @@ public final class QuestProgressEngine {
 
         // Automatically merge solo progress into a newly created/joined party
         this.teamRegistry.addDeltaListener(this::onTeamDelta);
+    }
+
+    /** Sets how to find out whether the game has an item; rewards that are missing cannot be claimed. */
+    public void setItemExists(Predicate<String> itemExists) {
+        this.itemExists = Objects.requireNonNull(itemExists, "itemExists");
     }
 
     public synchronized void reloadBook(QuestBook newBook) {
@@ -529,11 +535,17 @@ public final class QuestProgressEngine {
         if (isBlocked(reward, progress)) {
             return ClaimResult.fail("Rewards are blocked for this team.");
         }
+        if (!canGive(book, reward, itemExists)) {
+            return ClaimResult.fail("The mod of this reward is missing.");
+        }
         List<GrantedReward> grants;
         if (reward instanceof QuestReward.ChoiceReward choiceReward) {
             RewardTable table = book.rewardTable(choiceReward.tableId());
             if (table == null || choice < 0 || choice >= table.entries().size()) {
                 return ClaimResult.fail("Choose one of the rewards.");
+            }
+            if (!canGive(book, table.entries().get(choice), itemExists, 0)) {
+                return ClaimResult.fail("The mod of this reward is missing.");
             }
             grants = grantsOf(table.entries().get(choice), owner, 0);
         } else {
@@ -573,7 +585,7 @@ public final class QuestProgressEngine {
                 continue;
             }
             for (QuestReward reward : quest.rewards()) {
-                if (filter.test(reward) && !isBlocked(reward, progress)
+                if (filter.test(reward) && !isBlocked(reward, progress) && canGive(book, reward, itemExists)
                         && !progress.isRewardClaimed(playerId, reward.id(), reward.teamReward())) {
                     grants.addAll(grantsOf(reward, quest, 0));
                     claimed.add(reward);
@@ -609,7 +621,8 @@ public final class QuestProgressEngine {
         boolean restarted = false;
         for (QuestDefinition quest : quests) {
             if (quest.canRepeat() && quest.rewards().stream()
-                    .allMatch(r -> progress.isRewardClaimed(playerId, r.id(), r.teamReward()))) {
+                    .allMatch(r -> progress.isRewardClaimed(playerId, r.id(), r.teamReward())
+                            || !canGive(book, r, itemExists))) {
                 reset(quest, progress);
                 int seconds = quest.extras().repeatCooldownSeconds();
                 progress.setCooldownUntil(quest.id(),
@@ -649,6 +662,37 @@ public final class QuestProgressEngine {
         return count;
     }
 
+    /**
+     * Returns false if there is nothing to get, because the items of the reward belong to mods that are not installed.
+     * Such a reward stays unclaimed, so that it is still there once the mod is.
+     */
+    public static boolean canGive(QuestBook book, QuestReward reward, Predicate<String> itemExists) {
+        return canGive(book, reward, itemExists, 0);
+    }
+
+    private static boolean canGive(QuestBook book, QuestReward reward, Predicate<String> itemExists, int depth) {
+        String tableId = switch (reward) {
+            case QuestReward.ItemReward item -> itemExists.test(item.itemId()) ? "" : null;
+            case QuestReward.LootReward loot -> loot.tableId();
+            case QuestReward.RandomReward one -> one.tableId();
+            case QuestReward.AllTableReward all -> all.tableId();
+            case QuestReward.ChoiceReward choice -> choice.tableId();
+            case QuestReward.XpReward ignored -> "";
+            case QuestReward.ActionReward ignored -> "";
+        };
+        if (tableId == null || tableId.isEmpty()) {
+            return tableId != null;
+        }
+        RewardTable table = book.rewardTable(tableId);
+        return table == null || depth >= MAX_TABLE_DEPTH || table.entries().isEmpty() || table.entries().stream()
+                .anyMatch(entry -> canGive(book, entry, itemExists, depth + 1));
+    }
+
+    private static boolean canGive(QuestBook book, RewardTable.Entry entry, Predicate<String> itemExists, int depth) {
+        return entry.reward() != null ? canGive(book, entry.reward(), itemExists, depth)
+                : itemExists.test(entry.itemId());
+    }
+
     private List<GrantedReward> grantsOf(QuestReward reward, QuestDefinition quest, int depth) {
         return switch (reward) {
             case QuestReward.ItemReward item -> {
@@ -674,7 +718,9 @@ public final class QuestProgressEngine {
             return List.of();
         }
         List<GrantedReward> grants = new ArrayList<>();
-        for (RewardTable.Entry entry : drawer.apply(table)) {
+        RewardTable available = table.withEntries(table.entries().stream()
+                .filter(entry -> canGive(book, entry, itemExists, depth + 1)).toList());
+        for (RewardTable.Entry entry : drawer.apply(available)) {
             grants.addAll(grantsOf(entry, quest, depth + 1));
         }
         return grants;

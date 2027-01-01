@@ -97,6 +97,10 @@ sealed interface Picture {
     record OfItem(ItemStack stack) implements Picture {
         @Override
         public void draw(GuiGraphicsExtractor gui, double x, double y, double width, double height, int color) {
+            if (GameItems.isMissing(stack)) {
+                own("missing").draw(gui, x, y, width, height, color);
+                return;
+            }
             gui.pose().pushMatrix();
             gui.pose().translate((float) x, (float) y);
             gui.pose().scale((float) (width / 16.0), (float) (height / 16.0));

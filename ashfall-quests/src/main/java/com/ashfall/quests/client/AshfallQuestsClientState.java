@@ -3,6 +3,7 @@ package com.ashfall.quests.client;
 import com.ashfall.quests.AshfallQuests;
 import com.ashfall.quests.engine.DependencyGraph;
 import com.ashfall.quests.engine.ProgressDelta;
+import com.ashfall.quests.engine.QuestProgressEngine;
 import com.ashfall.quests.engine.TeamQuestProgress;
 import com.ashfall.quests.model.QuestBook;
 import com.ashfall.quests.model.QuestDefinition;
@@ -167,7 +168,8 @@ public final class AshfallQuestsClientState {
     /** Returns true if the reward is waiting for the player to click it. */
     static boolean isClaimable(QuestDefinition quest, QuestReward reward) {
         return localProgress.isQuestCompleted(quest.id()) && !CLAIMED.contains(reward.id())
-                && quest.extras().rewardOptions(reward.id()).autoClaim() != AutoClaim.INVISIBLE;
+                && quest.extras().rewardOptions(reward.id()).autoClaim() != AutoClaim.INVISIBLE
+                && QuestProgressEngine.canGive(book, reward, GameItems::exists);
     }
 
     static boolean hasClaimableReward(QuestDefinition quest) {

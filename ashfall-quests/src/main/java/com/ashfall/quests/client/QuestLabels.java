@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Names and icons of quests, tasks and rewards, including those that the quest book leaves out.
@@ -44,6 +45,16 @@ final class QuestLabels {
         Picture.OfSprite.forget();
     }
 
+    /** Like computeIfAbsent, but the value may be built from other values of the same map. */
+    private static <T> T remember(Map<String, T> map, String id, Function<String, T> make) {
+        T value = map.get(id);
+        if (value == null) {
+            value = make.apply(id);
+            map.put(id, value);
+        }
+        return value;
+    }
+
     /** The picture that is its turn now. */
     static Picture current(List<Picture> pictures) {
         return pictures.get((int) (Util.getMillis() / CYCLE_MS % pictures.size()));
@@ -56,7 +67,7 @@ final class QuestLabels {
     // ------------------------------------------------------------------ quests
 
     static Component title(QuestDefinition quest) {
-        return NAMES.computeIfAbsent(quest.id(), id -> {
+        return remember(NAMES, quest.id(), id -> {
             if (quest.title() != null) {
                 return QuestText.format(quest.title());
             }
@@ -65,7 +76,7 @@ final class QuestLabels {
     }
 
     static List<Picture> pictures(QuestDefinition quest) {
-        return PICTURES.computeIfAbsent(quest.id(), id -> {
+        return remember(PICTURES, quest.id(), id -> {
             Picture own = Picture.of(quest.icon());
             if (own != null) {
                 return List.of(own);
@@ -79,7 +90,7 @@ final class QuestLabels {
     // ------------------------------------------------------------------- tasks
 
     static Component title(QuestTask task) {
-        return NAMES.computeIfAbsent(task.id(), id -> task.title() != null
+        return remember(NAMES, task.id(), id -> task.title() != null
                 ? QuestText.format(task.title()) : defaultTitle(task));
     }
 
@@ -161,7 +172,7 @@ final class QuestLabels {
     }
 
     static List<Picture> pictures(QuestTask task) {
-        return PICTURES.computeIfAbsent(task.id(), id -> {
+        return remember(PICTURES, task.id(), id -> {
             Picture own = Picture.of(task.icon());
             return own != null ? List.of(own) : defaultPictures(task);
         });
@@ -179,7 +190,7 @@ final class QuestLabels {
                         : out;
             }
             case QuestTask.FluidTask fluid -> List.of(Picture.OfFluid.byId(fluid.fluidId()));
-            case QuestTask.CheckmarkTask ignored -> List.of(Picture.own("check"));
+            case QuestTask.CheckmarkTask ignored -> List.of(Picture.own("checkbox"));
             case QuestTask.AdvancementTask ignored -> List.of(Picture.of(Items.KNOWLEDGE_BOOK));
             case QuestTask.DimensionTask dimension -> List.of(Picture.of(switch (dimension.dimensionId()) {
                 case "minecraft:the_nether" -> Items.NETHERRACK;
@@ -215,7 +226,7 @@ final class QuestLabels {
     // ----------------------------------------------------------------- rewards
 
     static Component title(QuestReward reward) {
-        return NAMES.computeIfAbsent(reward.id(), id -> reward.title() != null
+        return remember(NAMES, reward.id(), id -> reward.title() != null
                 ? QuestText.format(reward.title()) : defaultTitle(reward));
     }
 
@@ -255,7 +266,7 @@ final class QuestLabels {
     }
 
     static List<Picture> pictures(QuestReward reward) {
-        return PICTURES.computeIfAbsent(reward.id(), id -> {
+        return remember(PICTURES, reward.id(), id -> {
             Picture own = Picture.of(AshfallQuestsClientState.book().rewardOptions(id).icon());
             return own != null ? List.of(own) : defaultPictures(reward);
         });

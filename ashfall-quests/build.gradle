@@ -45,10 +45,18 @@ repositories {
         name = 'NeoForged'
         url = 'https://maven.neoforged.net/releases'
     }
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com/'
+        content {
+            includeGroup 'mezz.jei'
+        }
+    }
 }
 
 dependencies {
     compileOnly "org.jetbrains:annotations:${jetbrains_annotations_version}"
+    compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}") { transitive = false }
 
     testImplementation platform("org.junit:junit-bom:${junit_bom_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'

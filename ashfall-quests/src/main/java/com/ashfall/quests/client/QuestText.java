@@ -66,7 +66,8 @@ final class QuestText {
             }
             text = next;
         }
-        return text;
+        // Language files of packs often have line breaks as two characters.
+        return text.replace("\\n", "\n");
     }
 
     private static String translate(String key) {

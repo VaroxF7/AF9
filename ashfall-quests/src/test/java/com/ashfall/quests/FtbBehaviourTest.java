@@ -230,6 +230,20 @@ class FtbBehaviourTest {
     }
 
     @Test
+    void rewardsOfMissingModsStayUnclaimed() {
+        loadQuests(quest(1, """
+                , rewards: [
+                  { id: "0000000000000201", type: "item", item: "missing:thing" }
+                  { id: "0000000000000202", type: "item", item: "minecraft:bread" } ]"""));
+        engine.setItemExists(item -> !item.startsWith("missing:"));
+        assertTrue(check(1));
+        assertFalse(engine.claimReward(player, id(0x201)).success());
+        assertEquals(List.of("minecraft:bread"), items(engine.claimAllRewards(player).grants()));
+        engine.setItemExists(item -> true);
+        assertTrue(engine.claimReward(player, id(0x201)).success());
+    }
+
+    @Test
     void progressCanBeChangedByCommand() {
         loadQuests(quest(1, "") + "," + quest(2, ", dependencies: [\"" + id(1) + "\"]"));
         assertEquals(1, engine.changeProgress(player, id(2), true));

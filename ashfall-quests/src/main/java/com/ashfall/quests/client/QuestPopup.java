@@ -1,6 +1,7 @@
 package com.ashfall.quests.client;
 
 import com.ashfall.quests.engine.DependencyGraph;
+import com.ashfall.quests.engine.QuestProgressEngine;
 import com.ashfall.quests.engine.TeamQuestProgress;
 import com.ashfall.quests.model.QuestBook;
 import com.ashfall.quests.model.QuestDefinition;
@@ -9,6 +10,7 @@ import com.ashfall.quests.model.QuestTask;
 import com.ashfall.quests.model.QuestTask.WorldTask;
 import com.ashfall.quests.model.RewardOptions.AutoClaim;
 import com.ashfall.quests.model.RewardTable;
+import com.ashfall.quests.neoforge.GameItems;
 import com.ashfall.quests.network.ClaimRewardPayload;
 import com.ashfall.quests.network.SubmitTaskPayload;
 import net.minecraft.ChatFormatting;
@@ -116,7 +118,7 @@ final class QuestPopup {
         List<Component> notes = notes();
         layOutDescription(width - 2 * PAD - 4);
 
-        int fixed = HEADER + listHeight + subtitle.size() * LINE + notes.size() * LINE + 2 * PAD
+        int fixed = HEADER + listHeight + subtitle.size() * LINE + (subtitle.isEmpty() ? 0 : 4) + notes.size() * LINE + 2 * PAD
                 + (pages.size() > 1 ? 16 : 0);
         height = Math.min(screenHeight - 16, fixed + layoutHeight);
         y = (screenHeight - height) / 2;
@@ -150,6 +152,7 @@ final class QuestPopup {
             gui.centeredText(font, line, x + width / 2, textY, 0xFFAAB4C4);
             textY += LINE;
         }
+        textY += subtitle.isEmpty() ? 0 : 4;
         int bottom = y + height - PAD - (pages.size() > 1 ? 16 : 0);
         drawDescription(gui, textY, bottom, mouseX, mouseY);
         if (pages.size() > 1) {
@@ -377,7 +380,9 @@ final class QuestPopup {
         if (reward.teamReward()) {
             lines.add(Component.translatable("gui.ashfall_quests.team_reward").withStyle(ChatFormatting.BLUE));
         }
-        if (claimed) {
+        if (!QuestProgressEngine.canGive(AshfallQuestsClientState.book(), reward, GameItems::exists)) {
+            lines.add(Component.translatable("gui.ashfall_quests.reward_missing").withStyle(ChatFormatting.RED));
+        } else if (claimed) {
             lines.add(Component.translatable("gui.ashfall_quests.claimed").withStyle(ChatFormatting.GREEN));
         } else if (claimable) {
             lines.add(Component.translatable("gui.ashfall_quests.click_to_claim").withStyle(ChatFormatting.YELLOW));

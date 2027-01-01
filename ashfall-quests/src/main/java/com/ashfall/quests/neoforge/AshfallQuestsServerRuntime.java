@@ -194,6 +194,7 @@ public final class AshfallQuestsServerRuntime {
         TeamSavedData teamData = TeamSavedData.get(overworld);
         teamRegistry = teamData.registry();
         engine = new QuestProgressEngine(loadBook().book(), teamRegistry);
+        engine.setItemExists(GameItems::exists);
         QuestProgressSavedData.get(overworld).bind(engine);
 
         teamRegistry.addDeltaListener(AshfallQuestsServerRuntime::broadcastTeamDelta);

@@ -33,6 +33,7 @@
   "gui.ashfall_quests.reward.unknown": "Unknown reward (%s)",
   "gui.ashfall_quests.reward.xp": "+%s XP",
   "gui.ashfall_quests.reward.xp_levels": "+%s XP levels",
+  "gui.ashfall_quests.reward_missing": "The mod of this reward is not installed. It stays here until it is.",
   "gui.ashfall_quests.rewards": "Rewards",
   "gui.ashfall_quests.rewards_blocked": "Rewards are blocked for your team",
   "gui.ashfall_quests.task.advancement": "Advancement: %s",

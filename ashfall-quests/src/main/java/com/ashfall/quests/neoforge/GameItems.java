@@ -29,6 +29,7 @@ import net.minecraft.nbt.ShortTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.datafix.DataFixers;
@@ -129,6 +130,12 @@ public final class GameItems {
         stack.set(DataComponents.CUSTOM_NAME, Component.translatable("gui.ashfall_quests.missing_item", itemId)
                 .withStyle(style -> style.withItalic(false).withColor(ChatFormatting.RED)));
         return stack;
+    }
+
+    public static boolean isMissing(ItemStack stack) {
+        return stack.is(Items.BARRIER) && stack.get(DataComponents.CUSTOM_NAME) instanceof Component name
+                && name.getContents() instanceof TranslatableContents text
+                && text.getKey().equals("gui.ashfall_quests.missing_item");
     }
 
     private static DataComponentPatch patchOf(String itemId, Map<String, Object> data, HolderLookup.Provider access) {

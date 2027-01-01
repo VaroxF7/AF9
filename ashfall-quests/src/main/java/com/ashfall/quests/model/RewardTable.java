@@ -41,6 +41,11 @@ public record RewardTable(
         this(id, filename, title, lootSize, hideTooltip, useTitle, entries, placeholder, 0.0, null);
     }
 
+    public RewardTable withEntries(List<Entry> others) {
+        return new RewardTable(id, filename, title, lootSize, hideTooltip, useTitle, others, placeholder,
+                emptyWeight, icon);
+    }
+
     /**
      * @param weight chance compared with the other entries; 0 means the entry is given on every draw
      * @param reward the full reward if the entry is not a plain item, else null

@@ -16,6 +16,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -144,7 +145,11 @@ final class RewardGiver {
                 asServer || RawData.bool(data, "elevate_perms", false) ? 2 : 0);
         CommandSourceStack source = player.createCommandSourceStack();
         if (level > 0) {
-            source = source.withMaximumPermission(LevelBasedPermissionSet.forLevel(PermissionLevel.byId(level)));
+            // Not withMaximumPermission: joining two level sets gives the lower level in 26.4.
+            PermissionSet own = source.permissions();
+            PermissionSet raised = LevelBasedPermissionSet.forLevel(PermissionLevel.byId(level));
+            source = source.withPermission(permission ->
+                    own.hasPermission(permission) || raised.hasPermission(permission));
         }
         if (RawData.bool(data, "silent", false)) {
             source = source.withSuppressedOutput();
