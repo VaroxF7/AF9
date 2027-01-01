@@ -2,6 +2,8 @@ package com.ashfall.upscale.mixin;
 
 import com.ashfall.upscale.pipeline.UpscalerManager;
 import com.ashfall.upscale.pipeline.VulkanDeviceHandles;
+import com.ashfall.upscale.pipeline.VulkanRuntime;
+import com.ashfall.upscale.pipeline.WorldUpscaler;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanInstance;
 import com.mojang.renderpearl.backend.vulkan.VulkanPhysicalDevice;
@@ -9,7 +11,9 @@ import com.mojang.renderpearl.backend.vulkan.VulkanQueue;
 import com.mojang.renderpearl.backend.vulkan.checkpoints.CheckpointExtension;
 import com.mojang.renderpearl.backend.vulkan.init.FeatureSet;
 import org.lwjgl.vulkan.VK;
+import org.lwjgl.vulkan.VK12;
 import org.lwjgl.vulkan.VkDevice;
+import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -87,9 +91,28 @@ public abstract class VulkanDeviceMixin {
                     deviceName,
                     moltenVk
             );
-            UpscalerManager.get().onVulkanDeviceCreated(handles, vkDevice);
-        } catch (Throwable ignored) {
-            // Keep Blaze3D initialization resilient
+            VulkanRuntime.setDevice((VulkanDevice) (Object) this);
+            UpscalerManager.get().onVulkanDeviceCreated(handles);
+        } catch (Throwable t) {
+            // The game can run without the upscaler
+            LoggerFactory.getLogger("Ashfall Upscale").error("Upscaler setup failed; upscaling is off", t);
         }
+    }
+
+    /** The upscalers must be freed on an idle GPU, before the device they were created on goes away. */
+    @Inject(method = "close", at = @At("HEAD"), require = 1)
+    private void ashfallUpscale$closeUpscalers(CallbackInfo ci) {
+        try {
+            VK12.vkDeviceWaitIdle(vkDevice);
+            WorldUpscaler.get().close();
+            UpscalerManager.get().close();
+        } catch (Throwable t) {
+            LoggerFactory.getLogger("Ashfall Upscale").error("Upscaler shutdown failed", t);
+        }
+    }
+
+    @Inject(method = "close", at = @At("TAIL"), require = 1)
+    private void ashfallUpscale$forgetDevice(CallbackInfo ci) {
+        VulkanRuntime.setDevice(null);
     }
 }

@@ -1,8 +1,10 @@
 package com.ashfall.upscale.pipeline;
 
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -68,36 +70,36 @@ class HaltonJitterTest {
         jitter.advanceFrame(3414, 5120, true);
         jitter.advanceFrame(3414, 5120, true);
 
-        float[] identity = {
-                1, 0, 0, 0,
-                0, 1, 0, 0,
-                0, 0, 1, 0,
-                0, 0, 0, 1
-        };
+        // A real perspective matrix plus the kind of bobbing the game bakes into the projection
+        Matrix4f projection = new Matrix4f()
+                .perspective(1.2f, 3414.0f / 960.0f, 2000.0f, 0.05f, true)
+                .rotateZ(0.02f)
+                .translate(0.01f, -0.03f, 0.0f);
 
-        // GUI_HUD scope must NOT apply jitter
-        jitter.enterScope(HaltonJitter.RenderPassScope.GUI_HUD);
-        assertEquals(0.0f, jitter.activeJitterX());
-        assertEquals(0.0f, jitter.activeJitterY());
-        float[] guiMat = Arrays.copyOf(identity, 16);
-        assertFalse(jitter.applyToProjectionMatrix(guiMat, 3414, 960, true));
-        assertArrayEquals(identity, guiMat, 1e-7f);
+        for (HaltonJitter.RenderPassScope scope : List.of(
+                HaltonJitter.RenderPassScope.GUI_HUD, HaltonJitter.RenderPassScope.HAND)) {
+            jitter.enterScope(scope);
+            assertEquals(0.0f, jitter.activeJitterX());
+            assertEquals(0.0f, jitter.activeJitterY());
+            assertSame(projection, jitter.applyToProjection(projection, 3414, 960));
+        }
 
-        // HAND scope must NOT apply jitter
-        jitter.enterScope(HaltonJitter.RenderPassScope.HAND);
-        assertEquals(0.0f, jitter.activeJitterX());
-        assertEquals(0.0f, jitter.activeJitterY());
-        float[] handMat = Arrays.copyOf(identity, 16);
-        assertFalse(jitter.applyToProjectionMatrix(handMat, 3414, 960, true));
-        assertArrayEquals(identity, handMat, 1e-7f);
-
-        // WORLD_AND_LOD scope MUST apply exact NDC jitter offsets to column 2 (m[8], m[9])
         jitter.enterScope(HaltonJitter.RenderPassScope.WORLD_AND_LOD);
         assertEquals(-0.25f, jitter.activeJitterX(), 1e-6f);
         assertEquals((2.0f / 3.0f) - 0.5f, jitter.activeJitterY(), 1e-6f);
-        float[] worldMat = Arrays.copyOf(identity, 16);
-        assertTrue(jitter.applyToProjectionMatrix(worldMat, 3414, 960, true));
-        assertEquals(2.0f * jitter.activeJitterX() / 3414.0f, worldMat[8], 1e-7f);
-        assertEquals(-2.0f * jitter.activeJitterY() / 960.0f, worldMat[9], 1e-7f);
+
+        Matrix4f untouched = new Matrix4f(projection);
+        Matrix4f jittered = jitter.applyToProjection(projection, 3414, 960);
+        assertEquals(untouched, projection, "the game reuses its matrix, it must not change");
+
+        // Whatever the depth, the picture moves by exactly the jitter that FSR is told, in texture pixels
+        for (float distance : new float[]{0.5f, 20.0f, 900.0f}) {
+            Vector4f point = new Vector4f(0.3f * distance, -0.2f * distance, -distance, 1.0f);
+            Vector4f before = projection.transform(new Vector4f(point));
+            Vector4f after = jittered.transform(new Vector4f(point));
+            assertEquals(-0.25f, (after.x / after.w - before.x / before.w) * 0.5f * 3414.0f, 5e-3f);
+            assertEquals(1.0f / 6.0f, (after.y / after.w - before.y / before.w) * 0.5f * 960.0f, 5e-3f);
+            assertEquals(before.z / before.w, after.z / after.w, 1e-6f);
+        }
     }
 }

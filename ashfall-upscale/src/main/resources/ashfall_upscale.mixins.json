@@ -8,7 +8,13 @@
     "VulkanBackendMixin",
     "VulkanDeviceMixin",
     "GameRendererMixin",
-    "VideoSettingsScreenMixin"
+    "VideoSettingsScreenMixin",
+    "VulkanFeatureSetsMixin",
+    "LevelRendererAccessor",
+    "VulkanGpuSamplerMixin",
+    "SamplerCacheMixin",
+    "IrisIncludeGraphMixin",
+    "IrisCommonUniformsMixin"
   ],
   "injectors": {
     "defaultRequire": 0
