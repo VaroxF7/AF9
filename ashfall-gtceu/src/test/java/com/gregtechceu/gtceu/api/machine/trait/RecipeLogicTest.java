@@ -104,6 +104,46 @@ public class RecipeLogicTest {
         ItemBusPartMachine outputBus1 = (ItemBusPartMachine) TestUtils.getBlockEntity(helper, new BlockPos(0, 1, 0));
         return new RecipeLogicTest.BusHolder(inputBus1, inputBus2, outputBus1, controller);
     }
+
+    private static GTRecipeType FIRST_MODE;
+    private static GTRecipeType SECOND_MODE;
+
+    // a batch of its own: setRecipeType changes the types of every machine of the kind, so the tests beside it would interfere
+    @BeforeBatch(batch = "RecipeLogicModes")
+    public static void prepareModes(ServerLevel level) {
+        FIRST_MODE = TestUtils.createRecipeType("recipe_logic_test_first_mode", GTRecipeTypes.LARGE_CHEMICAL_RECIPES);
+        SECOND_MODE = TestUtils.createRecipeType("recipe_logic_test_second_mode", GTRecipeTypes.LARGE_CHEMICAL_RECIPES);
+        SECOND_MODE.getAdditionHandler().beginStaging();
+        SECOND_MODE.getAdditionHandler().addStaging(SECOND_MODE
+                .recipeBuilder(GTCEu.id("test_second_mode"))
+                .inputItems(new ItemStack(Blocks.STONE, 16))
+                .outputItems(new ItemStack(Blocks.STONE))
+                .EUt(GTValues.VA[GTValues.HV]).duration(1)
+                .build());
+        SECOND_MODE.getAdditionHandler().completeStaging();
+    }
+
+    /** An empty search is remembered until the inputs change. It must not stop the search in another mode. */
+    @GameTest(template = "lcr_input_separation", batch = "RecipeLogicModes")
+    public static void recipeLogicSearchesAgainAfterModeChangeTest(GameTestHelper helper) {
+        RecipeLogicTest.BusHolder busHolder = getBussesAndForm(helper);
+        busHolder.controller.setRecipeType(FIRST_MODE);
+        NotifiableItemStackHandler inputSlots = busHolder.inputBus1.getInventory();
+        // only the other type has a recipe for this
+        inputSlots.insertItem(0, new ItemStack(Blocks.STONE, 16), false);
+
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(inputSlots.getStackInSlot(0).getCount() == 16, "The first mode has used the input");
+            busHolder.controller.setRecipeType(SECOND_MODE);
+            // as the mode button does
+            busHolder.controller.getRecipeLogic().updateTickSubscription();
+        });
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(inputSlots.getStackInSlot(0).isEmpty(), "No recipe was searched after the mode change");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "lcr_input_separation", batch = "RecipeLogic")
     public static void recipeLogicMultiBlockTest(GameTestHelper helper) {
         BlockEntity holder = TestUtils.getBlockEntity(helper, new BlockPos(1, 2, 0));

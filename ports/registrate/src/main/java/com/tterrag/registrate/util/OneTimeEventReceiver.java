@@ -49,6 +49,22 @@ public class OneTimeEventReceiver<T extends Event> implements Consumer<T> {
         OneTimeEventReceiver.<T>addListener(owner.getModEventBus(), priority, evtClass, listener);
     }
     
+    /**
+     * As {@link #addModListener(AbstractRegistrate, Class, Consumer)}, but the listener stays: for events that the game posts
+     * again, such as those of a resource reload.
+     */
+    public static <T extends Event & IModBusEvent> void addRepeatedModListener(AbstractRegistrate<?> owner, Class<? super T> evtClass, Consumer<? super T> listener) {
+        OneTimeEventReceiver.<T>addModListener(owner, evtClass, new Repeated<>(listener));
+    }
+
+    private record Repeated<T>(Consumer<? super T> listener) implements Consumer<T> {
+
+        @Override
+        public void accept(T event) {
+            listener.accept(event);
+        }
+    }
+
     public static <T extends Event> void addForgeListener(Class<? super T> evtClass, Consumer<? super T> listener) {
         OneTimeEventReceiver.<T>addForgeListener(EventPriority.NORMAL, evtClass, listener);
     }
@@ -59,6 +75,10 @@ public class OneTimeEventReceiver<T extends Event> implements Consumer<T> {
 
     @SuppressWarnings("unchecked")
     private static <T extends Event> void addListener(IEventBus bus, EventPriority priority, Class<? super T> evtClass, Consumer<? super T> listener) {
+        if (listener instanceof Repeated) {
+            bus.addListener(priority, false, (Class<T>) evtClass, (Consumer<T>) listener);
+            return;
+        }
         bus.addListener(priority, false, (Class<T>) evtClass, new OneTimeEventReceiver<>(bus, listener));
     }
 
