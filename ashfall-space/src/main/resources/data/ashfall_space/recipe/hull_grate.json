@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "P": "ashfall_space:hull_plate"
+  },
+  "pattern": [
+    "P P",
+    " P ",
+    "P P"
+  ],
+  "result": {
+    "id": "ashfall_space:hull_grate",
+    "count": 8
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot"
+  },
+  "pattern": [
+    "IC",
+    "CI"
+  ],
+  "result": {
+    "id": "ashfall_space:hull_plate",
+    "count": 2
+  }
+}

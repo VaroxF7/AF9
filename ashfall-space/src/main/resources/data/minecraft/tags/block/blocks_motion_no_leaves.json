@@ -1,0 +1,18 @@
+{
+  "values": [
+    "ashfall_space:moon_regolith",
+    "ashfall_space:mare_regolith",
+    "ashfall_space:moon_rock",
+    "ashfall_space:moon_cobble",
+    "ashfall_space:moon_bricks",
+    "ashfall_space:polished_moon_rock",
+    "ashfall_space:deep_moon_rock",
+    "ashfall_space:deep_moon_bricks",
+    "ashfall_space:hull_plating",
+    "ashfall_space:dark_hull_plating",
+    "ashfall_space:hazard_plating",
+    "ashfall_space:hull_grate",
+    "ashfall_space:hull_lamp",
+    "ashfall_space:launch_pad"
+  ]
+}

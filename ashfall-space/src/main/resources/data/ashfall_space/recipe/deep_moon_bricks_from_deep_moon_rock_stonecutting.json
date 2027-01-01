@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "ashfall_space:deep_moon_rock",
+  "result": {
+    "id": "ashfall_space:deep_moon_bricks"
+  }
+}

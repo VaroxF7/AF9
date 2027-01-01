@@ -1,0 +1,6 @@
+{
+  "effects": "burning",
+  "exhaustion": 0.1,
+  "message_id": "ashfall_space.rocket_exhaust",
+  "scaling": "never"
+}

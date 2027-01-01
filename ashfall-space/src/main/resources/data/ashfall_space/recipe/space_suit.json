@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "ashfall_space:hull_plate",
+    "W": "minecraft:white_wool",
+    "O": "ashfall_space:oxygen_canister"
+  },
+  "pattern": [
+    "W W",
+    "POP",
+    "WWW"
+  ],
+  "result": {
+    "id": "ashfall_space:space_suit"
+  }
+}

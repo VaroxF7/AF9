@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": "ashfall_space:hull_plate",
+    "C": "minecraft:copper_ingot",
+    "B": "minecraft:glass_bottle"
+  },
+  "pattern": [
+    " C ",
+    "PBP",
+    " P "
+  ],
+  "result": {
+    "id": "ashfall_space:oxygen_canister"
+  }
+}

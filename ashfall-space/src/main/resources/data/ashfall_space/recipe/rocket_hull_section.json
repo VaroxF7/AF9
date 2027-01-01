@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "ashfall_space:hull_plate",
+    "G": "minecraft:glass_pane"
+  },
+  "pattern": [
+    "PGP",
+    "P P",
+    "PPP"
+  ],
+  "result": {
+    "id": "ashfall_space:rocket_hull_section"
+  }
+}

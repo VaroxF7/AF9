@@ -1,0 +1,51 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_hull_metal": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:copper_ingot"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_hull_metal"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "ashfall_space:hull_plate",
+      "ashfall_space:rocket_nose_cone",
+      "ashfall_space:rocket_hull_section",
+      "ashfall_space:rocket_fin",
+      "ashfall_space:fuel_tank",
+      "ashfall_space:rocket_engine",
+      "ashfall_space:rocket_t1",
+      "ashfall_space:launch_pad",
+      "ashfall_space:oxygen_canister",
+      "ashfall_space:space_helmet",
+      "ashfall_space:space_suit",
+      "ashfall_space:space_leggings",
+      "ashfall_space:space_boots",
+      "ashfall_space:hull_plating",
+      "ashfall_space:hull_grate",
+      "ashfall_space:dark_hull_plating",
+      "ashfall_space:hazard_plating",
+      "ashfall_space:hull_lamp",
+      "ashfall_space:polished_moon_rock",
+      "ashfall_space:moon_bricks",
+      "ashfall_space:deep_moon_bricks",
+      "ashfall_space:polished_moon_rock_from_moon_rock_stonecutting",
+      "ashfall_space:moon_bricks_from_moon_rock_stonecutting",
+      "ashfall_space:moon_bricks_from_polished_moon_rock_stonecutting",
+      "ashfall_space:deep_moon_bricks_from_deep_moon_rock_stonecutting",
+      "ashfall_space:moon_rock",
+      "ashfall_space:rocket_fuel_bucket"
+    ]
+  }
+}

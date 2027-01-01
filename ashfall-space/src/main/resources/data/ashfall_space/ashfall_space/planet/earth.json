@@ -1,0 +1,12 @@
+{
+  "dimension": "minecraft:overworld",
+  "tier": 1,
+  "gravity": 1.0,
+  "oxygen": true,
+  "travel_fuel": 1000,
+  "orbit": {
+    "radius": 112,
+    "period": 140,
+    "size": 32
+  }
+}
