@@ -91,37 +91,31 @@ def desert(k, s, slant, small=False):
 
 def mossy(k, s, slant, small=False):
     """
-    the stones of the grey rocks, in standing plates one or two blocks wide: nearly black on the damp side and in every hollow, light on what stands out, warm patches between.
-    Most of the depth of these rocks comes from this.
+    the stones of the grey rocks: nearly black on the damp side and in deep hollows, light on what stands out, warm patches between. Neighbours in tone lie next to each other and
+    every stone keeps to patches several blocks wide (Rock.merge), so a wall reads as one piece of rock.
     """
-    r = k.r
     solid = (k.m > 0).astype(np.float32)
     hollow = nd.uniform_filter(solid, 7) - .55  # the share of rock around a block: above 0 in a hollow, below on what stands out
-    tone = 1.15 * s - 3.4 * hollow + .30 * k.noise(6, 3)
-    grain = plate_noise(k)
-    v = tone + .42 * grain
+    v = 1.05 * s - 2.6 * nd.gaussian_filter(hollow, 1.2) + .42 * k.noise(7, 3, 1.5) + .56 * k.noise(3., 3, 1.6)
     out = np.full(k.m.shape, TUFF, np.uint8)
-    for least, stone in ((-9, SLATE), (-1.05, DEEP), (-.50, TUFF), (.10, STONE), (.42, ANDESITE), (.80, PALEST)):
+    for least, stone in ((-9, SLATE), (-1.35, DEEP), (-.72, TUFF), (-.22, STONE), (.34, ANDESITE), (.92, PALEST)):
         out[v >= least] = stone
-    other = plate_noise(k)
-    out[(other > 1.15) & (out != SLATE) & (out != DEEP)] = COBBLE
-    out[(other < -1.5) & (out != SLATE)] = MOSSY
-    warm = plate_noise(k) + 1.0 * k.noise(5, 3)
-    out[(warm > 2.6) & (v > -.9)] = GRANITE
-    out[(warm > 3.1) & (v > -.9)] = TERRA
-    out[(warm < -2.7)] = DRIP
+    other = k.noise(3.6, 3, 1.4)
+    out[(other > 1.05) & (v > -.72)] = COBBLE
+    out[(other < -1.25) & (v > -1.35)] = MOSSY
+    t = np.where((k.m > 0).any(1), k.Y - 1 - (k.m > 0)[:, ::-1].argmax(1), 0)  # the highest block of every column
+    crown = (t[:, None, :] - np.arange(k.Y)[None, :, None] < 5) & (np.arange(k.Y)[None, :, None] > k.g + 4)
+    worn = k.noise(3., 3, 1.3)  # the tops are weathered: small plates of every stone, with moss in them
+    for least, most, stone in ((-9, -1.15, DEEP), (-.55, -.2, MOSSY), (.25, .6, COBBLE), (1.0, 1.4, PALEST), (1.4, 9, MOSSY)):
+        out[crown & (worn >= least) & (worn < most)] = stone
+    warm = k.noise(7, 3, 1.6)
+    out[(warm > 2.0) & (v > -.9)] = GRANITE
+    out[(warm < -2.1)] = DRIP
     return out
 
 
-def plate_noise(k):
-    """one random number for each standing plate, 1-2 wide and 2-5 high, about -2..2"""
-    out = np.zeros(k.m.shape, np.float32)
-    xs, zs = (np.cumsum(k.r.random(n) < .68) for n in (k.X, k.Z))
-    offset, high = k.r.integers(0, 6, (xs[-1] + 1, zs[-1] + 1)), k.r.integers(2, 6, (xs[-1] + 1, zs[-1] + 1))
-    at = xs[:, None], zs[None, :]
-    level = (np.arange(k.Y)[None, :, None] + offset[at][:, None, :]) // high[at][:, None, :]
-    table = k.r.normal(size=(xs[-1] + 1, zs[-1] + 1, k.Y + 8)).astype(np.float32)
-    return table[xs[:, None, None], zs[None, None, :], level]
+# how many layers more the rocks go on below the ground: they stand on mountain sides too, where the ground falls away under them
+ROOT = 20
 
 
 def rock(seed, bodies, light=0., stones=desert, size=46, high=30, cracks=5, rubble=7, face=True, spread=1., flat=2.35, green=False):
@@ -145,10 +139,12 @@ def rock(seed, bodies, light=0., stones=desert, size=46, high=30, cracks=5, rubb
         mine = (along - (b[0] * c + b[1] * sn)) / max(3., (b[2][0] + b[2][2]) / 2)
         s = .55 * mine + .60 * along / reach
         stand = relief(k, d, (1, 2), (4, 9), .42)
-        lie = relief(k, d, (1, 2), (2, 6), .46) if green else relief(k, d, (2, 6), (1, 3), .40)
+        lie = relief(k, d, (3, 6), (4, 10), .48) if green else relief(k, d, (2, 6), (1, 3), .40)
         back = np.where((s > .3) & face, stand, lie) if big else np.zeros(k.m.shape, bool)
         if green and big:  # up to two blocks deep
-            back = back + relief(k, d, (1, 2), (3, 8), .34)
+            back = back + relief(k, d, (2, 5), (4, 10), .40)
+        if green and big:  # the crown is broken into blocks too, not round
+            d = d + 1.7 * k.chunks((3, 3, 4)) * (np.gradient(d, axis=1) > .45)
         cells = d + back * (np.abs(np.gradient(d, axis=1)) < (.86 if green else .72)) <= 0
         # a dark joint where this body rests on the others
         joint = (d > 0) & (d <= 1.15) & (k.m > 0) & (y >= 0)
@@ -173,12 +169,14 @@ def rock(seed, bodies, light=0., stones=desert, size=46, high=30, cracks=5, rubb
                     gaps[:, h, :] |= cut
     if green:  # upright slots and holes
         side = np.argwhere((deep == 1) & (y >= 1) & ~np.roll(k.m == AIR, -1, 1))
-        for x, h, z in side[r.integers(0, len(side), 16)] if len(side) else ():
-            tall, wide = int(r.integers(1, 4)), int(r.integers(1, 3))
+        for x, h, z in side[r.integers(0, len(side), 5)] if len(side) else ():
+            tall, wide = int(r.integers(2, 5)), 2
             part = np.zeros(k.m.shape, bool)
             part[max(x - 1, 0):x + wide, h:h + tall, max(z - 1, 0):z + wide] = True
             gaps |= part & (deep <= 2) & (k.m > 0)
     k.m[gaps] = AIR
+    if green:
+        k.even()
     # rubble
     foot = nd.distance_transform_edt(~(k.m[:, k.g:k.g + 2, :] > 0).any(1))
     ring = np.argwhere((foot > .5) & (foot < 5.5 * spread) & (np.hypot(k.x, k.z) < size / 2 - 5))
@@ -199,7 +197,12 @@ def rock(seed, bodies, light=0., stones=desert, size=46, high=30, cracks=5, rubb
             k.m[new] = RED
             small |= new
             zone[new] = mood + .3 * j
-    k.underpin()
+    k.deepen(ROOT)
+    y = np.arange(k.Y)[None, :, None] - k.g
+    small, gaps, owner, zone = (np.pad(a, ((0, 0), (ROOT, 0), (0, 0)), mode='edge' if a is zone else 'constant', **({} if a is zone else {'constant_values': -1 if a is owner else 0})) for a in (small, gaps, owner, zone))
+    joined = np.logical_and.accumulate(k.m[:, k.g:] > 0, axis=1) & (owner[:, k.g:] >= 0)  # rubble right under the rock is a part of it
+    k.root_out(4., ~joined.any(1))
+    zone = zone[tuple(nd.distance_transform_edt(owner < 0, return_distances=False, return_indices=True))] * (owner < 0) * ~small + zone * ((owner >= 0) | small)
     # no knobs, no pits
     k.knobs(5)
     solid = k.m > 0
@@ -213,6 +216,8 @@ def rock(seed, bodies, light=0., stones=desert, size=46, high=30, cracks=5, rubb
     inner = near & (nd.binary_erosion(every | gaps, nd.generate_binary_structure(3, 1), iterations=2))
     k.m[inner] = DEEP if green else BROWN
     k.calm(sorted(set(np.unique(k.m[every])) - {AIR}))
+    if green:
+        k.merge(5)
     for x, h, z in np.argwhere(gaps & (k.m == AIR)):  # corals and dry grass sit in the cracks
         if k.m[x, h - 1, z] and k.m[x, h - 1, z] not in PLANTS and r.random() < .30 and not green:
             k.m[x, h, z] = THORN if r.random() < .55 else DCORAL
@@ -249,8 +254,8 @@ def shape(kind, r):
             t = i * 1.7 + u(-.4, .4)
             out.append((8.2 * math.cos(t), 7.4 * math.sin(t), (u(3.4, 5), u(3, 4.6), u(3.4, 4.6)), u(1, 2.4), u(0, 90), u(-15, 15)))
         return out, u(-60, 60)
-    if kind in ('peak', 'twin', 'crest', 'brow', 'ramp'):  # steep crags of several buttresses that stand in front of each other; they are cut with a sharp power
-        out, h = [], {'peak': u(17, 20), 'twin': u(15, 18), 'crest': u(14, 17), 'brow': u(12, 14), 'ramp': u(12, 15)}[kind]
+    if kind in ('peak', 'twin', 'crest', 'ramp'):  # steep crags of several buttresses that stand in front of each other; they are cut with a sharp power
+        out, h = [], {'peak': u(17, 20), 'twin': u(15, 18), 'crest': u(14, 17), 'ramp': u(12, 15)}[kind]
         cone = lambda x, z, tall, wide: out.append((x, z, (1.34 * tall * wide * u(.9, 1.1), tall, 1.34 * tall * wide * u(.85, 1.05)), -.5, u(0, 90), u(-6, 6)))
         if kind == 'peak':
             cone(0, 0, h, .46)
@@ -258,8 +263,6 @@ def shape(kind, r):
             cone(-h * .3, 0, h, .44), cone(h * .78, u(-2, 2), h * u(.55, .68), .56)
         elif kind == 'crest':  # a dark round shoulder, the peak, a slope that runs out
             cone(-h * .62, u(-2, 2), h * u(.62, .72), .62), cone(0, 0, h, .44), cone(h * .55, u(-2, 2), h * u(.5, .6), .62)
-        elif kind == 'brow':  # a heavy head that leans out over a hollow
-            out += [(-h * .15, 0, (h * .85, h * .85, h * .62), h * .1, u(-10, 10), u(5, 12)), (h * .22, 0, (h * .78, h * .36, h * .55), h * .92, u(-10, 10), u(-14, -4))]
         elif kind == 'ramp':  # climbs in broad steps to a head that breaks off
             out += [(-h * .52, u(-1, 1), (h * .95, h * .36, h * .55), .5, u(-10, 10), u(16, 22)), (h * .32, 0, (h * .66, h * .88, h * .56), h * .24, u(-10, 10), u(20, 30))]
         for i in range(int(r.integers(4, 7))):  # small buttresses round the foot
@@ -277,8 +280,8 @@ def desert_rock(seed, kind, **more):
 
 def mossy_rock(seed, kind, **more):
     bodies, light = shape(kind, np.random.default_rng(seed + 9000))
-    if kind in ('peak', 'twin', 'crest', 'brow', 'ramp'):
-        more = {'flat': 1.95 if kind in ('brow', 'ramp') else 1.62, 'cracks': 4, 'rubble': 10, **more}
+    if kind in ('peak', 'twin', 'crest', 'ramp'):
+        more = {'flat': 1.95 if kind == 'ramp' else 1.62, 'cracks': 4, 'rubble': 10, **more}
     k = rock(seed, bodies, light, mossy, green=True, **more)
     overgrow(k, k.m > 0)
     return k
@@ -289,14 +292,14 @@ def overgrow(k, every):
     r = k.r
     t = k.tops()
     steep = nd.maximum_filter(t, 3) - t  # how far the rock beside a column stands above it
-    damp = k.noise(4) - .34 * steep
-    damp = damp - np.quantile(damp[t >= 1], .74)
+    damp = k.noise(4) - .34 * steep + 1.1 * np.clip((t / t.max() - .6) / .4, 0, 1)  # most of it on the highest tops
+    damp = damp - np.quantile(damp[t >= 1], .62)
     for x, z in np.argwhere((t >= 1) & (damp > 0)):
         y = t[x, z] + k.g
         for i in range(1 + int(min(2.2, damp[x, z] * 1.8) + r.random())):
             if y - i >= k.g and k.m[x, y - i, z]:
                 k.m[x, y - i, z] = MOSS
-    rock_ = every.any(1)
+    rock_ = every[:, k.g:].any(1)
     foot = nd.distance_transform_edt(~rock_) + .8 * k.noise(4)
     ring = ~rock_ & (foot < 3.4)
     ring[[0, -1], :] = ring[:, [0, -1]] = False

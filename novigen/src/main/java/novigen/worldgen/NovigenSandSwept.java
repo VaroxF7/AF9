@@ -34,7 +34,7 @@ import novigen.util.NoiseGenerator;
  * <li>{@link #paint} runs inside {@link NovigenColumns#paintSurface}, so the real chunks and Noviux SeedGen paint the same ground.</li>
  * <li>{@link #populateLandmarks} builds the rocks as a pure function of the world seed and the position (prefabs on coarse cell grids, each column asks the
  * rocks around it what they put there), so it is the same whichever chunk is generated first and writes only inside its own chunk. It runs in {@code applyBiomeDecoration}, which SeedGen runs too.</li>
- * <li>{@link #populateLife} adds the dry plants: dead bushes, cacti, Dynamic Trees acacia undergrowth, grass tufts and scattered rock.</li>
+ * <li>{@link #populateLife} adds the dry plants: dead bushes, cacti, Dynamic Trees acacia undergrowth, grass tufts. No loose blocks of rock: rock stands in formations only.</li>
  * </ul>
  * Written for Novigen; no code or data of other mods (the TFC rocks are Novigen's own copies under the EUPL, see {@link NovigenRocks}).
  */
@@ -253,8 +253,6 @@ public final class NovigenSandSwept {
         NoiseGenerator noise = biomes.getTerrainNoise();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         boolean dt = NovigenDynamicTrees.isAvailable();
-        BlockState scatterRock = NovigenRedRocks.or(NovigenRedRocks.RED, Blocks.TERRACOTTA.defaultBlockState());
-        BlockState scatterRock2 = NovigenRedRocks.or(NovigenRedRocks.SPECKLED, Blocks.GRANITE.defaultBlockState());
         BlockState tuft = NovigenRedRocks.or(NovigenRedRocks.DRY_TUFT, Blocks.DEAD_BUSH.defaultBlockState());
         for (int i = 0; i < 90; i++) {
             int x = minX + rand.nextInt(16);
@@ -276,7 +274,7 @@ public final class NovigenSandSwept {
             float roll = rand.nextFloat();
             boolean soil = ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.COARSE_DIRT) || ground.is(Blocks.DIRT);
             boolean sand = ground.is(Blocks.SAND) || ground.is(Blocks.RED_SAND);
-            if (roll < 0.28f && ground.getBlock() instanceof novigen.block.SandLayerBlock && ground.getFluidState().isEmpty()) {
+            if (roll < 0.25f && ground.getBlock() instanceof novigen.block.SandLayerBlock && ground.getFluidState().isEmpty()) {
                 // plants stand on whole sand, and nearly all of this ground carries a sand layer: dig a thin one away, fill a thick one up
                 y = plantBed(level, p.set(x, y - 1, z), ground);
                 if (y == Integer.MIN_VALUE) continue;
@@ -318,13 +316,6 @@ public final class NovigenSandSwept {
                     }
                 } else if (roll < 0.25f) {
                     level.setBlock(p, roll < 0.19f ? tuft : Blocks.DEAD_BUSH.defaultBlockState(), 2);
-                } else if (roll < 0.28f) {
-                    // a scatter of fallen rock: one or two blocks of the beds the buttes are made of
-                    level.setBlock(p, rand.nextBoolean() ? scatterRock : scatterRock2, 2);
-                    if (rand.nextFloat() < 0.4f) {
-                        p.set(x + (rand.nextBoolean() ? 1 : -1), y, z);
-                        if (level.getBlockState(p).isAir() && level.getBlockState(p.below()).is(Blocks.SAND)) level.setBlock(p, scatterRock, 2);
-                    }
                 }
             }
         }

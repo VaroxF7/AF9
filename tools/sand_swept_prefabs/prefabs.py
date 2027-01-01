@@ -142,30 +142,6 @@ def broken_table(seed=2):
     return k, 42
 
 
-def castle(seed=3):
-    """a tall, narrow rock like a castle: a wide lower storey with a broad ledge, a steep keep on it, towers at the corners"""
-    k = Rock(130, 104, 124, seed)
-    low = k.plan([(0, 0, 40, 34, 25), (-18, 16, 22, 18, 0)], 4, 16) + 3 * k.noise(9) - 1
-    k.body(low, np.round(22 + 1.6 * k.noise(18)), lambda t: 1 - 5 * (1 - t) ** 2 - 1.5 * t)
-    keep = k.plan([(4, -3, 25, 19, 25), (12, 6, 16, 14, 0)], 3, 14) + 2.4 * k.noise(8)
-    k.body(keep, np.round(60 + 1.4 * k.noise(18) + .08 * k.x), lambda t: 1.5 - 4 * (1 - t) ** 2 + 2.6 * math.exp(-((t - .62) / .1) ** 2) - 1.5 * t)
-    dress(k, 34, .9, 1, near=keep < 3)
-    dress(k, 50, 1., 20, near=keep > -5)
-    k.slits(9, (12, 30), 4, 16)
-    k.slits(12, (10, 26), 28, 56)
-    k.settle()
-    t = k.tops()
-    k.cover(nd.binary_opening((t >= 18) & (t < 34)), 2, 1.8, 14, .2, 2.5)
-    k.cover(nd.binary_opening(t >= 56), 2, 1.4, 14, .15, 2.5)
-    k.beds(k.plan([(6, -2, 15, 11, 25)], 2, 10), 63, (6, 5), (0, 3.5), .12, .2, (.05, 0))
-    k.spire(-30, 4, 5., 34)
-    k.spire(-24, 19, 4., 23)
-    k.spire(-34, 14, 2.8, 14)
-    k.spire(-9, -14, 3.2, 12)
-    around(k, low, 30, 8, 6, (5, 9))
-    return k, 60
-
-
 def horseshoe(seed=4):
     """a crescent round a hollow with sand steps like a theatre, the wall leaning over it"""
     k = Rock(156, 80, 140, seed)
@@ -321,23 +297,24 @@ def spires(seed, plan):
     return k, max(p[3] for p in plan)
 
 
-def balanced(seed):
-    """a heavy cap on a thin neck"""
-    k = Rock(80, 52, 76, seed)
-    neck = k.plan([(0, 0, 8, 7, 20)], 1.5, 9)
-    k.body(neck, np.full(k.x.shape, 18), lambda t: 1.5 - 7 * (1 - t) ** 2.4, .5)
-    k.m[boulders.body(k, 2, 0, (18, 7.5, 13), 21, -20) <= 0] = RED
-    boulders.flute(k)
-    k.slits(4, (8, 20), 17, 25)
-    k.slits(3, (8, 16), 4, 12)
-    crown(k, 27, .15, .8, .8)
-    k.beds(k.plan([(3, 1, 9, 7, -20)], 1.5, 8), int(np.median(k.tops()[k.X // 2 - 4:k.X // 2 + 8, k.Z // 2 - 4:k.Z // 2 + 4])) + 1, (4,), (0,), .1, 0)
-    k.fans([(0, 0, 5, 24, .8, 30), (-14, 8, 3, 15, .7, 0)])
-    for x, z, wide, high in ((13, 9, 3, 5), (-15, -6, 2.6, 4), (18, -7, 2, 3)):
-        k.fin(x, z, wide, high, low=0)
-    for x, z in ((-20, 12), (22, 10), (4, -20)):
-        k.heap(x, z, 3)
-    return k, 28
+def tor(seed):
+    """three heavy beds on each other, each a little narrower than the one that carries it, on a broad foot"""
+    k = Rock(92, 58, 84, seed)
+    plans = []
+    for (x, z, a, b, turn), high in (((0, 0, 17, 14, 20), 14), ((1.5, -1, 14, 11, -5), 24), ((-1, 0.5, 10.5, 8.5, 35), 33)):
+        d = k.plan([(x, z, a, b, turn), (x + 4, z + 3, a * .7, b * .7, 0)], 2, 9) + 1.4 * k.noise(6)
+        plans.append(np.minimum(d, plans[-1] - 1.5) if plans else d)
+        k.body(plans[-1], np.round(high + .9 * k.noise(12)), lambda t: .5 - 4 * (1 - t) ** 2.2, .9)
+    dress(k, 32, 1., 1)
+    k.slits(5, (12, 26), 13, 15)
+    k.slits(4, (10, 22), 23, 25)
+    k.slits(3, (8, 16), 4, 10)
+    k.settle()
+    t = k.tops()
+    k.cover(nd.binary_opening((t >= 11) & (t < 29)), 2, .8, 9, 0, .6)
+    crown(k, 32, .15, 1., .8)
+    around(k, plans[0], 24, 5, 3, (3, 6), (13, 20), .6)
+    return k, 33
 
 
 def rubble(seed, pieces, size, pale=.2):
@@ -374,11 +351,11 @@ def ledges(seed):
 
 
 SET = {
-    'sand_swept/large/prow_mesa': prow_mesa, 'sand_swept/large/broken_table': broken_table, 'sand_swept/large/castle': castle, 'sand_swept/large/horseshoe': horseshoe, 'sand_swept/large/window_mesa': window_mesa, 'sand_swept/large/shelf': shelf, 'sand_swept/large/leaning_mesa': leaning_mesa,
+    'sand_swept/large/prow_mesa': prow_mesa, 'sand_swept/large/broken_table': broken_table, 'sand_swept/large/horseshoe': horseshoe, 'sand_swept/large/window_mesa': window_mesa, 'sand_swept/large/shelf': shelf, 'sand_swept/large/leaning_mesa': leaning_mesa,
     'sand_swept/medium/butte': lambda: butte(11, 34, 20, 15), 'sand_swept/medium/tower': lambda: butte(12, 46, 14, 12, 0), 'sand_swept/medium/arch': lambda: arch(13, 32, 7.5, 27, ((2, 14, 19),)),
     'sand_swept/medium/double_arch': lambda: arch(14, 36, 8, 25, ((-14, 9.5, 17), (13, 11, 15))),
     'sand_swept/medium/spires': lambda: spires(15, ((-6, -4, 6.5, 40), (8, 3, 5.2, 28), (-2, 12, 4.2, 20), (14, -8, 3.4, 13), (-17, 6, 3.2, 11))),
-    'sand_swept/medium/twin_spires': lambda: spires(16, ((-7, 0, 6.8, 33), (8, 2, 5.6, 44))), 'sand_swept/medium/balanced': lambda: balanced(17),
+    'sand_swept/medium/twin_spires': lambda: spires(16, ((-7, 0, 6.8, 33), (8, 2, 5.6, 44))), 'sand_swept/medium/tor': lambda: tor(17),
     'sand_swept/small/rubble_1': lambda: rubble(31, 5, 4.5), 'sand_swept/small/rubble_2': lambda: rubble(32, 4, 3.2, .5), 'sand_swept/small/rubble_3': lambda: rubble(33, 7, 5),
     'sand_swept/small/ledges_1': lambda: ledges(34), 'sand_swept/small/ledges_2': lambda: ledges(35),
 }
@@ -387,7 +364,7 @@ SET = {
 # what the small rocks look like, in this order; the number is the seed
 KINDS = ('dome', 'stack', 'ridge', 'table', 'egg', 'pair', 'slab', 'group')
 DESERT = [(i + 1, KINDS[i % len(KINDS)]) for i in range(29)]
-MOSSY_ROCKS = list(enumerate(('peak', 'twin', 'crest', 'brow', 'ramp', 'crest', 'twin', 'brow', 'peak', 'ramp'), 1))
+MOSSY_ROCKS = [(1, 'peak'), (2, 'twin'), (3, 'crest'), (5, 'ramp'), (6, 'crest'), (7, 'twin'), (9, 'peak'), (10, 'ramp'), (11, 'crest'), (12, 'twin')]
 SET |= {f'sand_swept/small/desert_rock_{i + 1}': (lambda a=a: boulders.desert_rock(*a)) for i, a in enumerate(DESERT)}
 SET |= {f'mossy_rocks/rock_{i + 1}': (lambda a=a: boulders.mossy_rock(*a)) for i, a in enumerate(MOSSY_ROCKS)}
 
@@ -397,21 +374,21 @@ def make(name):
     k, high = (SET[name](), 0) if small else SET[name]()
     if not small:
         k.settle()
-        k.underpin()
+        k.deepen(12)
+        k.root_out(4.)
     k.trimmed()
     if 'desert' in name:
         k.halves()
     if 'mossy' in name:
-        k.root(STONE)
         k.sod()
     elif small:
-        k.root(GRANITE)
         k.grow(.12, .05, 0, 0, .05)
         boulders.ground_grass(k)
     else:
         k.texture(high)
         k.halves()
         k.grow()
+    k.part()
     volume, palette = k.states()
     path = f'{OUT}/{name}.schem'
     os.makedirs(os.path.dirname(path), exist_ok=True)
