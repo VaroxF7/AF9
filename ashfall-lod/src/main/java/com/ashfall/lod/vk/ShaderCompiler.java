@@ -105,10 +105,11 @@ public final class ShaderCompiler implements AutoCloseable {
         );
 
         ShadercIncludeResultRelease releaser = ShadercIncludeResultRelease.create((userData, includeResultPtr) -> {
-            ShadercIncludeResult result = ShadercIncludeResult.create(includeResultPtr);
-            MemoryUtil.memFree(result.source_name());
-            MemoryUtil.memFree(result.content());
-            result.free();
+            // Free by address. result.content() looks for a closing zero to find the length, but the text
+            // has none (shaderc gets the length), so it can read past the end and crash the whole game.
+            MemoryUtil.nmemFree(MemoryUtil.memGetAddress(includeResultPtr + ShadercIncludeResult.SOURCE_NAME));
+            MemoryUtil.nmemFree(MemoryUtil.memGetAddress(includeResultPtr + ShadercIncludeResult.CONTENT));
+            MemoryUtil.nmemFree(includeResultPtr);
         });
 
         try {
